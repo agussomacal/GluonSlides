@@ -2330,3 +2330,9 @@ body.gl-shift-held #slide-canvas [data-element-id] .gl-colorkey .gl-key { pointe
 #slide-canvas .gl-var-unknown { text-decoration: underline dotted rgba(220, 38, 38, 0.55); text-underline-offset: 3px; }
 
 .pf-drawings { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; flex-wrap: wrap; }
+
+/* ui/followVariable.js: right-click a field of the panel */
+.gl-field-menu { position: fixed; z-index: 2600; min-width: 220px; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 10px 26px rgba(0,0,0,0.4); padding: 4px; }
+.gl-field-menu-title { font-size: 11px; color: var(--text-muted); padding: 4px 8px 2px; }
+.gl-field-menu button { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--text-main); padding: 6px 8px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+.gl-field-menu button:hover { background: rgba(59, 130, 246, 0.25); }

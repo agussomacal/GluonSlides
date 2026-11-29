@@ -64,7 +64,60 @@ function wordBefore(field) {
 /** At the start of a term (after =, an operator, a bracket, a comma or a space): every name is offered. */
 function atTermStart(field) {
     const upto = field.value.slice(0, field.selectionStart ?? field.value.length);
-    return /(^=?|[=+\-*/%(,<>&|!\s])$/.test(upto);
+    return /(^=?|[=+\-*/%(,<>&|!\s[])$/.test(upto);
+}
+
+// ---------- what a field is for, and the names that fit it ----------
+
+/** 'colour' (a colour field), 'condition' (Visible when, Only show) or 'number'. */
+export function fieldKind(field) {
+    if (field.dataset.formulaKind) return field.dataset.formulaKind;
+    if (field.hasAttribute('data-color-formula')) return 'colour';
+    if (field.hasAttribute('data-formula-only')) return 'condition';
+    return 'number';
+}
+
+const isRecord = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const COLOUR_RE = /^(#[0-9a-f]{3,8}|@[\w-]+|rgba?\(|hsla?\()/i;
+// a record's values (lists apart: a colour key's .shown is a list of its keys, not one of its colours)
+const leaves = (v) => (isRecord(v) ? Object.values(v).filter(x => !Array.isArray(x)).flatMap(leaves) : [v]);
+// functions that give colours, and the ones that give lists or texts (not for a number)
+const COLOUR_FUNCTIONS = ['palette', 'cmap'];
+const NOT_NUMBER_FUNCTIONS = ['palette', 'cmap', 'keys', 'values', 'sorted', 'str'];
+
+/** Does variable value `v` fit a field of kind `kind`? */
+function fits(kind, v) {
+    if (kind === 'condition') return true;
+    if (kind === 'colour') return typeof v === 'string' && COLOUR_RE.test(v.trim());
+    return typeof v === 'number' || typeof v === 'boolean';
+}
+
+/**
+ * The suggestions for a field: the variables whose values fit it (a colour
+ * field: colours; a number field: numbers; a condition: all), records whose
+ * fields fit as "name[…]" (to pick one), then the functions and constants
+ * that make sense there.
+ */
+export function suggestionsFor(kind, vars) {
+    const { functions, constants } = formulaNames();
+    const names = Object.keys(vars).sort();
+    const items = [];
+    names.forEach(n => {
+        const v = vars[n];
+        if (isRecord(v)) {
+            // a record whose fields fit: to pick one (a colour key: runcol[pick])
+            const ls = leaves(v);
+            if (kind !== 'condition' && ls.length && ls.every(x => fits(kind, x))) items.push({ insert: `${n}[`, label: `${n}[…]`, note: `${Object.keys(v).length} fields` });
+            if (kind === 'condition') items.push({ insert: n, label: n, note: 'a record' });
+            return;
+        }
+        if (fits(kind, v)) items.push({ insert: n, label: n, note: formatValue(v) });
+    });
+    const fns = kind === 'colour' ? functions.filter(f => COLOUR_FUNCTIONS.includes(f))
+        : kind === 'number' ? functions.filter(f => !NOT_NUMBER_FUNCTIONS.includes(f)) : functions;
+    fns.forEach(f => items.push({ insert: `${f}(`, label: `${f}(…)`, note: '' }));
+    if (kind !== 'colour') constants.forEach(c => items.push({ insert: c, label: c, note: '' }));
+    return items;
 }
 
 function openMenu(field, { all = false } = {}) {
@@ -75,15 +128,20 @@ function openMenu(field, { all = false } = {}) {
     const typed = wordBefore(field);
     if (!typed && !all && !atTermStart(field)) { closeMenu(); return; }
     const vars = allVariables();
-    const { functions, constants } = formulaNames();
-    menuItems = [
-        ...Object.keys(vars).sort().map(n => ({ insert: n, label: n, note: formatValue(vars[n]) })),
-        ...functions.map(n => ({ insert: `${n}(`, label: `${n}(…)`, note: '' })),
-        ...constants.map(n => ({ insert: n, label: n, note: '' })),
-    ].filter(it => it.insert.toLowerCase().startsWith(typed.toLowerCase()) && it.insert !== typed).slice(0, 60);
+    // inside res[…: what picks a field (a text variable: a choice) or the record's keys, quoted
+    const upto = field.value.slice(0, field.selectionStart ?? field.value.length);
+    const inPick = /([A-Za-z_][\w.]*)\[([^\]]*)$/.exec(upto);
+    const pool = inPick && isRecord(vars[inPick[1]])
+        ? [...Object.keys(vars).sort().filter(n => typeof vars[n] === 'string' && !COLOUR_RE.test(vars[n])).map(n => ({ insert: `${n}]`, label: n, note: formatValue(vars[n]) })),
+            ...Object.keys(vars[inPick[1]]).filter(k => !Array.isArray(vars[inPick[1]][k])).map(k => ({ insert: `'${k.replace(/'/g, "\\'")}']`, label: `'${k}'`, note: formatValue(vars[inPick[1]][k]) }))]
+        : suggestionsFor(fieldKind(field), vars);
+    menuItems = pool
+        .filter(it => it.insert.toLowerCase().startsWith(typed.toLowerCase()) && it.insert !== typed).slice(0, 60);
+    const { constants } = formulaNames();
     // a whole name typed (n, mu): no list, so Enter keeps the formula instead of taking a longer name
     if (typed && (typed in vars || constants.includes(typed))) { closeMenu(); return; }
     if (!menuItems.length) { closeMenu(); return; }
+    if (menu && !menu.isConnected) menu = null; // taken out of the page: a new one
     if (!menu) {
         menu = document.createElement('div');
         menu.className = 'formula-menu';

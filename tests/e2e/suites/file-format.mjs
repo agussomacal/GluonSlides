@@ -36,10 +36,30 @@ const parse = (text) => page.evaluate(async (text) => {
     }
 }, text);
 
+// a macro library (macros.gl, drawings.gl…): definitions only, read and written as one
+const parseLibrary = (text) => page.evaluate(async (text) => {
+    const m = await import('/core/gl/glformat.js');
+    try {
+        const lib = m.parseGlLibrary(text);
+        const s1 = m.serializeGlLibrary(lib);
+        const s2 = m.serializeGlLibrary(m.parseGlLibrary(s1));
+        return { project: { slides: [] }, stable: s1 === s2, macros: lib.macros.length };
+    } catch (e) {
+        return { error: e.message };
+    }
+}, text);
+const isLibrary = (text) => !/^\.slide\b/m.test(text) && /^\.define\b/m.test(text);
+
 // Round-trip of every file
 const files = [...glFiles(FIXTURES_DIR), ...glFiles(join(REPO_DIR, 'Slides'))];
 for (const file of files) {
-    const r = await parse(readFileSync(file, 'utf8'));
+    const text = readFileSync(file, 'utf8');
+    if (isLibrary(text)) {
+        const lib = await parseLibrary(text);
+        check(`${relative(REPO_DIR, file)} (a library) round-trips`, lib.stable === true, lib.error || `${lib.macros} definitions`);
+        continue;
+    }
+    const r = await parse(text);
     check(`${relative(REPO_DIR, file)} round-trips`, r.stable === true, r.error || `${r.project?.slides.length} slides`);
 }
 

@@ -10,9 +10,12 @@
 // Right-click an input or an animation → "Make something follow this…":
 // click the object that should follow, then the same, the formula
 // started with that variable.
+// Right-click a field of the properties panel (a number, a colour, Visible
+// when, a plot layer's setting): Follow a variable… opens its formula box
+// right away; Stop following when it has one.
 // ============================================================
 
-import { markDirty, findElementPath, currentSlide } from '../core/state.js';
+import { state, markDirty, findElementPath, currentSlide, activeElements as currentElements } from '../core/state.js';
 import { ElementRegistry } from '../core/registry.js';
 import { setFormula, BINDABLE_COMMON, COLOR_KEYS } from '../core/bindings.js';
 import { allVariables } from '../core/variables.js';
@@ -34,7 +37,7 @@ const LABELS = {
 // a plot: its axis ranges are text settings ("" = found from the layers), written "=…" as they are
 const PLOT_RANGES = ['xmin', 'xmax', 'ymin', 'ymax'];
 // layer settings that can follow a variable
-const LAYER_TYPES = new Set(['number', 'int', 'formula', 'condition']);
+const LAYER_TYPES = new Set(['number', 'int', 'formula', 'condition', 'color']);
 
 let box = null;
 
@@ -62,6 +65,7 @@ function elementSetting(el, key) {
             start: before.formula !== undefined ? before.formula : '',
             apply(text) { setFormula(el, key, text || null); if (!text) el[key] = before.value; },
             restore() { setFormula(el, key, before.formula ?? null); if (before.formula === undefined) el[key] = before.value; },
+            stop() { setFormula(el, key, null); },
         };
     }
     return {
@@ -80,6 +84,7 @@ function elementSetting(el, key) {
             if (before.formula === undefined && before.value !== undefined) el[key] = before.value;
             if (before.hidden === undefined) delete el._hidden;
         },
+        stop() { setFormula(el, key, null); }, // the value it gives now stays
     };
 }
 
@@ -94,6 +99,7 @@ function rangeSetting(el, key) {
         start: plain(before),
         apply(text) { el[key] = !text ? before : isNumber(text) ? text : `=${text}`; },
         restore() { el[key] = before; },
+        stop() { el[key] = ''; }, // found from the data again
     };
 }
 
@@ -101,6 +107,17 @@ function layerSetting(el, i, param, layerLabel) {
     const code = el.code;
     const current = L.paramsOf(code, i)[param.key];
     const condition = param.type === 'condition';
+    if (param.type === 'color') {
+        // a layer's colour: a colour formula (runcol['adam'], palette(2))
+        const isF = typeof current === 'string' && current.trim().startsWith('=');
+        return {
+            key: param.key, label: param.label, layer: i, layerLabel, condition: false, color: true,
+            formula: isF, now: current ? String(current) : 'auto', start: isF ? plain(current) : '',
+            apply(text) { el.code = !text ? code : L.setParam(code, i, param.key, `=${text}`); },
+            restore() { el.code = code; },
+            stop() { el.code = L.setParam(el.code, i, param.key, null); },
+        };
+    }
     return {
         key: param.key,
         label: param.label,
@@ -115,6 +132,7 @@ function layerSetting(el, i, param, layerLabel) {
             el.code = !text ? code : L.setParam(code, i, param.key, isNumber(text) && !condition ? text : `=${text}`);
         },
         restore() { el.code = code; },
+        stop() { el.code = L.setParam(el.code, i, param.key, null); },
     };
 }
 
@@ -355,3 +373,75 @@ document.addEventListener('keydown', (e) => {
     if (picking && e.key === 'Escape') { e.preventDefault(); stopPicking(); }
 }, true);
 
+
+// ---------- right-click a field of the panel: follow a variable (or stop) ----------
+
+/** The setting a panel control edits, for the selected element: one of settingsOf / a layer's, or null. */
+function settingOfControl(control) {
+    const sel = activeSelected();
+    if (!sel) return null;
+    const el = sel;
+    const layerField = control.closest('[data-layer-field]');
+    if (layerField && el.type === 'plot') {
+        const i = Number(layerField.dataset.layer);
+        const layer = layersOf(el)[i];
+        return layer ? layer.settings.find(st => st.key === layerField.dataset.layerField) || null : null;
+    }
+    const propped = control.closest('[data-prop]');
+    if (!propped) return null;
+    return settingsOf(el).find(st => st.key === propped.dataset.prop) || null;
+}
+
+function activeSelected() {
+    const els = currentElements();
+    const i = state.selectedElementIndex;
+    return i !== null && i !== undefined && els[i] ? els[i] : null;
+}
+
+let fieldMenu = null;
+function closeFieldMenu() { if (fieldMenu) fieldMenu.remove(); fieldMenu = null; }
+
+/** Opens the formula box of one setting (as the second step of Follow a variable…), at `at`. */
+export function followSetting(setting, at) {
+    closeFollow();
+    box = document.createElement('div');
+    box.className = 'follow-box';
+    document.body.appendChild(box);
+    formulaStep(setting, at, null);
+}
+
+document.addEventListener('contextmenu', (e) => {
+    const panel = e.target.closest && e.target.closest('#properties-body');
+    if (!panel) return;
+    const group = e.target.closest('.prop-group, .prop-check, .layer-check');
+    const control = group && group.querySelector('[data-prop], [data-layer-field]');
+    if (!control) return;
+    const setting = settingOfControl(control);
+    if (!setting) return; // a setting that can't follow (a font…): the usual menu
+    e.preventDefault();
+    closeFieldMenu();
+    fieldMenu = document.createElement('div');
+    fieldMenu.className = 'gl-field-menu';
+    const title = setting.layerLabel ? `${setting.layerLabel} › ${setting.label}` : setting.label;
+    fieldMenu.innerHTML = `<div class="gl-field-menu-title">${escapeHtml(title)}</div>
+        <button type="button" data-field-op="follow">ƒ ${setting.formula ? 'Edit its formula…' : 'Follow a variable…'}</button>
+        ${setting.formula ? '<button type="button" data-field-op="stop">✕ Stop following (keep the value it has now)</button>' : ''}`;
+    document.body.appendChild(fieldMenu);
+    fieldMenu.style.left = `${Math.min(e.clientX, window.innerWidth - 260)}px`;
+    fieldMenu.style.top = `${Math.min(e.clientY, window.innerHeight - 100)}px`;
+    const at = { x: Math.max(8, e.clientX - 320), y: e.clientY };
+    fieldMenu.addEventListener('mousedown', (ev) => ev.stopPropagation());
+    fieldMenu.addEventListener('click', (ev) => {
+        const op = ev.target.closest('[data-field-op]');
+        if (!op) return;
+        closeFieldMenu();
+        if (op.dataset.fieldOp === 'follow') followSetting(setting, at);
+        else {
+            setting.stop();
+            markDirty();
+            import('../editor/editor.js').then(m => m.renderEditor());
+        }
+    });
+}, true);
+document.addEventListener('mousedown', () => closeFieldMenu());
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFieldMenu(); });
