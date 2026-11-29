@@ -3,7 +3,7 @@
     import_talk(source, parent_folder, name, options)
 
 source: a Beamer .tex, a Slidev .md, a .zip of either project (Overleaf's
-download), a PowerPoint .pptx, or a .pdf; or several of those paths at
+download), a PowerPoint .pptx, a Keynote .key, or a .pdf; or several of those paths at
 once, folders included (a talk split over many .tex / .md files: the
 main one is found, the others are read from where they are). Creates
 <parent>/<name>/ with figures/ (copied), macros.tex and bibliography.bib,
@@ -19,7 +19,7 @@ import zipfile
 
 from ..project_io import project_paths
 
-SUPPORTED = (".tex", ".zip", ".pptx", ".pdf", ".md")
+SUPPORTED = (".tex", ".zip", ".pptx", ".key", ".pdf", ".md")
 
 
 def _safe_extract(zf, dest):
@@ -97,14 +97,19 @@ def resolve_sources(source):
     if len(paths) == 1 and files:
         ext = os.path.splitext(files[0])[1].lower()
         if ext not in SUPPORTED:
-            return {"error": "Choose a Beamer .tex, a Slidev .md (or a .zip of either), a .pptx or a .pdf."}
+            return {"error": "Choose a Beamer .tex, a Slidev .md (or a .zip of either), a PowerPoint .pptx, a Keynote .key or a .pdf."}
         if ext == ".tex":
             return with_pdf(files[0], ext) if _is_main_tex(files[0]) else {"path": files[0], "ext": ext, "pdfs": []}
         if ext in (".md", ".pptx"):  # a PowerPoint's PDF: pictures of what can't be converted
             return with_pdf(files[0], ext)
         return {"path": files[0], "ext": ext, "pdfs": []}
 
-    # several files, or folders: the main .tex, else the Slidev entry, else a zip / pptx / pdf
+    # a Keynote package (a folder named .key: older Keynote, or not saved as one file)
+    for folder in folders:
+        if folder.rstrip("/\\").lower().endswith(".key"):
+            return {"path": folder, "ext": ".key", "pdfs": []}
+
+    # several files, or folders: the main .tex, else the Slidev entry, else a zip / pptx / key / pdf
     from .beamer import find_main_tex
     from .slidev import find_entry
     mains = [p for p in by_ext(".tex") if _is_main_tex(p)]
@@ -119,13 +124,13 @@ def resolve_sources(source):
         entry = entry or find_entry(folder)
     if entry:
         return with_pdf(entry, ".md")
-    for ext in (".zip", ".pptx", ".pdf"):
+    for ext in (".zip", ".pptx", ".key", ".pdf"):
         found = by_ext(ext)
         if found:
             return with_pdf(found[0], ext) if ext == ".pptx" else {"path": found[0], "ext": ext, "pdfs": []}
     if by_ext(".tex"):
         return {"error": "None of these .tex files is the main one (with \\documentclass and \\begin{document}): add it too."}
-    return {"error": "No talk found there: a Beamer .tex, a Slidev slides.md, a .zip, a .pptx or a .pdf."}
+    return {"error": "No talk found there: a Beamer .tex, a Slidev slides.md, a .zip, a .pptx, a Keynote .key or a .pdf."}
 
 
 def import_talk(source, parent_folder, name, options=None):
@@ -182,6 +187,9 @@ def _import_talk(source, parent_folder, name, options=None):
             else:
                 result = import_beamer(source, folder, linked=True)
                 ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
+        elif ext == ".key":
+            from .keynote import import_keynote
+            result = import_keynote(source, folder)
         elif ext == ".pptx":
             from .pptx import import_pptx
             result = import_pptx(source, folder)

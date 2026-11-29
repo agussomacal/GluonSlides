@@ -32,7 +32,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
   - [Presenting, builds and speaker notes](#presenting-builds-and-speaker-notes)
   - [Exporting](#exporting)
 - [Importing a talk](#importing-a-talk)
-  - [Importing a talk (Beamer, Slidev, PowerPoint, PDF)](#importing-a-talk-beamer-slidev-powerpoint-pdf)
+  - [Importing a talk (Beamer, Slidev, PowerPoint, Keynote, PDF)](#importing-a-talk-beamer-slidev-powerpoint-keynote-pdf)
 - [Projects and tabs](#projects-and-tabs)
   - [Several projects: tabs](#several-projects-tabs)
 - [Help and shortcuts](#help-and-shortcuts)
@@ -436,9 +436,11 @@ The exported HTML has the presenter view too: open it in a browser and press **S
 
 ## Importing a talk
 
-### Importing a talk (Beamer, Slidev, PowerPoint, PDF)
+### Importing a talk (Beamer, Slidev, PowerPoint, Keynote, PDF)
 
 **⬇ Import Talk...** on the start screen turns an existing talk into a new project (in a folder you choose, with the figures copied into `figures/`). Drop it on the dialog or choose it: the `.zip` (as Overleaf downloads it), the project folder, or **all its files at once**. A talk split over several `.tex` or `.md` files is fine: the main one is found and the others are read from where they are.
+
+**Keynote** (`.key`, Keynote 6 or later: a single file; a package folder must be saved again as one file from Keynote): slides in order, text boxes with their sizes, colours, bold and italics, bullets, shapes (rounded boxes, circles, drawn outlines, with their fill, border and opacity), groups, pictures (cropped as their mask shows), speaker notes, and the template's logos and backgrounds as a master. **Equations** come over as LaTeX, not pictures: Keynote keeps their source, so an equation inside a sentence becomes `$…$` there and one on its own line `$$…$$` (xcolor names such as `OliveGreen` become their colour). Builds, transitions, charts and tables are not converted (the import says so). Text may wrap a little differently, as the fonts differ.
 
 **With the compiled PDF.** If the PDF of the talk comes along (in the zip or the folder, next to the main file, or chosen with it), it is used as the ground truth for the layout: slides are paired with its pages (Beamer numbers pages by frame; each element is looked for on the overlay page of the last step it is shown at), text, columns and tables are moved onto the PDF's text and take its font sizes, figures go where its pictures are, and boxes, formulas and rules move with what they belong to. Only positions and sizes change, never the content; a PDF that isn't this talk is ignored. **Figures missing from the source** (a zip without its `figures/`, an image that moved) are taken from the PDF: the picture or drawing the PDF shows where the figure goes is saved as `figures/<its name>.png` at twice the slide's resolution. Without a PDF a missing figure stays a placeholder of the right name and place, to drop the file into. It needs the PDF component (below). The dialog's *Use the compiled PDF* turns it off.
 

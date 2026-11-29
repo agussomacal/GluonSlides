@@ -1,6 +1,6 @@
 // ============================================================
 // ui/importTalk.js — "Import talk…": a Beamer .tex, a Slidev slides.md (or a
-// .zip of either), a PowerPoint .pptx or a PDF becomes a new project.
+// .zip of either), a PowerPoint .pptx, a Keynote .key or a PDF becomes a new project.
 // Files can be chosen (several at once: a talk split over many files),
 // a folder, or dropped on the dialog; a compiled PDF among them (or next
 // to the main file) is used to check the layout (groundtruth.py).
@@ -49,12 +49,12 @@ const fileName = (path) => String(path || '').split(/[/\\]/).filter(Boolean).pop
 const extOf = (path) => (fileName(path).match(/\.(\w+)$/) || [, ''])[1].toLowerCase();
 
 function baseName(path) {
-    return fileName(path).replace(/\.(tex|zip|pptx|pdf|md)$/i, '').replace(/[_]+/g, ' ').trim();
+    return fileName(path).replace(/\.(tex|zip|pptx|key|pdf|md)$/i, '').replace(/[_]+/g, ' ').trim();
 }
 
 /** A name for the project: the main-looking file (or the folder / zip). */
 function suggestedName(paths) {
-    const pick = paths.find(p => /\.(zip|pptx)$/i.test(p)) || paths.find(p => !/\.\w+$/.test(fileName(p)))
+    const pick = paths.find(p => /\.(zip|pptx|key)$/i.test(p)) || paths.find(p => !/\.\w+$/.test(fileName(p)))
         || paths.find(p => /^(main|slides|talk|presentation)\.(tex|md)$/i.test(fileName(p)))
         || paths.find(p => /\.(tex|md)$/i.test(p)) || paths[0];
     const name = baseName(pick);

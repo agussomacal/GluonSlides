@@ -13,6 +13,8 @@ import io
 import os
 import re
 import shutil
+import zipfile
+import struct
 import subprocess
 import sys
 import tempfile
@@ -184,6 +186,114 @@ class ProjectFileListTest(TempDirTest):
         self.assertEqual(Path(os.path.join(self.tmp, "data", "runs.csv")).read_text(), "a,b\n")
         with self.assertRaises(ValueError):
             write_files(self.tmp, {"../escape.txt": "x"})
+
+
+class KeynoteImportTest(TempDirTest):
+    """Keynote .key (backend/importers/keynote.py): a small document built here in its
+    format (Snappy-framed protobuf objects in a zip), converted."""
+
+    # ---- writing the format ----
+    @staticmethod
+    def varint(n):
+        out = bytearray()
+        while True:
+            b = n & 0x7F
+            n >>= 7
+            out.append(b | (0x80 if n else 0))
+            if not n:
+                return bytes(out)
+
+    def field(self, f, v):
+        if isinstance(v, int):
+            return self.varint(f << 3) + self.varint(v)
+        if isinstance(v, float):
+            return self.varint((f << 3) | 5) + struct.pack("<f", v)
+        if isinstance(v, str):
+            v = v.encode("utf8")
+        return self.varint((f << 3) | 2) + self.varint(len(v)) + v
+
+    def msg(self, *pairs):
+        return b"".join(self.field(f, v) for f, v in pairs)
+
+    def ref(self, ident):
+        return self.msg((1, ident))
+
+    def iwa(self, objects):
+        """objects: [(identifier, type, payload)] -> an .iwa file (literal-only Snappy)."""
+        body = bytearray()
+        for ident, typ, payload in objects:
+            info = self.msg((1, ident), (2, self.msg((1, typ), (3, len(payload)))))
+            body += self.varint(len(info)) + info + payload
+        raw = bytes(body)
+        block = self.varint(len(raw))
+        for k in range(0, len(raw), 60):  # literal chunks of up to 60 bytes
+            chunk = raw[k:k + 60]
+            block += bytes([(len(chunk) - 1) << 2]) + chunk
+        return b"\x00" + len(block).to_bytes(3, "little") + block
+
+    def geometry(self, x, y, w, h, flags=3, angle=0.0):
+        return self.msg((1, self.msg((1, float(x)), (2, float(y)))), (2, self.msg((1, float(w)), (2, float(h)))), (3, flags), (4, float(angle)))
+
+    def make_key(self, path):
+        m, r = self.msg, self.ref
+        table = lambda *entries: m(*[(1, m((1, start), (2, r(obj)))) for start, obj in entries])
+        text_box = lambda geo, storage: m((1, m((1, m((1, geo))))), (2, r(storage)))
+        doc = [
+            (1, 2, m((3, m((2, r(10)))), (4, m((1, 1920.0), (2, 1080.0))))),   # the show: one slide node, its size
+            (10, 4, m((2, r(100)))),                                          # the node: slide 100
+        ]
+        styles = [
+            (500, 2022, m((11, m((3, 40.0), (7, m((1, 1), (3, 0.0), (4, 0.0), (5, 1.0))))))),  # 40 pt, blue
+            (501, 2021, m((11, m((1, 1))))),                                  # bold
+        ]
+        slide = [
+            (100, 5, m((5, r(110)), (7, r(101)), (7, r(103)), (42, r(101)), (42, r(103)))),  # title placeholder 110 not drawn
+            (101, 2011, text_box(self.geometry(100, 200, 900, 0, flags=1), 102)),
+            # "Loss is ￼ now": bold from 8, an equation anchored at 8
+            (102, 2001, m((3, "Loss is \ufffc now"), (5, table((0, 500))), (8, table((0, 500), (8, 501))), (9, table((8, 104))))),
+            (104, 2003, m((1, r(105)))),
+            (105, 3005, m((1, m((1, self.geometry(0, 0, 80, 30)))), (100, "{\\color{OliveGreen}L(\\theta)}"))),
+            (103, 3005, m((1, m((1, self.geometry(1000, 300, 400, 300)))), (11, r(777)))),  # a picture: Data/plot-777.png
+            (110, 7, m((1, text_box(self.geometry(0, 0, 300, 70), 111)), (2, 2))),
+            (111, 2001, m((3, "Hidden author"))),
+        ]
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("Index/Document.iwa", self.iwa(doc))
+            z.writestr("Index/DocumentStylesheet.iwa", self.iwa(styles))
+            z.writestr("Index/Slide-100.iwa", self.iwa(slide))
+            z.writestr("Data/plot-777.png", png_bytes())
+
+    def test_a_slide_with_text_an_equation_and_a_picture(self):
+        from backend.importers.keynote import import_keynote
+        from backend.importers import resolve_sources
+        key = os.path.join(self.tmp, "talk.key")
+        self.make_key(key)
+        self.assertEqual(resolve_sources(key)["ext"], ".key")
+        out = os.path.join(self.tmp, "out")
+        os.makedirs(out)
+        res = import_keynote(key, out)
+        self.assertEqual((res["width"], res["height"], len(res["slides"])), (1920, 1080, 1))
+        els = res["slides"][0]["elements"]
+        text = next(e for e in els if e["type"] == "text")
+        # the size and colour of the paragraph style, bold from character 8, the equation inline as LaTeX (its colour as hex)
+        self.assertEqual((text["fontSize"], text["fontColor"]), (40, "#0000ff"))
+        self.assertIn("Loss is $", text["content"])
+        self.assertIn("\\color{#3c8031}L(\\theta)", text["content"])
+        self.assertIn("**now**", text["content"])
+        fig = next(e for e in els if e["type"] == "figure")
+        self.assertEqual((fig["filePath"], fig["x"], fig["width"]), ("figures/plot.png", 1000, 400))
+        self.assertTrue(os.path.exists(os.path.join(out, "figures", "plot.png")))
+        # the title placeholder isn't drawn on the slide: left out
+        self.assertFalse(any("Hidden author" in e.get("content", "") for e in els))
+        self.assertEqual(res["slides"][0]["title"], "Loss is now")  # its words, not its math
+
+    def test_not_a_keynote_file(self):
+        from backend.importers.keynote import import_keynote
+        bad = os.path.join(self.tmp, "bad.key")
+        with zipfile.ZipFile(bad, "w") as z:
+            z.writestr("Index/Document.iwa", self.iwa([(1, 999, b"")]))
+        with self.assertRaises(ValueError):
+            import_keynote(bad, self.tmp)
 
 
 class FiguresTest(TempDirTest):
