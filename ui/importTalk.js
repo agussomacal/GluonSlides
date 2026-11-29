@@ -11,6 +11,8 @@
 // bibliography.bib, and opens it like any other project.
 // ============================================================
 
+import { moveBigDrawings } from '../core/drawings.js';
+import { saveChangedLibraries } from '../core/macros.js';
 import { state, whenApiReady, ensureIds, serializeProject, resetProjectState, flashSaveIndicator } from '../core/state.js';
 import { openProjectByPath } from './project.js';
 import { escapeHtml } from '../core/render.js';
@@ -175,6 +177,9 @@ export async function buildImportedProject(api, result, name) {
         return slide;
     });
     ensureIds();
+    // big drawings (paths of more than 20 points) go to drawings.gl, each defined once (core/drawings.js)
+    const { moved } = moveBigDrawings();
+    if (moved) await saveChangedLibraries();
     if (p.macros) await api.save_text_file(result.folder, 'macros.tex', p.macros);
     await api.save_text_file(result.folder, 'bibliography.bib', p.bib || '');
     const saved = await api.save_project_data(result.path, serializeProject());

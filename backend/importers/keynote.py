@@ -560,29 +560,53 @@ class Converter:
 
     @staticmethod
     def trace(segs, x, y, w, h):
-        """Absolute points along a Bézier outline (each curve sampled), fitted to the box."""
-        pts, cur = [], (0.0, 0.0)
+        """A Bézier outline fitted to the box: (points, curve). Exact: with curves, the points are
+        start + (control, control, end) per segment ("bezier"; a line is a curve with its controls
+        at its ends); without, a polyline. The box is the outline's own extent (curves sampled)."""
+        segments, cur, start = [], None, None
+        has_curve = any(t == 4 for t, _ in segs)
         for t, q in segs:
             if t == 1 and q:
+                if cur is not None and has_curve:
+                    segments.append(("L", cur, q[-1]))  # the next part: joined by a line
+                cur = start = q[-1]
+            elif t == 2 and q and cur is not None:
+                segments.append(("L", cur, q[-1]))
                 cur = q[-1]
-                pts.append(cur)
-            elif t == 2 and q:
+            elif t == 4 and len(q) >= 3 and cur is not None:
+                segments.append(("C", cur, q[-3], q[-2], q[-1]))
                 cur = q[-1]
-                pts.append(cur)
-            elif t == 4 and len(q) >= 3:
-                p0, (c1, c2, p3) = cur, q[-3:]
+            elif t == 5 and cur is not None and start is not None and cur != start:
+                segments.append(("L", cur, start))
+                cur = start
+        if not segments:
+            return None, None
+        # the extent of what is drawn (curves sampled, not their control points)
+        drawn = [segments[0][1]]
+        for sg in segments:
+            if sg[0] == "L":
+                drawn.append(sg[2])
+            else:
+                p0, c1, c2, p3 = sg[1:]
                 for k in range(1, 9):
                     u = k / 8
                     a, b, c, d = (1 - u) ** 3, 3 * u * (1 - u) ** 2, 3 * u * u * (1 - u), u ** 3
-                    pts.append((a * p0[0] + b * c1[0] + c * c2[0] + d * p3[0], a * p0[1] + b * c1[1] + c * c2[1] + d * p3[1]))
-                cur = p3
-        if len(pts) < 2:
-            return None
-        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+                    drawn.append((a * p0[0] + b * c1[0] + c * c2[0] + d * p3[0], a * p0[1] + b * c1[1] + c * c2[1] + d * p3[1]))
+        xs, ys = [p[0] for p in drawn], [p[1] for p in drawn]
         x0, y0 = min(xs), min(ys)
         sx = w / ((max(xs) - x0) or 1)
         sy = h / ((max(ys) - y0) or 1)
-        return [(x + (px - x0) * sx, y + (py - y0) * sy) for px, py in pts]
+        fit = lambda pt: (x + (pt[0] - x0) * sx, y + (pt[1] - y0) * sy)
+        if not has_curve:
+            pts = [fit(segments[0][1])] + [fit(sg[2]) for sg in segments]
+            return pts, "straight"
+        pts = [fit(segments[0][1])]
+        for sg in segments:
+            if sg[0] == "L":
+                pts += [fit(sg[1]), fit(sg[2]), fit(sg[2])]
+            else:
+                pts += [fit(sg[2]), fit(sg[3]), fit(sg[4])]
+        return pts, "bezier"
 
     def shape(self, shape, out, dx, dy):
         """A shape (TSD.ShapeArchive) as an element, if it shows (a fill or an outline). True if drawn."""
@@ -597,11 +621,11 @@ class Converter:
             extra["opacity"] = round(opacity, 2)
         form = self.outline(shape)
         if form[0] == "path":
-            pts = self.trace(form[1], x + dx, y + dy, max(w, 1), max(h, 1))
-            if not pts:
+            pts, curve = self.trace(form[1], x + dx, y + dy, max(w, 1), max(h, 1))
+            if not pts or len(pts) < 2:
                 return False
             out.append(model.path(pts, stroke=stroke or "none", width=width or 0, closed=form[2] and bool(fill),
-                                  fill=fill or "none", **extra))
+                                  fill=fill or "none", curve=curve, **extra))
             return True
         if w < 2 or h < 2:
             return False

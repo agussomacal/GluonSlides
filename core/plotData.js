@@ -58,6 +58,8 @@ function usedFiles() {
     const visit = (els) => forEachElementDeep(els || [], el => {
         // a choice whose options come from a file
         if (el.type === 'choice' && el.source) { if (!files.has(el.source)) files.set(el.source, el.original || ''); return; }
+        // a path drawn from a file
+        if (el.type === 'path' && el.data) { if (!files.has(el.data)) files.set(el.data, el.original || ''); return; }
         if (el.type !== 'plot') return;
         for (const m of String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))(?:.*?\boriginal:"([^"]*)")?/gm)) {
             const file = m[1] || m[2] || m[3];

@@ -406,6 +406,9 @@ Lines, arrows, curves, polylines, freehand strokes, and closed shapes (polygons,
 | `closed` | `yes` | | closes the path (polygon, closed curve) |
 | `fill` | colour | none | fill of a closed path |
 | `start`, `end` | `none` / `arrow` / `dot` | `none` | what each end has |
+| `data` | a CSV in the project | | its points from two columns of the file, fitted to the box and followed when the file changes (copied into `data/`, `original` followed, like plot data); no points in the body then |
+| `xcol`, `ycol` | column names or numbers | the first two numeric columns | which columns of `data` |
+| `yup` | `yes` / `no` | `yes` | y up, as in a plot (`no`: down, as on the slide) |
 | `from`, `to` | `<id>@<side>` or `{<name>}@<side>` | | attached ends (connectors, below) |
 | `route` | `straight` / `curved` / `elbow` | `straight` | how a connector goes between its ends |
 

@@ -25,7 +25,8 @@
 // editor/tools.js (create: 'drag' | 'points' | 'freehand').
 // ============================================================
 
-import { state, markDirty } from '../../core/state.js';
+import { state, markDirty, pyApi, flashSaveIndicator } from '../../core/state.js';
+import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../../ui/colorPicker.js';
@@ -58,9 +59,47 @@ export function normalizePoints(absPoints) {
     };
 }
 
+// ---------- points from a CSV file (data:{data/outline.csv} xcol:… ycol:… yup:yes) ----------
+
+const MAX_FILE_POINTS = 20000;
+
+function columnIndex(t, which, fallback) {
+    if (which === undefined || which === '') return fallback;
+    const s = String(which).trim();
+    if (/^\d+$/.test(s)) return Number(s) - 1;
+    const i = (t.header || []).findIndex(h => String(h).trim() === s);
+    return i >= 0 ? i : fallback;
+}
+
+/** The numbers of a file's two columns as points ([x, y] in its units), or null while it is read. */
+export function filePoints(el) {
+    const t = el.data ? dataTable(el.data) : null;
+    if (!t || t.error || !Array.isArray(t.rows)) return null;
+    const numeric = (k) => t.rows.slice(0, 50).every(r => r[k] === undefined || r[k] === '' || Number.isFinite(Number(r[k])));
+    const width = Math.max(0, ...t.rows.slice(0, 50).map(r => r.length));
+    const nums = Array.from({ length: width }, (_, k) => k).filter(numeric);
+    const xi = columnIndex(t, el.xcol, nums[0] ?? 0);
+    const yi = columnIndex(t, el.ycol, nums.find(k => k !== xi) ?? 1);
+    let pts = t.rows.map(r => [Number(r[xi]), Number(r[yi])]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+    if (pts.length > MAX_FILE_POINTS) { const step = pts.length / MAX_FILE_POINTS; pts = Array.from({ length: MAX_FILE_POINTS }, (_, k) => pts[Math.floor(k * step)]); }
+    return pts;
+}
+
+/** A path's points as fractions of its box: its own, or its file's fitted to the box (y up unless yup:no). */
+export function pointsOf(el) {
+    if (!el.data) return el.points || [];
+    const pts = filePoints(el);
+    if (!pts || pts.length < 2) return el.points || [];
+    const xs = pts.map(p => p[0]);
+    const ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const up = el.yup !== 'no';
+    return pts.map(([a, b]) => [(a - x0) / ((x1 - x0) || 1), up ? (y1 - b) / ((y1 - y0) || 1) : (b - y0) / ((y1 - y0) || 1)]);
+}
+
 /** Absolute points (parent coordinates) of a path element. */
 function absolutePoints(el) {
-    return (el.points || []).map(([fx, fy]) => [el.x + fx * el.width, el.y + fy * el.height]);
+    return pointsOf(el).map(([fx, fy]) => [el.x + fx * el.width, el.y + fy * el.height]);
 }
 
 /** SVG path data through `pts` ([[x, y], ...] in drawing units). */
@@ -146,7 +185,7 @@ function markerDef(id, kind, color) {
 function svgMarkup(el, { interactive = false } = {}) {
     const w = el.width || MIN_BOX;
     const h = el.height || MIN_BOX;
-    const pts = (el.points || []).map(([fx, fy]) => [fx * w, fy * h]);
+    const pts = pointsOf(el).map(([fx, fy]) => [fx * w, fy * h]);
     const closed = el.closed === 'yes';
     const d = pathData(pts, { smooth: el.curve === 'smooth', bezier: el.curve === 'bezier', closed });
     const stroke = el.stroke || '#0f172a';
@@ -209,10 +248,12 @@ const PathElement = {
 
     gl: {
         props: ['x', 'y', 'width', 'height', 'curve', 'closed', 'fill', 'stroke', 'strokeWidth', 'dash', 'start', 'end',
-            'from', 'to', 'route'], // attached ends (core/connectors.js)
+            'from', 'to', 'route', // attached ends (core/connectors.js)
+            'data', 'xcol', 'ycol', 'yup', 'original'], // points from a CSV file
         numericProps: ['x', 'y', 'width', 'height', 'strokeWidth'],
         body: 'points',
         serializeBody(el) {
+            if (el.data) return null; // its points are its file's
             const pts = el.points || [];
             return pts.length ? pts.map(([x, y]) => `\t${round(x)} ${round(y)}`).join('\n') : null;
         },
@@ -289,6 +330,9 @@ const PathElement = {
 
     /** Handle positions in box-local units. */
     handles(el) {
+        const corners0 = [['nw', 0, 0], ['ne', 1, 0], ['sw', 0, 1], ['se', 1, 1]]
+            .map(([id, fx, fy]) => ({ id, kind: 'corner', x: fx * el.width, y: fy * el.height }));
+        if (el.data) return corners0; // points from a file: the box only
         const pts = (el.points || []).map(([fx, fy], i) => ({ id: `p${i}`, kind: 'point', x: fx * el.width, y: fy * el.height }));
         if (pts.length <= 2 && el.closed !== 'yes') return pts; // a line: just its ends
         const corners = [['nw', 0, 0], ['ne', 1, 0], ['sw', 0, 1], ['se', 1, 1]]
@@ -333,6 +377,7 @@ const PathElement = {
 
     /** Adds a point on the segment nearest to (px, py). */
     insertPoint(el, px, py) {
+        if (el.data) return; // its points are its file's
         const abs = absolutePoints(el);
         const closed = el.closed === 'yes';
         const segments = closed ? abs.length : abs.length - 1;
@@ -402,7 +447,8 @@ const PathElement = {
                 Closed shape
             </label>
             ${closed ? '' : connectorSection(el)}
-            <p class="prop-hint">Drag the points to reshape. Double-click the line to add a point, double-click a point to remove it. Shift: 45° angles / keep proportions.</p>
+            ${fileSection(el)}
+            <p class="prop-hint">${el.data ? 'Its points come from the file: drag the corners to resize.' : 'Drag the points to reshape. Double-click the line to add a point, double-click a point to remove it. Shift: 45° angles / keep proportions.'}</p>
         `;
     },
 
@@ -416,6 +462,63 @@ const PathElement = {
 };
 
 /** Panel: what the line's ends are attached to, the route, and detaching. */
+/** "Points from a file": a CSV's two columns drawn, followed when the file changes. */
+function fileSection(el) {
+    initPathPanel();
+    if (!el.data) {
+        return `<div class="prop-group"><button type="button" class="btn btn-secondary" data-path-op="link" title="Its points from two columns of a CSV (an outline, a trajectory your script writes), followed when the file changes">📄 Points from a CSV file…</button></div>`;
+    }
+    const t = dataTable(el.data);
+    const pts = filePoints(el);
+    const cols = t && t.header ? t.header : (t && t.rows && t.rows[0] ? t.rows[0].map((_, k) => String(k + 1)) : []);
+    const sel = (prop, label) => `<div class="prop-group"><label>${label}</label><select class="prop-control" data-prop="${prop}"><option value="">${prop === 'xcol' ? 'first' : 'second'} numeric</option>${cols.map(c => `<option value="${escapeHtml(c)}" ${String(el[prop] ?? '') === String(c) ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>`;
+    const info = !t ? 'reading…' : t.error ? escapeHtml(t.error) : `${pts ? pts.length : 0} points`;
+    return `
+        <div class="prop-divider"></div>
+        <div class="prop-group"><label>Points from</label><div class="layer-file"><code>${escapeHtml(el.data)}</code><span class="prop-hint">${info}</span>
+            <button type="button" class="btn btn-secondary" data-path-op="link">Choose…</button>
+            <button type="button" class="prop-reset" data-path-op="unlink" title="Keep its points as they are now, without the file">✕</button></div></div>
+        <div class="prop-row">${sel('xcol', 'x column')}${sel('ycol', 'y column')}</div>
+        <label class="prop-check"><input type="checkbox" data-prop="yup" ${el.yup === 'no' ? '' : 'checked'}> y up (as in a plot)</label>`;
+}
+
+let pathPanel = false;
+function initPathPanel() {
+    const panel = document.getElementById('properties-body');
+    if (!panel || pathPanel) return;
+    pathPanel = true;
+    panel.addEventListener('click', async (e) => {
+        const op = e.target.closest('[data-path-op]');
+        if (!op) return;
+        const { activeElements } = await import('../../core/state.js');
+        const el = activeElements()[state.selectedElementIndex];
+        if (!el || el.type !== 'path') return;
+        if (op.dataset.pathOp === 'unlink') {
+            el.points = pointsOf(el);
+            delete el.data; delete el.xcol; delete el.ycol; delete el.yup; delete el.original;
+        } else {
+            const api = pyApi();
+            if (!api || typeof api.select_table_file !== 'function') { flashSaveIndicator('Files need the app'); return; }
+            const picked = await api.select_table_file();
+            if (!picked || !picked.success || !picked.path) return;
+            const res = await linkDataFile(picked.path);
+            if (!res || !res.success) { flashSaveIndicator((res && res.error) || 'The file could not be read'); return; }
+            el.data = res.relative_path;
+            el.original = res.original;
+            delete el.xcol; delete el.ycol;
+            // its box in the file's proportions (y up, as in a plot)
+            const pts = filePoints(el);
+            if (pts && pts.length > 1) {
+                const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+                const ratio = (Math.max(...ys) - Math.min(...ys)) / ((Math.max(...xs) - Math.min(...xs)) || 1);
+                if (ratio > 0 && Number.isFinite(ratio)) el.height = Math.max(1, Math.round(el.width * Math.min(4, ratio)));
+            }
+        }
+        markDirty();
+        document.dispatchEvent(new CustomEvent('slide-content-changed'));
+    });
+}
+
 function connectorSection(el) {
     const describe = (spec) => {
         const end = parseEnd(spec);

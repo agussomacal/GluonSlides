@@ -17,6 +17,7 @@ export function linkedCopies() {
         if (el.type === 'figure' && el.filePath && el.originalPath && el.filePath !== el.originalPath) add(el.filePath, el.originalPath);
         if (el.type === 'table' && el.data && el.data.src) add(el.data.src, el.data.original);
         if (el.type === 'choice' && el.source) add(el.source, el.original);
+        if (el.type === 'path' && el.data) add(el.data, el.original);
         if (el.type === 'plot') {
             for (const m of String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))(?:.*?\boriginal:(?:"([^"]*)"|(\S+)))?/gm)) {
                 add(m[1] || m[2] || m[3], m[4] || m[5]);

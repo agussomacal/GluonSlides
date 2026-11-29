@@ -12,6 +12,8 @@
 import { state, pyApi, markDirty, flashSaveIndicator, forEachElementDeep, serializeProject } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
 import { linkedCopies } from '../core/projectLinks.js';
+import { moveBigDrawings, countBigDrawings, BIG_PATH_POINTS } from '../core/drawings.js';
+import { saveChangedLibraries } from '../core/macros.js';
 
 const MODAL_ID = 'project-files-modal';
 const ui = { files: null, trash: [], ticked: new Set(), confirm: false, confirmEmpty: false, error: '' };
@@ -135,11 +137,14 @@ function render() {
             ${list.map(row).join('') || '<p class="prop-hint">Empty.</p>'}</div>`;
     };
     const n = cleanable(files);
+    const bigDrawings = countBigDrawings();
     const total = files.filter(f => ui.ticked.has(f.path)).reduce((a, f) => a + f.size, 0);
     box.innerHTML = `
         <h2>🗂 Project files</h2>
         <p class="prop-hint">The project's <code>figures/</code> and <code>data/</code>: what uses each file, those nothing uses, and the same file twice.${n ? ` <b>${n}</b> could be cleaned up.` : ' Nothing to clean up.'}</p>
         ${ui.error ? `<p class="prop-error">${escapeHtml(ui.error)}</p>` : ''}
+        ${bigDrawings ? `<div class="pf-drawings"><button type="button" class="btn btn-secondary" data-pf-drawings>🧹 Move ${bigDrawings} big drawing${bigDrawings === 1 ? '' : 's'} to drawings.gl</button>
+            <span class="prop-hint">Paths of more than ${BIG_PATH_POINTS} points: each defined once in the drawings library, the slides keep one line each.</span></div>` : ''}
         <div class="pf-list">${ui.files === null ? '<p class="prop-hint">Looking…</p>' : `${section('figures', 'Figures')}${section('data', 'Data')}${trashSection()}`}</div>
         <div class="modal-actions">
             <button type="button" class="btn ${ui.confirm ? 'btn-danger' : 'btn-secondary'}" data-pf-delete ${ui.ticked.size ? '' : 'disabled'}>${ui.confirm ? `Click again: move ${ui.ticked.size} file${ui.ticked.size === 1 ? '' : 's'} to the trash` : `🗑 Move the ticked to the trash (${ui.ticked.size}, ${size(total)})`}</button>
@@ -238,6 +243,15 @@ function wire(m) {
             const res = await api.delete_project_files(state.projectFolder, [from], { merged_into: f.same_as, ids });
             flashSaveIndicator(res && res.deleted && res.deleted.length ? `${from} merged into ${f.same_as} ✓` : `Now using ${f.same_as}; ${from} could not be deleted`);
             refresh();
+            return;
+        }
+        if (at('[data-pf-drawings]')) {
+            const { moved, defined } = moveBigDrawings();
+            markDirty();
+            (await import('../editor/editor.js')).renderEditor();
+            await saveChangedLibraries();
+            flashSaveIndicator(`${moved} drawing${moved === 1 ? '' : 's'} moved to drawings.gl (${defined} definition${defined === 1 ? '' : 's'})`);
+            render();
             return;
         }
         const restore = at('[data-pf-restore]');
