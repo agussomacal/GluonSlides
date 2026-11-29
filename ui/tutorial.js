@@ -97,7 +97,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 
 .slide {Interactive} id:100
 .element.text id:101 style:title x:100 y:60 width:1700 height:120
-	Plots that move: $\mu = \var{mu}[%.1f]$, $\sigma = \var{sigma}[%.1f]$
+	Plots that move: $\mu = .mu[%.1f]$, $\sigma = .sigma[%.1f]$
 .element.plot id:102 x:80 y:190 width:1100 height:640 lang:python xmin:-6 xmax:6 ymin:0 ymax:0.85 xlabel:"$x$" fontSize:26
 	.hist samples:2000 bins:48 density:yes from:-6 to:6 color:@muted opacity:0.35 label:"2000 samples"
 	y = normal(mu, sigma)
@@ -111,7 +111,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .element.text id:105 style:hint x:1260 y:200 width:580 height:760
 	**Click a slider, then drag it**: the curve and the numbers in the title follow, here, while presenting and in the exported HTML. (A first click selects it; **Shift**+drag moves it.)
 
-	Select the plot: its layers (a histogram of samples, curves, a line at μ) are in the panel, in **Python** or **LaTeX**; **＋ Layer** adds areas, data, bars, heatmaps… ${'`'}\var{name}${'`'} shows a variable in any text.
+	Select the plot: its layers (a histogram of samples, curves, a line at μ) are in the panel, in **Python** or **LaTeX**; **＋ Layer** adds areas, data, bars, heatmaps… ${'`'}.name${'`'} shows a variable in any text (typing a dot after a space lists them).
 
 	Values can also come from your results: *Project settings → Variables* links a JSON or CSV file your script writes.
 

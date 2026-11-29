@@ -24,8 +24,8 @@ import { escapeHtml } from '../core/render.js';
 import { renderEditor } from '../editor/editor.js';
 import { fontOptions, showFontLicense } from '../elements/text/text.js';
 import { colorField } from './colorPicker.js';
-import { fileValues, fileErrors, valuesOfFile, sliderValues, animationValues, allVariables, linkVarFile, syncVarFiles } from '../core/variables.js';
-import { formatValue } from '../core/liveEngine.js';
+import { fileValues, fileErrors, valuesOfFile, sliderValues, animationValues, allVariables, linkVarFile, syncVarFiles, definitionErrors, asExpression } from '../core/variables.js';
+import { formatValue, compileFormula } from '../core/liveEngine.js';
 
 const MODAL_ID = 'project-settings-modal';
 const TYPES = [
@@ -193,7 +193,7 @@ function colorsTab() {
         <div class="prop-error">${escapeHtml(ui.message)}</div>`;
 }
 
-const VAR_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const VAR_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/; // dotted: a record's field (res.adam)
 
 /** Variables tab: files of values, values written here, and every variable with where it comes from. */
 // ---------- Files: what data/ and figures/ hold that nothing uses ----------
@@ -236,6 +236,21 @@ function filesTab() {
         </div>`;
 }
 
+/**
+ * What a "Written here" field becomes: a number; an expression when it reads as one (its names
+ * known, or operators, brackets, quotes…); plain words as a text (quoted for you: Adam -> 'Adam').
+ */
+function writtenValue(text) {
+    const raw = String(text ?? '').trim().replace(/^=\s*/, '');
+    if (raw === '') return "''";
+    if (Number.isFinite(Number(raw))) return Number(raw);
+    const f = compileFormula(raw, 'python');
+    const vars = allVariables();
+    const known = !f.error && f.names.every(n => n in vars || ['pi', 'e', 'True', 'False', 'inf', 'nan'].includes(n));
+    const looksComputed = !f.error && /[-+*/%()[\]{}'",<>=]|\b(and|or|not|in|if)\b/.test(raw);
+    return known || looksComputed ? raw : `'${raw.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 function variablesTab() {
     const fromFiles = fileValues();
     const errors = fileErrors();
@@ -253,25 +268,29 @@ function variablesTab() {
                 ${errors[f.file] ? `<div class="prop-error">${escapeHtml(errors[f.file])}</div>` : n}
             </div>`;
     }).join('');
+    const all = allVariables();
+    const defErrors = definitionErrors();
     const written = Object.entries(state.vars || {}).map(([name, value]) => `
         <div class="var-row" data-var-name="${escapeHtml(name)}">
-            <input type="text" class="prop-control" data-var-rename value="${escapeHtml(name)}" spellcheck="false">
-            <input type="text" class="prop-control" data-var-value value="${escapeHtml(String(value))}" spellcheck="false">
+            <input type="text" class="prop-control var-name" data-var-rename value="${escapeHtml(name)}" spellcheck="false" title="Its name (in text: .${escapeHtml(name)})">
+            <span class="var-eq">=</span>
+            <input type="text" class="prop-control var-expr" data-var-value value="${escapeHtml(asExpression(value))}" spellcheck="false" title="A value (0.05, 'Adam', [1, 2], {adam: 0.91}) or a computation (err * 100)">
             <button type="button" class="prop-reset" data-settings-action="var-remove" title="Remove">✕</button>
+            <div class="var-now ${defErrors[name] ? 'prop-error' : 'prop-hint'}">${defErrors[name] ? escapeHtml(defErrors[name]) : name in all ? `= ${escapeHtml(formatValue(all[name]))}` : ''}</div>
         </div>`).join('');
-    const all = allVariables();
     const animated = animationValues();
     const origin = (name) => (name in sliders ? 'an input' : name in animated ? 'an animation' : name in fromFiles ? 'a file' : 'written here');
     const table = Object.keys(all).sort().map(name => `<tr><td><code>${escapeHtml(name)}</code></td><td>${escapeHtml(formatValue(all[name]))}</td><td>${name in sliders || name in animated ? `<button type="button" class="link-btn" data-settings-action="var-goto" data-var="${escapeHtml(name)}" title="Show it">${origin(name)}</button>` : origin(name)}</td></tr>`).join('');
     return `
-        <p class="prop-hint">Values that text shows with <code>\\var{name}</code> (or <code>\\var{name}[%.2f]</code>) and that plots compute with. An input (a slider, a checkbox, a box, a choice) or an animation sets one too; a file's values win over values written here, an input's over all.</p>
+        <p class="prop-hint">Values that text shows with <code>.name</code> (or <code>.name[%.2f]</code>; <code>\\var{name}</code> works too) and that formulas and plots use by their name. An input (a slider, a checkbox, a box, a choice) or an animation sets one too; a file's values win over values written here, an input's over all.</p>
         <div class="settings-section-title">From files</div>
         <p class="prop-hint">A JSON object (<code>{"err": 0.012, "fit": {"a": 2}}</code> gives <code>err</code> and <code>fit.a</code>) or a CSV: <code>name,value</code> rows, or a header row of names and a row of values (the last row, for a log your script appends to). The file is copied into <code>data/</code> and follows the original when your script rewrites it.</p>
         <div class="var-files">${files || '<p class="prop-hint"><em>No file yet.</em></p>'}</div>
         <button class="btn btn-secondary" data-settings-action="var-link">＋ Link a JSON or CSV file…</button>
         <div class="settings-section-title">Written here</div>
+        <p class="prop-hint">In the file: <code>.alpha = 0.05</code>, <code>.method = 'Adam'</code>, <code>.res = {adam: 0.91, sgd: 0.85}</code>, or a computation: <code>.err_pct = err * 100</code>, recomputed whenever what it uses changes (a slider, a file).</p>
         <div class="var-list">${written || '<p class="prop-hint"><em>None.</em></p>'}</div>
-        <button class="btn btn-secondary" data-settings-action="var-add">＋ Add a value</button>
+        <button class="btn btn-secondary" data-settings-action="var-add">＋ Add a variable</button>
         <div class="prop-error">${escapeHtml(ui.message)}</div>
         <div class="settings-section-title">All variables</div>
         ${table ? `<table class="var-table"><thead><tr><th>Name</th><th>Value</th><th>From</th></tr></thead><tbody>${table}</tbody></table>` : '<p class="prop-hint"><em>No variables yet.</em></p>'}`;
@@ -444,8 +463,7 @@ function wire(m) {
         if (varRow && e.type === 'change') {
             const name = varRow.dataset.varName;
             if (e.target.matches('[data-var-value]')) {
-                const raw = e.target.value.trim();
-                state.vars[name] = raw !== '' && Number.isFinite(Number(raw)) ? Number(raw) : raw;
+                state.vars[name] = writtenValue(e.target.value);
             } else if (e.target.matches('[data-var-rename]')) {
                 const next = e.target.value.trim();
                 if (next !== name) {

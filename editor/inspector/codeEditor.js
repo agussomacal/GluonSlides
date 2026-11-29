@@ -65,14 +65,19 @@ function markVariables(tokens, vars, inPlot) {
     tokens.forEach(tok => {
         const splittable = tok.type === 'body-text' || tok.type === 'body-math' || (inPlot && (tok.type === 'param-val' || tok.type === 'param-str'));
         if (!splittable) { out.push(tok); return; }
-        const re = inPlot ? /\\var\{[A-Za-z_][\w.]*\}|(?<![\w.\\])[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/g : /\\var\{[A-Za-z_][\w.]*\}/g;
+        // in text: \var{name} and .name (an isolated dot); in a plot's body: every name that is a variable
+        const re = inPlot ? /\\var\{[A-Za-z_][\w.]*\}|(?<![\w.\\])[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/g
+            : /\\var\{[A-Za-z_][\w.]*\}|(?<=^|[\s([{>=,;+\-*/|"'«])\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/g;
         let last = 0;
         for (const m of tok.value.matchAll(re)) {
-            const name = m[0].startsWith('\\var{') ? m[0].slice(5, -1) : m[0];
+            const dotted = !inPlot && m[0].startsWith('.');
+            const name = m[0].startsWith('\\var{') ? m[0].slice(5, -1) : dotted ? m[0].slice(1) : m[0];
             if (!vars.has(name)) continue;
             if (m.index > last) out.push({ type: tok.type, value: tok.value.slice(last, m.index) });
             if (m[0].startsWith('\\var{')) {
                 out.push({ type: tok.type, value: '\\var{' }, { type: 'var', value: name }, { type: tok.type, value: '}' });
+            } else if (dotted) {
+                out.push({ type: tok.type, value: '.' }, { type: 'var', value: name });
             } else out.push({ type: 'var', value: m[0] });
             last = m.index + m[0].length;
         }

@@ -27,6 +27,7 @@ export function formatValue(v, fmt) {
         return (v ? words[0] : words[1] ?? '').trim();
     }
     if (Array.isArray(v)) return v.map(x => formatValue(x)).join(', '); // several choices
+    if (v && typeof v === 'object') return Object.entries(v).map(([k, x]) => `${k}: ${formatValue(x, fmt)}`).join(', '); // a record
     if (typeof v !== 'number') return String(v ?? '');
     if (!Number.isFinite(v)) return Number.isNaN(v) ? 'NaN' : (v > 0 ? '∞' : '−∞');
     const m = String(fmt || '').match(/^%?(\.(\d+))?([fegd%])$/);
@@ -81,7 +82,15 @@ export const FUNCTIONS = {
     arcsinh: Math.asinh, arccosh: Math.acosh, arctanh: Math.atanh,
     sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
     floor: Math.floor, ceil: Math.ceil, round: Math.round, trunc: Math.trunc, sign: Math.sign,
-    min: (...a) => Math.min(...a), max: (...a) => Math.max(...a), pow: Math.pow, power: Math.pow, hypot: Math.hypot,
+    min: (...a) => Math.min(...spread(a)), max: (...a) => Math.max(...spread(a)), pow: Math.pow, power: Math.pow, hypot: Math.hypot,
+    // lists and records (named tuples): their length, keys, values, sum, mean
+    len: (v) => (Array.isArray(v) || typeof v === 'string' ? v.length : isRecord(v) ? Object.keys(v).length : 0),
+    keys: (v) => (isRecord(v) ? Object.keys(v) : Array.isArray(v) ? v.map((_, i) => i) : []),
+    values: (v) => (isRecord(v) ? Object.values(v) : Array.isArray(v) ? v.slice() : []),
+    sum: (...a) => spread(a).reduce((x, y) => x + Number(y), 0),
+    mean: (...a) => { const v = spread(a); return v.length ? v.reduce((x, y) => x + Number(y), 0) / v.length : NaN; },
+    sorted: (v) => (Array.isArray(v) ? v.slice().sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)) : isRecord(v) ? Object.values(v).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)) : []),
+    str: (v) => formatValue(v),
     erf, erfc: (x) => 1 - erf(x), gamma, factorial: (n) => gamma(n + 1),
     clip: (x, a, b) => Math.min(Math.max(x, a), b),
     where: (c, a, b) => (c ? a : b),
@@ -93,6 +102,110 @@ export const FUNCTIONS = {
     palette: (i) => { const list = THEME.list.length ? THEME.list : PALETTE; const k = Math.round(Number(i) || 0); return list[((k % list.length) + list.length) % list.length]; },
     cmap: (v, lo = 0, hi = 1, name = 'viridis') => `#${colormap(String(name), (Number(v) - lo) / ((hi - lo) || 1)).map(c => c.toString(16).padStart(2, '0')).join('')}`,
 };
+
+// ---------- variables written as .name = expression (core/variables.js) ----------
+
+/** A record's fields as dotted names (res = {adam: {acc: 1}} -> res.adam = {acc: 1}, res.adam.acc = 1). */
+function flattenInto(out, name, value) {
+    out[name] = value;
+    if (isRecord(value)) Object.entries(value).forEach(([k, v]) => flattenInto(out, `${name}.${k}`, v));
+}
+
+/**
+ * Values of the variables written as .name = expression, in the order
+ * their names need (reactive, like a spreadsheet), over `base` (files,
+ * inputs, animations). A constant (no names) gives way to a variable of
+ * the same name in `base` (a slider's start); a computed one is computed
+ * over it. defs: { name: source (a string: an expression) | value }.
+ * Returns { values (base and these, records spread into dotted names),
+ * errors: { name: message } }.
+ */
+export function evaluateDefinitions(defs, base = {}) {
+    const values = { ...base };
+    const errors = {};
+    const compiled = {};
+    Object.entries(defs || {}).forEach(([name, src]) => {
+        if (typeof src !== 'string') { compiled[name] = { value: src, names: [] }; return; }
+        // one expression: its continuation lines (tab-indented in the file) go on the same line
+        const f = compileFormula(src.replace(/\s*\n\s*/g, ' '), 'python');
+        compiled[name] = f.error ? { error: f.error, names: [] } : { f, names: f.names };
+    });
+    const defined = new Set(Object.keys(compiled));
+    // dotted definitions (res.adam) answer to their record's name (res) too
+    const owner = (n) => { if (defined.has(n)) return n; const hit = [...defined].find(d => d.startsWith(`${n}.`) || n.startsWith(`${d}.`)); return hit || null; };
+    const deps = {};
+    Object.entries(compiled).forEach(([name, c]) => { deps[name] = [...new Set(c.names.map(owner).filter(d => d && d !== name))]; });
+    // in the order they need: names first; a cycle is flagged on each of its names
+    const order = [];
+    const state = {};
+    const visit = (n, stack) => {
+        if (state[n] === 2) return;
+        if (state[n] === 1) { stack.slice(stack.indexOf(n)).forEach(m => { errors[m] = `a cycle: ${stack.slice(stack.indexOf(n)).concat(n).join(' → ')}`; }); return; }
+        state[n] = 1;
+        deps[n].forEach(d => visit(d, stack.concat(n)));
+        state[n] = 2;
+        order.push(n);
+    };
+    Object.keys(compiled).forEach(n => visit(n, []));
+    order.forEach(name => {
+        const c = compiled[name];
+        if (errors[name]) return;
+        if (c.error) { errors[name] = c.error; return; }
+        if (!c.f) {
+            if (!(name in base)) flattenInto(values, name, c.value);
+            return;
+        }
+        if (!c.names.length && name in base) return; // a constant: an input of that name wins
+        const missing = c.names.filter(n => !(n in values) && !(n in CONSTANTS));
+        if (missing.length) { errors[name] = `unknown name${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}${hintFor(missing[0], values)}`; return; }
+        try {
+            const v = c.f.exec(Object.assign(Object.create(null), values));
+            flattenInto(values, name, typeof v === 'boolean' ? v : v);
+        } catch (e) {
+            errors[name] = e.message;
+        }
+    });
+    return { values: withRecords(values), errors };
+}
+
+/** Records for dotted names (summary.adam.acc -> summary = {adam: {acc}}, summary.adam = {acc}), where not set to something else. */
+export function withRecords(vars) {
+    const out = { ...vars };
+    const roots = {};
+    Object.keys(vars).forEach(name => {
+        if (!name.includes('.')) return;
+        const parts = name.split('.');
+        // a plain value at a prefix (x = 3 and x.y = 1): no record there
+        for (let k = 1; k < parts.length; k++) {
+            const prefix = parts.slice(0, k).join('.');
+            if (prefix in vars && !isRecord(vars[prefix])) return;
+        }
+        let node = roots;
+        for (let k = 0; k < parts.length - 1; k++) {
+            if (!isRecord(node[parts[k]])) node[parts[k]] = {};
+            node = node[parts[k]];
+        }
+        const leaf = parts[parts.length - 1];
+        if (!(leaf in node) || !isRecord(vars[name])) node[leaf] = isRecord(vars[name]) ? { ...vars[name], ...(isRecord(node[leaf]) ? node[leaf] : {}) } : vars[name];
+    });
+    const assign = (node, prefix) => Object.entries(node).forEach(([k, v]) => {
+        if (!isRecord(v)) return;
+        const name = prefix ? `${prefix}.${k}` : k;
+        if (!(name in vars) || isRecord(vars[name])) out[name] = v;
+        assign(v, name);
+    });
+    assign(roots, '');
+    return out;
+}
+
+/** " (did you mean res[pick]?)" for res.pick when res has no field pick but pick is a variable. */
+export function hintFor(name, vars) {
+    const m = /^(.+)\.([A-Za-z_]\w*)$/.exec(String(name || ''));
+    if (!m) return '';
+    const [, base, last] = m;
+    const isRec = (base in vars && isRecord(vars[base])) || Object.keys(vars).some(k => k.startsWith(`${base}.`));
+    return isRec && last in vars ? ` (did you mean ${base}[${last}]?)` : '';
+}
 
 // ---------- colours ----------
 
@@ -200,8 +313,21 @@ const BINARY = {
     '<': (a, b) => (a < b ? 1 : 0), '<=': (a, b) => (a <= b ? 1 : 0), '>': (a, b) => (a > b ? 1 : 0),
     '>=': (a, b) => (a >= b ? 1 : 0), '==': (a, b) => (same(a, b) ? 1 : 0), '!=': (a, b) => (same(a, b) ? 0 : 1),
     // 'Adam' in opts (a choice of several), 'da' in name (a text)
-    in: (a, b) => (Array.isArray(b) ? (b.some(x => same(x, a)) ? 1 : 0) : typeof b === 'string' ? (b.includes(String(a)) ? 1 : 0) : 0),
+    in: (a, b) => (Array.isArray(b) ? (b.some(x => same(x, a)) ? 1 : 0) : typeof b === 'string' ? (b.includes(String(a)) ? 1 : 0) : isRecord(b) ? (String(a) in b ? 1 : 0) : 0),
 };
+
+/** A record: a plain object (not a list). */
+function isRecord(v) {
+    return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** The numbers of max(…), sum(…)…: lists and records opened up. */
+function spread(args) {
+    const out = [];
+    const add = (v) => { if (Array.isArray(v)) v.forEach(add); else if (isRecord(v)) Object.values(v).forEach(add); else out.push(v); };
+    args.forEach(add);
+    return out;
+}
 
 /** Equal as Python would say: true == 1, '2' isn't 2. */
 function same(a, b) {
@@ -221,6 +347,15 @@ function compileNode(node) {
                 throw new FormulaError(`unknown name: ${n}`);
             };
         }
+        case 'list': {
+            const items = node.args.map(compileNode);
+            return (env) => items.map(f => f(env));
+        }
+        case 'record': {
+            const items = node.args.map(compileNode);
+            const keys = node.keys;
+            return (env) => { const o = {}; keys.forEach((k, i) => { o[k] = items[i](env); }); return o; };
+        }
         case 'path': {
             const parts = node.parts.map(part => (typeof part === 'string' ? part : compileNode(part.e)));
             return (env) => {
@@ -236,8 +371,14 @@ function compileNode(node) {
                     }
                     const key = part(env);
                     if (!isValue && name in env && (Array.isArray(env[name]) || typeof env[name] === 'string')) { value = env[name]; isValue = true; }
+                    if (isValue && isRecord(value)) {
+                        // a record: its field (a record value went on with a key)
+                        if (!(String(key) in value)) throw new FormulaError(`no field ${key}`);
+                        value = value[String(key)];
+                        continue;
+                    }
                     if (isValue) {
-                        if (!(Array.isArray(value) || typeof value === 'string')) throw new FormulaError('only a list or a text has elements');
+                        if (!(Array.isArray(value) || typeof value === 'string')) throw new FormulaError('only a list, a text or a record has elements');
                         const i = Math.trunc(Number(key));
                         value = value[i < 0 ? value.length + i : i];
                         if (value === undefined) throw new FormulaError(`no element ${key}`);
@@ -284,7 +425,7 @@ function namesIn(node, out = new Set()) {
 
 // ---------- lang:python ----------
 
-const PY_TOKEN = /\s*(?:(\d+(?:_\d+)*(?:\.\d*)?(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)|(\*\*|\/\/|<=|>=|==|!=|[-+*/%()<>,=[\]])|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*))/y;
+const PY_TOKEN = /\s*(?:(\d+(?:_\d+)*(?:\.\d*)?(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)|(\*\*|\/\/|<=|>=|==|!=|[-+*/%()<>,=[\]{}:])|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*))/y;
 const PY_MODULES = /^(?:(?:np|numpy)\.random\.|random\.|math\.|np\.|numpy\.|scipy\.special\.|special\.|sp\.|cmath\.)/;
 
 function tokenizePython(src, line) {
@@ -412,6 +553,36 @@ function parsePythonExpr(tokens, line) {
             const e = ternary();
             expect(')');
             return e;
+        }
+        // a list: [1, 2, 'a']
+        if (isOp('[')) {
+            p++;
+            const args = [];
+            while (!isOp(']')) {
+                args.push(ternary());
+                if (!isOp(',')) break;
+                p++;
+            }
+            expect(']');
+            return { t: 'list', args };
+        }
+        // a record (a named tuple): {adam: 0.91, 'my run': 1, opt: {lr: 0.01}}
+        if (isOp('{')) {
+            p++;
+            const keys = [];
+            const args = [];
+            while (!isOp('}')) {
+                const k = tokens[p];
+                if (!k || (k.k !== 'name' && k.k !== 'str' && k.k !== 'num')) throw new FormulaError('a record\'s keys are names or texts: {adam: 0.91}', line);
+                p++;
+                expect(':');
+                keys.push(String(k.v));
+                args.push(ternary());
+                if (!isOp(',')) break;
+                p++;
+            }
+            expect('}');
+            return { t: 'record', keys, args };
         }
         throw new FormulaError(`unexpected “${tok.v}”`, line);
     };
@@ -815,7 +986,7 @@ function formulaOf(layer, coords, vars) {
     const f = compileFormula(layer.code || '', layer.lang || 'python');
     if (f.error) throw new LayerError(f.error);
     const missing = f.names.filter(n => !coords.includes(n) && !(n in vars) && !(n in CONSTANTS));
-    if (missing.length) throw new LayerError(`unknown name${missing.length > 1 ? 's' : ''}: ${missing.join(', ')} (a slider sets one; or Project settings → Variables)`);
+    if (missing.length) throw new LayerError(`unknown name${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}${hintFor(missing[0], vars) || ' (a slider sets one; or Project settings → Variables)'}`);
     return f;
 }
 

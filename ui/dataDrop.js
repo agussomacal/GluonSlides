@@ -173,7 +173,7 @@ function body(info, cfg) {
             <option value="header" ${cfg.use === 'header' ? 'selected' : ''}>the column names</option>
             ${info.cols.map(c => `<option value="column:${escapeHtml(c.ref)}" ${cfg.use === `column:${c.ref}` ? 'selected' : ''}>the values of ${escapeHtml(c.label)}</option>`).join('')}</select></div>`;
     }
-    if (cfg.mode === 'vars') return '<p class="prop-hint">Its values become variables (Project settings → Variables), followed when your script rewrites it: <code>\\var{name}</code> in text, <code>name</code> in formulas.</p>';
+    if (cfg.mode === 'vars') return '<p class="prop-hint">Its values become variables (Project settings → Variables), followed when your script rewrites it: <code>.name</code> in text, <code>name</code> in formulas.</p>';
     // a plot
     const opt = (k, sel) => `<option value="${k}" ${sel ? 'selected' : ''}>${escapeHtml(info.cols[k].label)}</option>`;
     const cols = info.cols.map((_, k) => k);

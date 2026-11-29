@@ -17,7 +17,7 @@
 import { linkedCopies } from './projectLinks.js';
 import { state, pyApi, forEachElementDeep } from './state.js';
 import { protectMath } from './render.js';
-import { formatValue, compileFormula, parseTracks, variableValue } from './liveEngine.js';
+import { formatValue, compileFormula, parseTracks, variableValue, evaluateDefinitions } from './liveEngine.js';
 import { dataTable } from './plotData.js';
 import { palette, resolveColor } from './colors.js';
 
@@ -202,14 +202,39 @@ export function animationValues() {
     return out;
 }
 
-/** Every variable now: written values, then files, then sliders (then where sliders were moved). */
+let lastErrors = {};
+
+/**
+ * Every variable now: files, animations, inputs (where they were moved),
+ * then the ones written in the project (.name = expression), computed over
+ * them in the order they need (a written constant gives way to an input of
+ * its name); records also as dotted names and dotted names as records.
+ */
 export function allVariables() {
-    return { ...(state.vars || {}), ...fileValues(), ...animationValues(), ...sliderValues(), ...live };
+    const r = evaluateDefinitions(state.vars || {}, { ...fileValues(), ...animationValues(), ...sliderValues(), ...live });
+    lastErrors = r.errors;
+    return r.values;
 }
 
-/** Starting values (no slider moved): what an export starts with. */
+/** Starting values (no input moved): what an export starts with. */
 export function startingVariables() {
-    return { ...(state.vars || {}), ...fileValues(), ...animationValues(), ...sliderValues() };
+    return evaluateDefinitions(state.vars || {}, { ...fileValues(), ...animationValues(), ...sliderValues() }).values;
+}
+
+/** What is wrong with the written variables: { name: message } (cycles, unknown names…). */
+export function definitionErrors() {
+    allVariables();
+    return lastErrors;
+}
+
+/** A written value as the expression it is: 0.05, 'Adam', [1, 2], {a: 1}. */
+export function asExpression(value) {
+    if (typeof value === 'string') return value;
+    const lit = (v) => (typeof v === 'string' ? `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+        : Array.isArray(v) ? `[${v.map(lit).join(', ')}]`
+            : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${/^[A-Za-z_]\w*$/.test(k) ? k : lit(k)}: ${lit(x)}`).join(', ')}}`
+                : typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
+    return lit(value);
 }
 
 export function setLiveValue(name, value) {
@@ -235,19 +260,81 @@ function mathValue(v, fmt) {
 }
 
 /** Text with \var{…} replaced by markers showing the values (math gets KaTeX's \htmlData). */
+// .name in text: a dot after the start, a space or a bracket (not after a letter, a digit,
+// '.', '/', ':': e.g., data.csv, www.site.org stay text), then a name; dotted parts and
+// [picks] belong to it; [%.2f] or [on|off] after it is its format.
+const DOT_START = /(^|[\s([{>=,;+\-*/|"'«])\.(?=[A-Za-z_])/g;
+const HAS_DOT_VAR = /(^|[\s([{>=,;+\-*/|"'«])\.[A-Za-z_]/m;
+const isFormat = (inside) => /^%/.test(inside) || inside.includes('|');
+
+/**
+ * Text with each .name replaced by replace(name, format) (null: kept as written).
+ * \.name stays .name, as written.
+ */
+export function replaceDotVariables(text, replace) {
+    let out = '';
+    let i = 0;
+    const src = String(text);
+    while (i < src.length) {
+        const dot = src.indexOf('.', i);
+        if (dot < 0) { out += src.slice(i); break; }
+        const before = dot === 0 ? '' : src[dot - 1];
+        const okBefore = dot === 0 || /[\s([{>=,;+\-*/|"'«]/.test(before);
+        if (before === '\\') { out += src.slice(i, dot - 1) + '.'; i = dot + 1; continue; } // \.name: as written
+        const m = okBefore ? /^[A-Za-z_]\w*/.exec(src.slice(dot + 1)) : null;
+        if (!m) { out += src.slice(i, dot + 1); i = dot + 1; continue; }
+        let name = m[0];
+        let j = dot + 1 + name.length;
+        let fmt = '';
+        for (;;) {
+            if (src[j] === '.' && /[A-Za-z_]/.test(src[j + 1] || '')) {
+                const part = /^[A-Za-z_]\w*/.exec(src.slice(j + 1))[0];
+                name += `.${part}`;
+                j += 1 + part.length;
+            } else if (src[j] === '[') {
+                const close = src.indexOf(']', j);
+                if (close < 0 || src.slice(j + 1, close).includes('\n')) break;
+                const inside = src.slice(j + 1, close);
+                if (isFormat(inside)) { fmt = inside; j = close + 1; break; }
+                name += `[${inside}]`;
+                j = close + 1;
+            } else break;
+        }
+        const r = replace(name, fmt);
+        out += src.slice(i, dot) + (r === null || r === undefined ? src.slice(dot, j) : r);
+        i = j;
+    }
+    return out;
+}
+
 export function resolveVars(text) {
     const raw = String(text ?? '');
-    if (!raw.includes('\\var{')) return raw;
+    const dots = HAS_DOT_VAR.test(raw) || raw.includes('\\.');
+    if (!raw.includes('\\var{') && !dots) return raw;
     const vars = allVariables();
     const { text: outside, pieces } = protectMath(raw);
     const fmtKey = (fmt) => (fmt ? fmt.replace(/^%/, '') : '');
-    // `inline code` shows \var{…} as written
-    const inText = outside.split(/(`+[^`]*`+)/).map((part, i) => (i % 2 ? part : part.replace(VAR_RE, (_, name, fmt) => {
+    const textValue = (name, fmt) => {
+        const value = variableValue(name, vars);
+        if (value === undefined) return null;
+        return `<span class="gl-var" data-glvar="${escapeHtml(name)}"${fmt ? ` data-glfmt="${escapeHtml(fmt)}"` : ''}>${escapeHtml(formatValue(value, fmt))}</span>`;
+    };
+    // .name: only a variable that exists becomes its value; another dot-word stays text (faintly underlined in the editor)
+    const dotText = (name, fmt) => textValue(name, fmt)
+        ?? (/^[A-Za-z_]\w*\.\w|^[A-Za-z_]\w*\[/.test(name) || name in vars ? null
+            : `<span class="gl-var-unknown" title="No variable named ${escapeHtml(name)}">.${escapeHtml(name)}${fmt ? `[${escapeHtml(fmt)}]` : ''}</span>`);
+    // `inline code` shows \var{…} and .name as written
+    const inText = outside.split(/(`+[^`]*`+)/).map((part, i) => (i % 2 ? part : (dots ? replaceDotVariables(part, dotText) : part).replace(VAR_RE, (_, name, fmt) => {
         const value = variableValue(name, vars);
         if (value === undefined) return `<span class="cite-missing" title="No variable named ${escapeHtml(name)}">[? ${escapeHtml(name)}]</span>`;
         return `<span class="gl-var" data-glvar="${escapeHtml(name)}"${fmt ? ` data-glfmt="${escapeHtml(fmt)}"` : ''}>${escapeHtml(formatValue(value, fmt))}</span>`;
     }))).join('');
-    const inMath = pieces.map(p => p.replace(VAR_RE, (_, name, fmt) => {
+    const mathVar = (name, fmt) => {
+        const value = variableValue(name, vars);
+        if (value === undefined) return null;
+        return `\\htmlData{glvar=${name}${fmt ? `, glfmt=${fmtKey(fmt)}` : ''}}{${mathValue(value, fmt)}}`;
+    };
+    const inMath = pieces.map(p => (dots ? replaceDotVariables(p, mathVar) : p).replace(VAR_RE, (_, name, fmt) => {
         const value = variableValue(name, vars);
         if (value === undefined) return `\\textcolor{red}{?\\text{${name.replace(/_/g, '\\_').replace(/[[\]]/g, ' ')}}}`;
         const attrs = `glvar=${name}${fmt ? `, glfmt=${fmtKey(fmt)}` : ''}`;
@@ -258,6 +345,9 @@ export function resolveVars(text) {
 
 /** Text before the cursor inside \var{…: group 1 = the name typed so far. */
 export const OPEN_VAR_RE = /\\var\{([A-Za-z0-9_.]*)$/;
+
+/** Text before the cursor after an isolated dot (.na…): group 1 = the name typed so far. */
+export const OPEN_DOT_RE = /(?:^|[\s([{>=,;+\-*/|"'«])\.([A-Za-z_][A-Za-z0-9_.]*|)$/;
 
 /** Names offered after \var{ (autocomplete): [{ name, label }]. */
 export function variableCandidates(typed = '') {

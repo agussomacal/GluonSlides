@@ -88,7 +88,7 @@ export const EXAMPLE_GL = String.raw`# Results that update — a GluonSlides exa
 
 .slide {Loss per run} id:20
 .element.text id:21 style:title x:100 y:40 width:1700 height:120
-	Loss per run (\var{steps} steps)
+	Loss per run (.steps steps)
 .element.plot id:22 x:80 y:170 width:1300 height:820 lang:python xlabel:step ylabel:loss legend:no fontSize:28
 	.line data:{data/runs.csv} x:step y:loss group:run colors:runcol show:"=runcol.shown" width:4
 .element.colorkey id:23 var:runcol source:data/runs.csv use:column:run label:Runs x:1440 y:200 width:400 height:220 fontSize:34
@@ -103,13 +103,13 @@ export const EXAMPLE_GL = String.raw`# Results that update — a GluonSlides exa
 .element.choice id:32 var:pick source:data/runs.csv use:column:run value:adam label:Run x:100 y:200 width:620 height:80 fontSize:34
 .element.shape id:33 bg:"=runcol[pick]" x:100 y:330 width:620 height:330
 .element.text id:34 x:120 y:350 width:580 height:290 fontSize:40 fontColor:#ffffff textAlign:center verticalAlign:center
-	**\var{pick}**
+	**.pick**
 
-	loss \var{summary[pick].loss}[%.3f]
+	loss .summary[pick].loss[%.3f]
 
-	accuracy \var{summary[pick].acc}[%.1%]
+	accuracy .summary[pick].acc[%.1%]
 .element.text id:35 style:hint x:100 y:700 width:620 height:300 fontSize:26
-	The box takes the run's colour (${'`'}=runcol[pick]${'`'}), the numbers come from data/summary.json (${'`'}\var{summary[pick].acc}${'`'}), the plot shows only the run picked (${'`'}show:"=pick"${'`'}).
+	The box takes the run's colour (${'`'}=runcol[pick]${'`'}), the numbers come from data/summary.json (${'`'}.summary[pick].acc${'`'}), the plot shows only the run picked (${'`'}show:"=pick"${'`'}).
 .element.plot id:36 x:780 y:200 width:1060 height:780 lang:python xlabel:step ylabel:loss legend:no fontSize:28
 	.line data:{data/runs.csv} x:step y:loss group:run colors:runcol show:"=pick" width:5
 `;

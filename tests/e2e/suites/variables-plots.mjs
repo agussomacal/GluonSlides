@@ -135,7 +135,7 @@ const saved = await app(async () => (await import('/core/state.js')).serializePr
 check('…without changing the file', saved.includes('value:0') && !saved.includes('value:1.5'));
 
 // .gl round trip
-check('.vars written back', saved.includes('.vars alpha:0.05 n:12'), saved.split('\n').filter(l => l.startsWith('.vars')).join(' | '));
+check('variables written back as .name = value (the older .vars a:1 read too)', saved.includes('.alpha = 0.05\n.n = 12'), saved.split('\n').filter(l => /^\.(vars|alpha|n) /.test(l)).join(' | '));
 check('the plot body as typed (.curve lines, LaTeX untouched)', saved.includes('\t.curve color:@primary width:4 label:"$\\mathcal{N}(\\mu, 1)$"') && saved.includes('\t\\frac{1}{\\sqrt{2\\pi}} e^{-x^2/2}'), saved.split('\n').filter(l => l.startsWith('\t')).slice(0, 6).join(' | '));
 const again = await app(async (s) => {
     const { parseProjectContent } = await import('/core/state.js');

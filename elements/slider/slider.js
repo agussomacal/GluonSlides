@@ -136,7 +136,7 @@ const SliderElement = {
                 <div class="prop-group"><label>Colour</label>${colorField({ 'data-prop': 'accent' }, el.accent || '#2563eb', { allowNone: false })}</div>
             </div>
             <label class="prop-check"><input type="checkbox" data-prop="showValue" ${el.showValue === 'no' ? '' : 'checked'}> Show the value</label>
-            <p class="prop-hint">Plots and text use it by name: in a formula <code>${escapeHtml(el.var || 'mu')}</code>, in text <code>\\var{${escapeHtml(el.var || 'mu')}}</code>. Moving it here or while presenting doesn't change the file; <em>Starts at</em> does.</p>`;
+            <p class="prop-hint">Plots and text use it by name: in a formula <code>${escapeHtml(el.var || 'mu')}</code>, in text <code>.${escapeHtml(el.var || 'mu')}</code>. Moving it here or while presenting doesn't change the file; <em>Starts at</em> does.</p>`;
     },
 };
 

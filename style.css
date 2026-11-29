@@ -2153,7 +2153,10 @@ button.shortcut-keys:hover { border-color: var(--border-color); }
 .var-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border-color); }
 .var-file-row > .prop-hint, .var-file-row > .prop-error { flex-basis: 100%; margin: 0; }
 .var-file-row .prop-check { margin: 0 0 0 auto; }
-.var-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-bottom: 6px; }
+.var-row { display: grid; grid-template-columns: minmax(80px, 1fr) auto 2fr auto; gap: 6px; margin-bottom: 8px; align-items: center; }
+.var-row .var-eq { color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; }
+.var-row .var-expr { font-family: ui-monospace, Menlo, monospace; }
+.var-row .var-now { grid-column: 3 / span 2; font-size: 11px; margin-top: -4px; }
 .var-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .var-table th, .var-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--border-color); }
 .var-table th { color: var(--text-muted); font-weight: 600; }
@@ -2318,3 +2321,6 @@ body.gl-shift-held #slide-canvas [data-element-id] .gl-colorkey .gl-key { pointe
 .ck-key { flex: 0 0 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 .ck-row .color-field { flex: 1; }
 .ck-auto { font-size: 10px; color: var(--text-muted); width: 24px; }
+
+/* .name in text that isn't a variable: faint, in the editor only (the export has no such style) */
+#slide-canvas .gl-var-unknown { text-decoration: underline dotted rgba(220, 38, 38, 0.55); text-underline-offset: 3px; }

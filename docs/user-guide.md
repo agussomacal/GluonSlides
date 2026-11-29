@@ -245,7 +245,9 @@ Rows and columns count from 1. The cells are always written, also for a linked t
 
 ### Variables: values from your results
 
-Numbers in your text can come from your results instead of being typed: write `\var{err}` in any text box, column or table cell (also inside math: `$\sigma = \var{sigma}$`), or `\var{err}[%.2e]` with a format (`%.2f`, `%.3e`, `%.4g`, `%d`, `%.1%`). Typing `\var{` lists the variables with their values.
+Numbers in your text can come from your results instead of being typed: write `.err` in any text box, column or table cell (also inside math: `$\sigma = .sigma$`), or `.err[%.2e]` with a format (`%.2f`, `%.3e`, `%.4g`, `%d`, `%.1%`). Typing a dot after a space lists the variables with their values. Only a variable that exists is replaced, so `.gl` or `data.csv` stay as written (an unknown `.word` is faintly underlined in the editor); `\.name` keeps the dot-word as it is. The older `\var{err}` works too.
+
+**Variables written in the project** are `.name = expression` lines in the file (Project settings → Variables shows them as rows): a value, `.alpha = 0.05`, `.method = 'Adam'` (texts in quotes; the panel adds them when you type plain words), a list, a record `.res = {adam: 0.91, sgd: 0.85}` (its fields are variables too: `res.adam`, or `res[pick]` for the one a choice picks; `keys(res)` lists them), or a computation, `.err_pct = err * 100`, recomputed whenever what it uses changes: a slider, a file your script rewrites, while presenting and in the exported HTML.
 
 **📊 Example: results that update** on the start screen creates a project to try this with: a folder with `data/runs.csv`, `data/summary.json` and the script that writes them, `make_results.py`, and slides that read them (a plot per run with a colour key, a choice of run with its numbers). Run the script again (`python make_results.py` in that folder) and the slides change by themselves.
 
@@ -255,7 +257,7 @@ Numbers in your text can come from your results instead of being typed: write `\
 - **Written here**: values you just want in one place (a sample size, a date), with *＋ Add a value*.
 - **All variables** lists every name, its value and where it comes from. A file wins over a written value, a slider over both.
 
-An unknown name shows as a red `[? name]`. In the file: `.vars alpha:0.05` and `.vars {data/summary.json} sync:yes` (see the [format reference](gluon-format.md#vars)).
+In the file: `.alpha = 0.05` and `.vars {data/summary.json} sync:yes` (see the [format reference](gluon-format.md#variables)).
 
 ### Interactive plots and sliders
 

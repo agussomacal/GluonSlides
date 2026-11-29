@@ -67,16 +67,22 @@ async function liveScript(needed, needsMatplotlib = false) {
         // in a block of its own: its names can't collide with the engine's
         + (needsMatplotlib ? `\n{\n${strip(await fetchText('core/mplEngine.js', 'the matplotlib reader'))}\n}` : '');
     const vars = JSON.stringify(startingVariables()).replace(/</g, '\\u003c');
+    // only the computed ones (a name used): constants are in vars already
+    const computed = Object.fromEntries(Object.entries(state.vars || {}).filter(([, v]) => typeof v === 'string' && /[A-Za-z_]/.test(v.replace(/'[^']*'|"[^"]*"/g, ''))));
+    const defs = JSON.stringify(computed).replace(/</g, '\\u003c');
     // the theme colours (palette(i), '@primary' in colour formulas)
     const theme = JSON.stringify(palette().map(p => ({ name: p.name, color: resolveColor(p.color) || p.color }))).replace(/</g, '\\u003c');
     const run = `(function () {
 ${engine}
 setThemeColors(${theme});
 const vars = ${vars};
+// the variables written as .name = expression: computed again when what they use changes
+const defs = ${defs};
+const recompute = () => { if (Object.keys(defs).length) Object.assign(vars, evaluateDefinitions(defs, vars).values); };
 const startVars = Object.assign({}, vars);
 const root = document.body;
 // Animations (elements/animation): played on their slide, from their step; the variables keep their values.
-const player = animationPlayer(vars, () => liveUpdate(root, vars));
+const player = animationPlayer(vars, () => { recompute(); liveUpdate(root, vars); });
 const specOf = (node) => { try { return JSON.parse(node.getAttribute('data-glanim')); } catch (e) { return null; } };
 const stepsOf = (node) => { const host = node.closest('.el') || node; return [Number(host.dataset.step) || 1, host.dataset.until !== undefined ? Number(host.dataset.until) : Infinity]; };
 let playing = {};
@@ -104,9 +110,9 @@ function syncAnimations() {
 }
 // A control moved here: redraw, and tell the other windows (presenter view, audience: viewer.js);
 // an animation driving that variable stops.
-const moved = (name) => { player.touch(name); liveUpdate(root, vars); window.dispatchEvent(new CustomEvent('gluon-vars-out', { detail: Object.assign({}, vars) })); };
+const moved = (name) => { player.touch(name); recompute(); liveUpdate(root, vars); window.dispatchEvent(new CustomEvent('gluon-vars-out', { detail: Object.assign({}, vars) })); };
 bindSliders(root, vars, moved);
-window.addEventListener('gluon-vars-in', (e) => { Object.assign(vars, e.detail || {}); liveUpdate(root, vars); });
+window.addEventListener('gluon-vars-in', (e) => { Object.assign(vars, e.detail || {}); recompute(); liveUpdate(root, vars); });
 // The presenter view redraws its copies of the slides: their inputs work too; a new slide or step: its animations.
 window.addEventListener('gluon-rendered', () => { bindSliders(root, vars, moved); liveUpdate(root, vars); syncAnimations(); });
 syncAnimations();

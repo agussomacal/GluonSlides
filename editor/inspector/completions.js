@@ -16,7 +16,7 @@ import { ElementRegistry } from '../../core/registry.js';
 import { STYLE_KEYS, styleNames } from '../../core/defaults.js';
 import { palette } from '../../core/colors.js';
 import { citationCandidates, OPEN_CITE_RE } from '../../core/citations.js';
-import { variableCandidates, OPEN_VAR_RE } from '../../core/variables.js';
+import { variableCandidates, OPEN_VAR_RE, OPEN_DOT_RE } from '../../core/variables.js';
 import { commandCandidates, OPEN_COMMAND_RE } from '../../core/fields.js';
 import { LAYERS, paramOf } from '../../core/plotSchema.js';
 import { formulaNames } from '../../core/liveEngine.js';
@@ -257,6 +257,16 @@ export function glHints(cm) {
             .filter(c => c.name !== typed || close)
             .map(c => ({ text: c.name + close, displayText: `${c.name}  —  ${c.label}` }));
         return result(list, cur.ch - typed.length);
+    }
+
+    // .na… in body text (an isolated dot): the variables, written .name
+    const dotted = indent.length > 0 && before.match(OPEN_DOT_RE);
+    if (dotted && !/^\s*\./.test(before)) {
+        const typed = dotted[1];
+        const list = variableCandidates(typed)
+            .filter(c => c.name !== typed)
+            .map(c => ({ text: c.name, displayText: `.${c.name}  —  ${c.label}` }));
+        if (list.length) return result(list, cur.ch - typed.length);
     }
 
     // "\" in body text: fields and bibliography commands.

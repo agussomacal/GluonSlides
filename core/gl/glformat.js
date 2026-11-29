@@ -19,6 +19,8 @@ const PROJECT_PARAMS = ['version', 'width', 'height', 'grid', 'darkmode', 'cites
 export const PROJECT_TEXT_PARAMS = ['author', 'date'];
 /** Display equations follow the text's alignment (written only then; centred otherwise). */
 const EQUATIONS_PARAM = 'equations';
+// a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
+const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
 const DIRECTIVE_RE = /^\.(project|section|master|slide|notes|element|import|define|macro|defaults|palette|style|vars)(?:\.([a-zA-Z0-9_-]+))?(?=\s|$|\{)/;
 
 const DEFAULT_NUMERIC_PROPS = new Set(['x', 'y', 'width', 'height', 'fontSize', 'borderWidth']);
@@ -225,9 +227,15 @@ export function serializeGl(project) {
         const params = formatGlParams({ sync: f.sync === false ? 'no' : 'yes', original: f.original || '' });
         lines.push(`.vars {${encodeBraceArg(f.file)}}${params ? ' ' + params : ''}`);
     });
-    if (project.vars && Object.keys(project.vars).length) {
-        lines.push(`.vars ${formatGlParams(project.vars)}`);
-    }
+    // Variables written here: .name = expression (a value or a computation), one per line
+    Object.entries(project.vars || {}).forEach(([name, value]) => {
+        const expr = typeof value === 'string' ? value
+            : Array.isArray(value) || (value && typeof value === 'object') ? JSON.stringify(value)
+                : typeof value === 'boolean' ? (value ? 'True' : 'False') : String(value);
+        const [first, ...more] = String(expr).split('\n');
+        lines.push(`.${name} = ${first}`);
+        more.forEach(l => lines.push(`\t${l}`));
+    });
     // Project-wide style defaults, e.g. .defaults.text fontFamily:"EB Garamond"
     Object.keys(project.defaults || {}).sort().forEach(type => {
         const params = formatGlParams(project.defaults[type] || {});
@@ -416,12 +424,21 @@ export function parseGl(text) {
                 project.varFiles = project.varFiles || [];
                 project.varFiles.push({ file: braceArg.value, sync: params.sync !== 'no', original: params.original || '' });
             } else {
+                // the older form .vars a:1 method:Adam: numbers, and texts (now quoted expressions)
                 project.vars = project.vars || {};
                 for (const [k, v] of Object.entries(params)) {
                     const n = Number(v);
-                    project.vars[k] = v !== '' && Number.isFinite(n) ? n : v;
+                    project.vars[k] = v !== '' && Number.isFinite(n) ? n : `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
                 }
             }
+            currentSlide = null;
+            return null;
+        }
+        if (kind === 'definition') {
+            // .name = expression (core/variables.js): kept as written, computed when drawing
+            project.vars = project.vars || {};
+            const v = braceArg.value;
+            project.vars[subtype] = v !== '' && /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(v) ? Number(v) : v; // a number: as a number
             currentSlide = null;
             return null;
         }
@@ -624,6 +641,21 @@ function parseBlock(rawLines, lineOffset, onDirective) {
 
         if (!currentElement && trimmedStart.startsWith('#')) continue;
 
+        // .name = expression (a variable); tab-indented lines after it continue it
+        const def = !currentElement || !/^\s/.test(line) ? DEFINITION_RE.exec(line) : null;
+        if (def && !/^\s/.test(line)) {
+            flushBody(currentElement, bodyLines, bodyStartLine);
+            let expr = def[2];
+            while (i + 1 < rawLines.length && /^\t/.test(rawLines[i + 1]) && rawLines[i + 1].trim()) {
+                i += 1;
+                expr += `\n${rawLines[i].replace(/^\t/, '').replace(/\s+$/, '')}`;
+            }
+            onDirective({ kind: 'definition', subtype: def[1], braceArg: { value: expr.trim(), rawLength: 0 }, params: {}, lineNo });
+            currentElement = null;
+            bodyLines = null;
+            continue;
+        }
+
         const dirMatch = matchTopLevelDirective(line);
         if (dirMatch) {
             flushBody(currentElement, bodyLines, bodyStartLine);
@@ -656,7 +688,7 @@ function hasMoreBodyLines(rawLines, startIndex) {
     for (let j = startIndex; j < rawLines.length; j++) {
         const candidate = rawLines[j].replace(/\s+$/, '');
         if (candidate.trim() === '') continue;
-        return !matchTopLevelDirective(candidate);
+        return !matchTopLevelDirective(candidate) && !DEFINITION_RE.test(candidate);
     }
     return false;
 }

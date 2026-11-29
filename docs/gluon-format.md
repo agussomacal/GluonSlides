@@ -6,7 +6,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 - [The project folder](#the-project-folder)
 - [Lexical rules](#lexical-rules)
 - [Directives](#directives)
-  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype)
+  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [Variables: `.name = …`, `.vars`](#variables)
   - [`.master`](#master) · [`.section`](#section) · [`.slide`](#slide) · [`.notes`](#notes)
   - [`.element.<type>`](#elementtype) · [`.define` and `.macro.<name>`](#define-and-macroname)
 - [Parameters every element has](#parameters-every-element-has)
@@ -126,24 +126,37 @@ The project's theme colours, `name:colour`. Elements refer to them as `@name`. W
 .slide {One} id:1
 ```
 
-### `.vars`
+### Variables
 
-Variables: values that text shows with `\var{name}` and that [plots](#plot) compute with. Two forms, as many lines as needed:
+Variables: values that text shows with `.name` and that formulas and [plots](#plot) use by their name. Written in the project, one per line, a value or a computation (Python syntax):
 
 ```gl
 .project {Deck}
-.vars alpha:0.05 method:Adam
+.alpha = 0.05
+.method = 'Adam'
+.runs = ['adam', 'sgd', 'ngd']
+.res = {adam: 0.91, sgd: 0.85}
+.cfg.lr = 0.01
+.err_pct = err * 100
+.best = max(res)
+.total = err
+	+ alpha
 .vars {data/summary.json} sync:yes original:"/home/me/run/summary.json"
 
 .slide {One} id:1
 ```
 
-- `.vars name:value …`: values written in the project. A value that reads as a number is a number, anything else is text.
+- `.name = expression`, at the start of a line: a number, a text in quotes (`'Adam'`), a list `[…]`, a **record** `{key: value}` (a named tuple: its fields are also variables, `res.adam`; nested records too, `cfg.opt.name`), or a computation of other variables (`err * 100`). Tab-indented lines after it continue the expression. Computations are **reactive**: each is computed after the names it uses, wherever it is written, and again when they change (a slider moving, a file rewritten, while presenting and in the exported HTML too). A cycle (`.a = b`, `.b = a`) is flagged on its names. A dotted name defines one field: `.cfg.lr = 0.01`.
 - `.vars {file}`: the values of a JSON or CSV file in the project folder (usually `data/`). `sync:yes` (the default) copies `original` again when it changes, like a linked table; `sync:no` keeps the copy as it is.
+- The older `.vars name:value …` is still read (a number, or a text).
 
-A JSON file holds an object; nested objects give dotted names (`{"fit": {"a": 2}}` gives `fit.a`), lists are skipped. A CSV file is either `name,value` rows (a first row `name,value` is a header), or a header row of names and rows of values, of which the last is used (a log your script appends to). Names use letters, digits, `_` and `.`.
+A JSON file holds an object; nested objects give dotted names (`{"fit": {"a": 2}}` gives `fit.a`, and `fit` is a record), lists are skipped. A CSV file is either `name,value` rows (a first row `name,value` is a header), or a header row of names and rows of values, of which the last is used (a log your script appends to). Names use letters, digits, `_` and `.`.
 
-When the same name comes from several places, a file wins over a value written here, and a [slider](#slider) over both.
+**Records.** `res.adam` is a field by its name; `res[pick]` the field whose name is the value of `pick` (a choice). `keys(res)` lists the field names, `len(res)`, `sum(res)`, `mean(res)`, `max(res)`, `min(res)` work on its values, `'adam' in res` asks for a field. A formula writing `res.pick` where `res` has no field `pick` but a variable `pick` exists says *did you mean res[pick]?*.
+
+**Who wins.** When the same name comes from several places: a file wins over a constant written here, an input ([slider](#slider), choice…) over both (a constant written here is then its default); a computation is computed over them.
+
+**In text.** `.name` shows a variable (`.err_pct[%.1f]` with a number format, `.show[on|off]` with words for true and false, `.res[pick].acc` picked by another): a dot after a space, the start of a line or a bracket, then a name. Only an existing variable becomes its value: `.gl`, `data.csv`, `e.g.` stay text (the editor underlines an unknown `.word` faintly); a trailing full stop is not part of the name; `\.name` writes `.name` as it is; in `` `code` `` nothing is replaced. The older `\var{name}` still works.
 
 ### `.defaults.<type>`
 
@@ -287,7 +300,7 @@ These come first on an element's line, before the type's own parameters. Only `x
 
 `bg` and the border parameters are not used by `path`, `group` and macro instances, which don't write them.
 
-**Formulas.** Any number of an element (`x`, `y`, `width`, `height`, `rotate`, `opacity`, `fontSize`, `borderWidth`, and the element's own numbers) can be a formula of the [variables](#vars), written with `=` first: `x:"=860 + 300*mu"`, `rotate:=30*mu`, `width:"=200 + 50*sigma"`. Formulas use Python's syntax and functions, as in plots. The element is drawn with the formula's value; when a slider moves, it moves, turns, grows, fades or shows with it, on the canvas, while presenting and in the exported HTML (where position, size, rotation, opacity, visibility, font size and border width follow; other numbers keep their starting value). Dragging or resizing it in the editor changes the formula's constant (`860 + 300*mu` dragged 40 to the right becomes `900 + 300*mu`).
+**Formulas.** Any number of an element (`x`, `y`, `width`, `height`, `rotate`, `opacity`, `fontSize`, `borderWidth`, and the element's own numbers) can be a formula of the [variables](#variables), written with `=` first: `x:"=860 + 300*mu"`, `rotate:"=30*mu"`, `width:"=200 + 50*sigma"`. Formulas use Python's syntax and functions, as in plots. The element is drawn with the formula's value; when a slider moves, it moves, turns, grows, fades or shows with it, on the canvas, while presenting and in the exported HTML (where position, size, rotation, opacity, visibility, font size and border width follow; other numbers keep their starting value). Dragging or resizing it in the editor changes the formula's constant (`860 + 300*mu` dragged 40 to the right becomes `900 + 300*mu`).
 
 `step` and `until` count only for a slide's own elements: elements inside a group or a macro appear with it.
 
@@ -502,7 +515,7 @@ Children are `.element.*` or `.macro.*` lines; other directives aren't allowed i
 
 ### plot
 
-A plot: **layers** drawn on shared axes, computed from formulas and data with the project's [variables](#vars). Moving a [slider](#slider) redraws it, on the canvas, while presenting and in an exported HTML. The body is kept exactly as written: a line per layer, `.kind key:value …`, followed by that layer's formula or rows.
+A plot: **layers** drawn on shared axes, computed from formulas and data with the project's [variables](#variables). Moving a [slider](#slider) redraws it, on the canvas, while presenting and in an exported HTML. The body is kept exactly as written: a line per layer, `.kind key:value …`, followed by that layer's formula or rows.
 
 ```gl
 .project {Deck}
@@ -746,7 +759,7 @@ The body of a text box, a column or a table cell:
 - **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work.
 - **Text commands**: `\textcolor{colour}{…}`, `\highlight{colour}{…}`, `\colorbox{colour}{…}`, `\textbf{…}`, `\textit{…}`, `\emph{…}`, `\underline{…}`, `\texttt{…}`. Colours here may also be CSS / xcolor names (`red`, `ForestGreen`), theme colours (`@accent`) and xcolor mixes (`red!60`, `red!50!blue`). Macros from `macros.tex` whose definition uses these commands work in text too.
 - **Fields**, replaced on each slide: `\slidenumber`, `\totalslides`, `\slidetitle`, `\sectiontitle`, `\presentationtitle`, `\author`, `\date`, `\tableofcontents`.
-- **Variables**: `\var{name}`, or `\var{name}[%.2f]` with a format (`%.2f`, `%.3e`, `%.4g`, `%d`, `%.1%`), or `\var{name}[on|off]` (words for true / false), shows a [variable](#vars)'s value, in text and inside math; one moved by an input or an animation changes in place while presenting. An unknown name shows as `[? name]`.
+- **Variables**: `.name`, or `.name[%.2f]` with a format (`%.2f`, `%.3e`, `%.4g`, `%d`, `%.1%`), or `.name[on|off]` (words for true / false), shows a [variable](#variables)'s value, in text and inside math; one moved by an input or an animation changes in place while presenting. Only existing variables are replaced (`.gl` stays text); `\.name` keeps a dot-word as written. The older `\var{name}` works too (an unknown name there shows as `[? name]`).
 - **Citations**: `\cite{key}`, `\citep`, `\citet`, `\parencite`, `\textcite`, `\fullcite`, `\cite[p.~5]{key}`, and `\printbibliography` (optionally `[9-]`, `[1-8]`, `[5]`), from `bibliography.bib`.
 - HTML, such as `<span style="color:red">…</span>`.
 

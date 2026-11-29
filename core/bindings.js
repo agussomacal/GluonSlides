@@ -16,7 +16,7 @@
 
 import { state, forEachElementDeep } from './state.js';
 import { ElementRegistry } from './registry.js';
-import { compileFormula, COLOR_KEYS, setThemeColors, applyColor } from './liveEngine.js';
+import { compileFormula, COLOR_KEYS, setThemeColors, applyColor, hintFor } from './liveEngine.js';
 import { palette, resolveColor } from './colors.js';
 import { allVariables } from './variables.js';
 
@@ -34,7 +34,7 @@ export function evaluateColor(formula, vars = allVariables()) {
     const f = compileFormula(String(formula), 'python');
     if (f.error) return { error: f.error };
     const missing = f.names.filter(n => !(n in vars));
-    if (missing.length) return { error: `unknown name${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` };
+    if (missing.length) return { error: `unknown name${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}${hintFor(missing[0], vars)}` };
     try {
         const v = f.exec(Object.assign(Object.create(null), vars));
         if (typeof v !== 'string' || !v.trim()) return { error: 'not a colour (a text like \'#2563eb\' or \'@primary\')' };
@@ -49,7 +49,7 @@ export function evaluateFormula(formula, vars = allVariables()) {
     const f = compileFormula(String(formula), 'python');
     if (f.error) return { error: f.error };
     const missing = f.names.filter(n => !(n in vars) && n !== 'x');
-    if (missing.length) return { error: `unknown name${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` };
+    if (missing.length) return { error: `unknown name${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}${hintFor(missing[0], vars)}` };
     try {
         const v = f.exec(Object.assign(Object.create(null), vars));
         return { value: typeof v === 'boolean' ? (v ? 1 : 0) : Number(v) };

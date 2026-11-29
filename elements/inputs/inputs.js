@@ -72,7 +72,7 @@ const styleFields = (el) => `
         <div class="prop-group"><label>Text size</label><input type="number" class="prop-control" min="6" value="${Number(el.fontSize) || 28}" data-prop="fontSize"></div>
         <div class="prop-group"><label>Colour</label>${colorField({ 'data-prop': 'accent' }, el.accent || '#2563eb', { allowNone: false })}</div>
     </div>`;
-const hint = (el, what) => `<p class="prop-hint">${what} In formulas <code>${escapeHtml(el.var || 'x')}</code>, in text <code>\\var{${escapeHtml(el.var || 'x')}}</code>. Using it on the canvas or while presenting doesn't change the file; <em>Starts at</em> does.</p>`;
+const hint = (el, what) => `<p class="prop-hint">${what} In formulas <code>${escapeHtml(el.var || 'x')}</code>, in text <code>.${escapeHtml(el.var || 'x')}</code>. Using it on the canvas or while presenting doesn't change the file; <em>Starts at</em> does.</p>`;
 
 /** A new variable name for an input: `base`, base2, base3… not used yet. */
 function freshName(base) {
@@ -122,7 +122,7 @@ ElementRegistry.register({
     properties: (el) => `${commonFields(el)}
         <label class="prop-check"><input type="checkbox" data-prop="value" ${el.value === 'yes' ? 'checked' : ''}> Starts ticked</label>
         ${styleFields(el)}
-        ${hint(el, 'True or false: in formulas <code>True</code> / <code>False</code> (1 / 0), e.g. <em>Visible when</em> <code>' + escapeHtml(el.var || 'show') + '</code>; in text true / false, or your own words: <code>\\var{' + escapeHtml(el.var || 'show') + '}[on|off]</code>.')}`,
+        ${hint(el, 'True or false: in formulas <code>True</code> / <code>False</code> (1 / 0), e.g. <em>Visible when</em> <code>' + escapeHtml(el.var || 'show') + '</code>; in text true / false, or your own words: <code>.' + escapeHtml(el.var || 'show') + '[on|off]</code>.')}`,
 });
 
 // ---------- number box ----------
