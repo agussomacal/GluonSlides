@@ -130,7 +130,13 @@ document.addEventListener('input', (e) => {
 
 // Captured before the text box's own keys (Esc would end editing).
 document.addEventListener('keydown', (e) => {
-    if (!menu || !editing) return;
+    if (!menu) return;
+    // its text box gone, or no longer being edited: the list goes (Esc too, without ending anything else)
+    if (!editing || !editing.isConnected || editing.getAttribute('contenteditable') !== 'true') {
+        close();
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); }
+        return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         activeIndex = (activeIndex + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
         render(caretRect(editing));
@@ -147,6 +153,10 @@ document.addEventListener('keydown', (e) => {
 
 document.addEventListener('focusout', (e) => {
     if (editing && e.target === editing) close();
+}, true);
+// a click anywhere but the list closes it (in the text: the cursor moves; typing opens it again)
+document.addEventListener('mousedown', (e) => {
+    if (menu && !menu.contains(e.target)) close();
 }, true);
 window.addEventListener('resize', close);
 document.addEventListener('scroll', close, true);

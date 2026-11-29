@@ -49,6 +49,20 @@ function showResult(field) {
                 : `= ${formatValue(r.value)} now`;
 }
 
+// Esc, or a click anywhere but the list and its field, closes the list, even if its field
+// was redrawn away meanwhile (a panel drawn again: no blur comes then)
+document.addEventListener('keydown', (e) => {
+    if (!menu) return;
+    const lost = !menuField || !menuField.isConnected || document.activeElement !== menuField;
+    if (lost) {
+        closeMenu();
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+    }
+}, true);
+document.addEventListener('mousedown', (e) => {
+    if (menu && !menu.contains(e.target) && e.target !== menuField) closeMenu();
+}, true);
+
 function closeMenu() {
     if (menu) menu.remove();
     menu = null;

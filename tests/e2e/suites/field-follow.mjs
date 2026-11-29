@@ -137,6 +137,49 @@ const prevented = await app(() => {
 });
 check('right-click a field that can\'t follow (Written as): the usual menu', !prevented.prevented && !prevented.menu, prevented);
 
+// ---------- lists that close: Esc, a click outside, their field gone ----------
+// a formula list whose field is taken away (a panel redrawn): Esc closes it
+await page.click('#properties-body input[data-layer-field="bins"]', { button: 'right' });
+await page.waitForTimeout(100);
+await page.click('.gl-field-menu [data-field-op="follow"]');
+await page.waitForTimeout(150);
+await page.type('.follow-formula', ' + '); // after an operator: the list opens
+await page.waitForTimeout(100);
+const opened = await app(() => Boolean(document.querySelector('.formula-menu')));
+await app(() => document.querySelector('.follow-box').remove()); // its field gone, no blur
+await page.keyboard.press('Escape');
+await page.waitForTimeout(100);
+const after = await app(() => Boolean(document.querySelector('.formula-menu')));
+check('a formula list whose field was redrawn away: Esc closes it', opened && !after, { opened, after });
+// the text list (.na… while editing a text): its box redrawn, then Esc / a click outside
+await app(async () => {
+    const { state } = await import('/core/state.js');
+    state.slides[0].elements.push({ type: 'text', id: 30, x: 100, y: 700, width: 900, height: 80, fontSize: 30, content: 'Value ' });
+    (await import('/editor/editor.js')).redrawCanvas();
+});
+await page.waitForTimeout(200);
+await page.dblclick('#slide-canvas [data-element-id="30"]');
+await page.waitForTimeout(200);
+await page.keyboard.press('End');
+await page.keyboard.type(' .m');
+await page.waitForTimeout(150);
+const textList = await app(() => [...document.querySelectorAll('.cite-menu [data-index]')].map(r => r.textContent.trim()).slice(0, 3));
+check('typing " .m" in a text: the variables listed', textList.some(t => t.startsWith('.mu')), textList);
+await app(async () => { const { state } = await import('/core/state.js'); (await import('/editor/editor.js')).redrawCanvas(); });
+await page.waitForTimeout(150);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(100);
+check('…its text box redrawn: Esc closes the list', !(await app(() => Boolean(document.querySelector('.cite-menu')))));
+await page.dblclick('#slide-canvas [data-element-id="30"]');
+await page.waitForTimeout(200);
+await page.keyboard.press('End');
+await page.keyboard.type(' .m');
+await page.waitForTimeout(150);
+const again = await app(() => Boolean(document.querySelector('.cite-menu')));
+await page.mouse.click(5, 5);
+await page.waitForTimeout(100);
+check('…a click outside closes it too', again && !(await app(() => Boolean(document.querySelector('.cite-menu')))));
+
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));
 await browser.close();
