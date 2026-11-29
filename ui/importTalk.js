@@ -26,15 +26,19 @@ function importWithProgress(api, source, folder, name, options) {
     return withProgress(api, 'Importing', () => api.import_talk(source, folder, name, options));
 }
 
-/** Runs `call` with the dialog's progress bar following the backend's progress. */
+// The import running now: { cancelled } (Cancel in the dialog: its result is not opened but removed).
+let running = null;
+
+/** Runs `call` with the dialog's progress bar following the backend's progress (not once cancelled). */
 async function withProgress(api, firstStage, call) {
     const status = $('import-status');
+    const run = running;
     progressBar(status, { stage: firstStage });
     const poll = setInterval(async () => {
-        if (typeof api.import_progress !== 'function') return;
+        if (typeof api.import_progress !== 'function' || (run && run.cancelled)) return;
         try {
             const p = await api.import_progress();
-            if (p && p.success && p.stage) progressBar(status, p);
+            if (p && p.success && p.stage && !(run && run.cancelled)) progressBar(status, p);
         } catch (e) { /* the bar just stays */ }
     }, 250);
     try {
@@ -87,7 +91,7 @@ function refresh() {
     $('import-use-pdf-row').hidden = !source;
     $('import-equations-row').hidden = !exts.some(e => e === 'pptx' || e === 'pdf');
     const name = $('import-name').value.trim();
-    $('import-go').disabled = !(chosen.sources.length && chosen.folder && name);
+    $('import-go').disabled = Boolean(running) || !(chosen.sources.length && chosen.folder && name);
 }
 
 export function showImportModal() {
@@ -104,8 +108,18 @@ export function showImportModal() {
     $('import-error').textContent = '';
     $('import-warnings').innerHTML = '';
     $('import-status').textContent = '';
+    // the button as new (not "Open project" of an import left before)
+    $('import-go').textContent = 'Import';
+    $('import-go').onclick = null;
     refresh();
+    if (running) waitForCancelled();
     $('import-modal').classList.add('show');
+}
+
+/** A cancelled import is still finishing in the background: Import waits for it. */
+function waitForCancelled() {
+    $('import-status').textContent = 'Stopping the previous import…';
+    $('import-go').disabled = true;
 }
 
 export async function chooseImportSource() {
@@ -199,9 +213,16 @@ export async function confirmImport() {
     $('import-error').textContent = '';
     $('import-status').textContent = 'Importing…';
     $('import-go').disabled = true;
+    const run = { cancelled: false };
+    running = run;
+    // cancelled while it ran: what it made is removed, nothing opened
+    const dropCancelled = async (res) => {
+        if (res && res.success && res.folder && res.path && typeof api.discard_import === 'function') await api.discard_import(res.folder, res.path);
+    };
     try {
         const options = { pdfMode, usePdf, equations };
         let res = await importWithProgress(api, source, chosen.folder, name, options);
+        if (run.cancelled) { await dropCancelled(res); return; }
         // Extra components (PDF reading, equations), downloaded once each: asked first.
         for (let tries = 0; res && !res.success && res.needs_extra && tries < 3; tries++) {
             $('import-status').textContent = '';
@@ -214,8 +235,10 @@ export async function confirmImport() {
                     return;
                 }
             }
+            if (run.cancelled) return;
             $('import-status').textContent = 'Importing…';
             res = await importWithProgress(api, source, chosen.folder, name, options);
+            if (run.cancelled) { await dropCancelled(res); return; }
         }
         if (!res || !res.success) throw new Error((res && res.error) || 'Import failed');
         rememberProjectFolder(chosen.folder);
@@ -239,11 +262,26 @@ export async function confirmImport() {
         closeImport();
         await opened();
     } catch (e) {
+        if (run.cancelled) return;
         $('import-status').textContent = '';
         $('import-error').textContent = e.message;
         refresh();
+    } finally {
+        if (running === run) running = null;
+        // the dialog opened again meanwhile: ready for the new import
+        if (run.cancelled && $('import-modal').classList.contains('show')) { $('import-status').textContent = ''; refresh(); }
     }
 }
+
+// Cancel while importing: the import is marked cancelled (the backend finishes it; it is then removed)
+document.addEventListener('click', (e) => {
+    if (!e.target.closest || !e.target.closest('#import-modal [data-action="close-modal"]')) return;
+    if (running && !running.cancelled) {
+        running.cancelled = true;
+        const extra = $('import-extra');
+        if (extra && !extra.hidden) extra.querySelector('[data-extra="no"]')?.click(); // a question pending: no
+    }
+}, true);
 
 function closeImport() {
     $('import-modal').classList.remove('show');

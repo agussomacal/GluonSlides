@@ -66,6 +66,7 @@ async function start(behaviour) {
                 return ok({ path: `${folder}/${name}/${name}.gl`, folder: `${folder}/${name}`, project: p });
             },
             install_extra: (name) => { window.__calls.push(['install', name]); return ok(); },
+            discard_import: (folder, path) => { window.__calls.push(['discard', folder, path]); return ok(); },
             save_text_file: (folder, name, content) => { files[name] = content; return ok(); },
             load_text_file: (folder, name) => Promise.resolve(files[name] !== undefined ? { success: true, content: files[name] } : { success: false }),
             save_project_data: (path, content) => { files.__gl = content; files.__path = path; return ok(); },
@@ -234,6 +235,31 @@ await page.click('[data-action="import-choose-folder"]');
 await page.click('#import-go');
 await page.waitForTimeout(400);
 check('an error is shown, the dialog stays', (await page.textContent('#import-error')).includes('already exists') && await page.isVisible('#import-modal.show'));
+await page.close();
+
+// ---------- Cancel while importing: not opened, removed; the dialog fresh again ----------
+page = await start({ source: '/home/me/Downloads/Natural_Gradient.zip', slow: 900 });
+await page.click('[data-action="import-choose-source"]');
+await page.click('[data-action="import-choose-folder"]');
+await page.click('#import-go');
+await page.waitForTimeout(150);
+await page.click('#import-modal [data-action="close-modal"]');
+await page.waitForTimeout(100);
+// opened again while the cancelled one is still finishing: Import waits
+await page.click('[data-action="import-talk"]');
+await page.waitForTimeout(100);
+const waiting = { status: (await page.textContent('#import-status')).trim(), disabled: await page.isDisabled('#import-go'), label: (await page.textContent('#import-go')).trim() };
+check('Cancel while importing, the dialog opened again: Import waits for the old one to stop', waiting.status === 'Stopping the previous import…' && waiting.disabled && waiting.label === 'Import', waiting);
+await page.waitForTimeout(1200);
+const after = await page.evaluate(() => ({ calls: window.__calls, editor: document.getElementById('editor-view').classList.contains('active') }));
+check('…the cancelled import is not opened, what it made is removed', !after.editor && after.calls.some(c => c[0] === 'discard' && c[1] === '/home/me/talks/Natural Gradient'), after.calls);
+const fresh = { status: (await page.textContent('#import-status')).trim(), label: (await page.textContent('#import-go')).trim() };
+check('…then the dialog is ready for a new import (no old progress, the button says Import)', fresh.status === '' && fresh.label === 'Import', fresh);
+await page.click('[data-action="import-choose-source"]');
+await page.click('[data-action="import-choose-folder"]');
+await page.click('#import-go');
+await page.waitForTimeout(1500);
+check('…and a new import opens its project', await page.isVisible('#editor-view.active'));
 await page.close();
 
 console.log(out.join('\n'));

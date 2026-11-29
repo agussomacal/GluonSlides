@@ -108,13 +108,24 @@ function originalOf(path) {
     return link ? link.original : '';
 }
 
+/** A duplicate that can be merged without doubt: unused, or following the same original as its twin (or none). */
+function safeMerge(f) {
+    return Boolean(f.same_as) && (!f.used || (originalOf(f.path) || '') === (originalOf(f.same_as) || ''));
+}
+
+/** Merges duplicate `f` into its twin: what used it uses the twin; it goes to the trash (with a note: Restore undoes it). */
+async function mergeOne(api, f) {
+    const ids = replaceReferences(f.path, f.same_as);
+    return api.delete_project_files(state.projectFolder, [f.path], { merged_into: f.same_as, ids });
+}
+
 function row(f) {
     const uses = f.uses.length
         ? f.uses.map(u => (u.id !== null ? `<button type="button" class="pf-use" data-pf-goto="${u.id}" title="Go to it">${escapeHtml(u.where)}</button>` : `<span class="pf-use">${escapeHtml(u.where)}</span>`)).join('')
         : f.named ? '<span class="pf-use">named in the project</span>' : '<span class="pf-unused">unused</span>';
     let dup = '';
     if (f.same_as) {
-        const ok = !f.used || (originalOf(f.path) || '') === (originalOf(f.same_as) || '');
+        const ok = safeMerge(f);
         dup = `<span class="pf-dup">⚠ same content as <code>${escapeHtml(f.same_as)}</code></span>${f.used
             ? `<button type="button" class="btn btn-secondary pf-merge" data-pf-merge="${escapeHtml(f.path)}" ${ok ? '' : 'disabled title="They follow different originals: merging would make one follow the other\'s file"'} title="What uses it then uses ${escapeHtml(f.same_as)}, and this copy is deleted">Merge</button>` : ''}`;
     }
@@ -147,6 +158,7 @@ function render() {
             <span class="prop-hint">Paths of more than ${BIG_PATH_POINTS} points: each defined once in the drawings library, the slides keep one line each.</span></div>` : ''}
         <div class="pf-list">${ui.files === null ? '<p class="prop-hint">Looking…</p>' : `${section('figures', 'Figures')}${section('data', 'Data')}${trashSection()}`}</div>
         <div class="modal-actions">
+            ${files.filter(safeMerge).length ? `<button type="button" class="btn btn-secondary" data-pf-merge-all title="Every duplicate that surely is the same file (the same content, the same original or none): what uses it uses its twin; it goes to the trash (Restore undoes it)">🔗 Merge all safe duplicates (${files.filter(safeMerge).length})</button>` : ''}
             <button type="button" class="btn ${ui.confirm ? 'btn-danger' : 'btn-secondary'}" data-pf-delete ${ui.ticked.size ? '' : 'disabled'}>${ui.confirm ? `Click again: move ${ui.ticked.size} file${ui.ticked.size === 1 ? '' : 's'} to the trash` : `🗑 Move the ticked to the trash (${ui.ticked.size}, ${size(total)})`}</button>
             <button type="button" class="btn btn-secondary" data-pf-refresh>↻ Look again</button>
             <button type="button" class="btn btn-primary" data-pf-close>Done</button>
@@ -231,16 +243,28 @@ function wire(m) {
             if (!res || !res.success) flashSaveIndicator((res && res.error) || 'Could not open it');
             return;
         }
+        if (at('[data-pf-merge-all]')) {
+            const safe = ui.files.filter(safeMerge);
+            let n = 0;
+            for (const f of safe) {
+                const res = await mergeOne(api, f);
+                if (res && res.deleted && res.deleted.length) n += 1;
+            }
+            markDirty();
+            (await import('../editor/editor.js')).renderEditor();
+            flashSaveIndicator(`${n} duplicate${n === 1 ? '' : 's'} merged ✓ (Restore below undoes one)`);
+            refresh();
+            return;
+        }
         const merge = at('[data-pf-merge]');
         if (merge) {
             const from = merge.dataset.pfMerge;
             const f = ui.files.find(x => x.path === from);
             if (!f || !f.same_as) return;
-            const ids = replaceReferences(from, f.same_as);
             markDirty();
-            (await import('../editor/editor.js')).renderEditor();
             // to the trash, with what changed: Restore puts it back
-            const res = await api.delete_project_files(state.projectFolder, [from], { merged_into: f.same_as, ids });
+            const res = await mergeOne(api, f);
+            (await import('../editor/editor.js')).renderEditor();
             flashSaveIndicator(res && res.deleted && res.deleted.length ? `${from} merged into ${f.same_as} ✓` : `Now using ${f.same_as}; ${from} could not be deleted`);
             refresh();
             return;

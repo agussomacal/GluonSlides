@@ -135,13 +135,24 @@ await page.click('[data-pf-empty]');
 await page.waitForTimeout(250);
 check('…then empties it', (await app(() => window.__trash.length === 0 && !document.querySelector('[data-pf-restore]'))));
 
+// Merge all safe duplicates: run_1.csv (the same original as run.csv), not other.csv (another original)
+const mergeAllLabel = await app(() => document.querySelector('[data-pf-merge-all]')?.textContent.trim());
+check('🔗 Merge all safe duplicates: counts only the safe ones (run_1.csv, not other.csv)', mergeAllLabel === '🔗 Merge all safe duplicates (1)', mergeAllLabel);
+await page.click('[data-pf-merge-all]');
+await page.waitForTimeout(300);
+const mergedAll = await app(async () => {
+    const { state } = await import('/core/state.js');
+    return { srcs: state.slides[1].elements.filter(e => e.type === 'table').map(e => e.data.src), trash: window.__trash.map(e => [e.path, e.note && e.note.merged_into]) };
+});
+check('…merged: the table uses run.csv, run_1.csv in the trash (with its note), other.csv untouched', JSON.stringify(mergedAll.srcs) === '["data/run.csv","data/other.csv"]' && JSON.stringify(mergedAll.trash) === '[["data/run_1.csv","data/run.csv"]]', mergedAll);
+
 // a click on what uses a file goes to it
 await page.click('.pf-use[data-pf-goto="2"]');
 await page.waitForTimeout(250);
 const went = await app(async () => { const { state } = await import('/core/state.js'); return { slide: state.currentSlideIndex, open: document.getElementById('project-files-modal').classList.contains('show') }; });
 check('a click on "slide 1 · figure": the dialog closes, slide 1 shown', went.slide === 0 && !went.open, went);
 const badge2 = await app(async () => { await (await import('/ui/projectFiles.js')).refreshFilesBadge(); const b = document.querySelector('[data-action="open-project-files"] .files-badge'); return b.hidden ? 'hidden' : b.textContent; });
-check('the button\'s count follows (other.csv and run_1.csv are the same as run.csv)', badge2 === '2 to clean', badge2);
+check('the button\'s count follows (other.csv is still the same as run.csv)', badge2 === '1 to clean', badge2);
 
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));

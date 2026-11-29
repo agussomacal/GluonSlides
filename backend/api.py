@@ -337,6 +337,19 @@ class Api:
         path = dialogs.ask_folder()
         return {"success": True, "paths": [path]} if path else _cancelled()
 
+    def discard_import(self, folder, path):
+        """Removes what a cancelled import created: its new project folder (only if `path`,
+        the project file it wrote, is in it)."""
+        import shutil
+        try:
+            folder, path = os.path.abspath(folder or ""), os.path.abspath(path or "")
+            if not folder or os.path.dirname(path) != folder or not os.path.isdir(folder):
+                return {"success": False, "error": "not an import's folder"}
+            shutil.rmtree(folder)
+            return {"success": True}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
     def import_talk(self, source, parent_folder, name, options=None):
         """Convert `source` (a path or a list of files / folders) into a new project
         folder <parent>/<name>/; returns its slides."""
