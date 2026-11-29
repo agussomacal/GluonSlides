@@ -255,6 +255,7 @@ function scriptHint(ed) {
 }
 
 function mountScriptEditor(el, host) {
+    if (host.querySelector('.CodeMirror')) return; // the panel drawn twice: one editor
     const CM = window.CodeMirror;
     defineScriptMode(CM);
     const modeOf = () => ({ name: 'gl-script', vars: new Set(Object.keys(allVariables())) });
@@ -367,6 +368,8 @@ export function mountFormulaEditors(el) {
         const i = Number(host.dataset.layerFormula);
         const b = list[i];
         if (!b) return;
+        // the panel drawn twice: its editor kept (one per box)
+        if (host._cm) { editors.push({ cm: host._cm, index: i, el }); return; }
         const text = L.bodyOf(el.code, i);
         const cm = CM(host, { value: text, mode: modeFor(el, b, text), lineNumbers: true, lineWrapping: true, viewportMargin: Infinity, indentUnit: 4, extraKeys: { 'Ctrl-Space': (ed) => hint(ed, el, i) } });
         let timer = null;
@@ -386,6 +389,7 @@ export function mountFormulaEditors(el) {
             if (change.origin === '+input' && /[A-Za-z_.\\=+\-*/(,]/.test(change.text[change.text.length - 1].slice(-1))) hint(ed, el, i);
         });
         ctrlClickToVariable(cm);
+        host._cm = cm;
         editors.push({ cm, index: i, el });
     });
     showErrors();

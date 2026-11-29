@@ -107,6 +107,14 @@ const panel = await app(() => ({
 }));
 check('the panel: Written as … matplotlib; a script editor, not cards', panel.langs.includes('matplotlib') && panel.editor && panel.cards === 0, panel);
 check('…coloured (keywords)', panel.kw.includes('import'), panel.kw);
+// the panel drawn twice in a row (as when a slide is redrawn): still one script editor
+const twice = await app(async () => {
+    const { renderEditor } = await import('/editor/editor.js');
+    renderEditor(); renderEditor();
+    await new Promise(r => setTimeout(r, 100));
+    return document.querySelectorAll('[data-plot-script] .CodeMirror').length;
+});
+check('the panel drawn twice: one script editor, not two', twice === 1, twice);
 await page.click('[data-plot-script] .CodeMirror');
 await page.keyboard.press('Control+End');
 await page.keyboard.press('Enter');
