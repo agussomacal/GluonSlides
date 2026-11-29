@@ -1927,6 +1927,10 @@ body.file-drag-over #import-modal.show .import-drop {
 .format-chip span { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); }
 .format-chip.highlight span { border-radius: 3px; }
 .format-sep { width: 1px; height: 18px; background: var(--border-color); margin: 0 3px; }
+.format-bar { flex-wrap: wrap; max-width: min(560px, calc(100vw - 16px)); }
+.format-break { flex-basis: 100%; height: 0; }
+.format-row-label { font-size: 12px; margin-right: 2px; }
+.format-key-name { font-size: 10px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; margin: 0 2px 0 4px; }
 
 /* ---------- Busy indicators (ui/busy.js) ---------- */
 .busy-bar {

@@ -95,6 +95,46 @@ await page.waitForTimeout(250);
 check('…choosing sgd: it lists sgd', JSON.stringify(await listed()) === '["sgd"]', await listed());
 await app(async () => { (await import('/core/variables.js')).resetLiveValues(); (await import('/editor/editor.js')).redrawCanvas(); });
 
+// ---------- text coloured by a colour key ----------
+await app(async () => {
+    const { state } = await import('/core/state.js');
+    (await import('/core/variables.js')).resetLiveValues();
+    state.slides[0].elements[0].only = '';
+    state.slides[0].elements.push({ type: 'text', id: 40, x: 100, y: 850, width: 900, height: 80, fontSize: 30, content: 'A \\textcolor{.runcol.sgd}{**word**} and \\textcolor{.runcol.ngd}{$x^2 + y^2 = r^2$}' });
+    (await import('/editor/editor.js')).redrawCanvas();
+});
+await page.waitForTimeout(250);
+const coloured = await app(() => {
+    const el = document.querySelector('#slide-canvas [data-element-id="40"]');
+    const word = [...el.querySelectorAll('strong')].find(n => n.textContent === 'word');
+    const math = el.querySelector('.katex');
+    return { word: word && getComputedStyle(word).color, math: math && getComputedStyle(math).color };
+});
+check('\\textcolor{.runcol.sgd}{…}: the text in sgd\'s colour (and math too)', coloured.word === 'rgb(0, 0, 0)' && coloured.math === rgb(info.ngd), coloured);
+// the format bar: a second row with the colour keys' colours
+await page.dblclick('#slide-canvas [data-element-id="40"]');
+await page.waitForTimeout(250);
+await app(() => {
+    const el = document.querySelector('#slide-canvas [data-element-id="40"][contenteditable="true"]');
+    const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.startsWith('A ')) || el.firstChild;
+    const range = document.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, 1);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+});
+await page.waitForTimeout(200);
+const row = await app(() => [...document.querySelectorAll('.format-bar [data-swatch]')].map(b => b.dataset.color));
+check('the format bar: a row of the colour key\'s colours', JSON.stringify(row) === '[".runcol.adam",".runcol.sgd",".runcol.ngd"]', row);
+await page.click('.format-bar [data-color=".runcol.adam"]');
+await page.waitForTimeout(150);
+const typedKey = await app(() => document.querySelector('#slide-canvas [data-element-id="40"]').innerText);
+check('…clicking one: \\textcolor{.runcol.adam}{…}', typedKey.startsWith('\\textcolor{.runcol.adam}{A}'), typedKey.slice(0, 60));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(150);
+await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => e.id !== 40); state.slides[0].elements[0].only = '=pick'; (await import('/editor/editor.js')).redrawCanvas(); });
+
 // ---------- the panel ----------
 await app(async () => {
     const { setSelectedElementIndices } = await import('/core/state.js');

@@ -2,7 +2,8 @@
 // editor/formatBar.js — A small bar over the selected words while
 // editing text on the canvas (text boxes, columns, table cells): bold,
 // italic, underline, a text colour (the project's theme colours and a
-// few others), a highlight, and ✕ to remove them. Markdown first: bold is
+// few others; on a second row the colour keys' colours, which the text
+// then follows), a highlight, and ✕ to remove them. Markdown first: bold is
 // **…** and italic *…*; what Markdown can't say uses the text commands of
 // core/textCommands.js (\underline{…}, \textcolor{@accent}{…}, …). It is
 // typed into the text like any edit (Ctrl+Z undoes it).
@@ -10,6 +11,7 @@
 
 import { palette } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
+import { allVariables } from '../core/variables.js';
 
 const EXTRA_COLORS = ['red', 'blue', 'ForestGreen', 'orange', 'gray'];
 const HIGHLIGHTS = ['yellow', 'lime!40', 'cyan!30', 'pink'];
@@ -48,8 +50,22 @@ function build() {
     document.body.appendChild(bar);
 }
 
+/** The colour keys' colours (elements/colorkey): [{ name, keys: [{ key, color }] }]. */
+function keyColours() {
+    const vars = allVariables();
+    return Object.keys(vars).filter(n => n.endsWith('.shown') && Array.isArray(vars[n])).map(n => n.slice(0, -6)).map(name => ({
+        name,
+        keys: Object.keys(vars).filter(k => k.startsWith(`${name}.`) && k !== `${name}.shown` && typeof vars[k] === 'string').map(k => ({ key: k.slice(name.length + 1), color: vars[k] })),
+    })).filter(c => c.keys.length);
+}
+
 function fill() {
     const themed = palette().map(p => chip(`@${p.name}`, 'color', `${p.name} (theme colour)`));
+    // a second row: the colour keys' colours, written \textcolor{.runcol.adam}{…} (they follow the key)
+    const keyed = keyColours().map(c => `<span class="format-key-name">${escapeHtml(c.name)}</span>${c.keys.map(k => {
+        const ref = /^[A-Za-z_]\w*$/.test(k.key) ? `.${c.name}.${k.key}` : `.${c.name}['${k.key.replace(/'/g, "\\'")}']`;
+        return `<button type="button" class="format-chip color" data-color="${escapeHtml(ref)}" data-swatch="${escapeHtml(k.color)}" title="${escapeHtml(`${k.key} (${c.name}): \\textcolor{${ref}}{…}`)}"><span></span></button>`;
+    }).join('')}`).join('<span class="format-sep"></span>');
     bar.innerHTML = `
         <button type="button" data-md="bold" title="Bold: **…**"><b>B</b></button>
         <button type="button" data-md="italic" title="Italic: *…*"><i>I</i></button>
@@ -59,11 +75,12 @@ function fill() {
         <span class="format-sep"></span>
         ${HIGHLIGHTS.map(c => chip(c, 'highlight', `Highlight: ${c}`)).join('')}
         <span class="format-sep"></span>
-        <button type="button" data-cmd="plain" title="Remove the formatting around the selection">✕</button>`;
+        <button type="button" data-cmd="plain" title="Remove the formatting around the selection">✕</button>
+        ${keyed ? `<span class="format-break"></span><span class="format-row-label" title="Colours of the colour keys: the text follows them">🎨</span>${keyed}` : ''}`;
     // Swatches show the colour they apply.
     import('../core/textCommands.js').then(({ textColor }) => {
         bar.querySelectorAll('.format-chip').forEach(b => {
-            b.firstElementChild.style.background = textColor(b.dataset.color || b.dataset.highlight) || 'transparent';
+            b.firstElementChild.style.background = b.dataset.swatch || textColor(b.dataset.color || b.dataset.highlight) || 'transparent';
         });
     });
 }

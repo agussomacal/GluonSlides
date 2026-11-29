@@ -307,11 +307,20 @@ export function replaceDotVariables(text, replace) {
     return out;
 }
 
+// a colour argument given by a variable: \textcolor{.runcol.adam}{…}, $\color{.c} x$, \highlight{\var{c}}{…}
+const COLOR_ARG_RE = /\\(textcolor|color|colorbox|highlight)\{\s*(\.[A-Za-z_][\w.]*(?:\[[^\]\n{}]*\][\w.]*)*|\\var\{[^}]+\})\s*\}/g;
+
 export function resolveVars(text) {
-    const raw = String(text ?? '');
+    let raw = String(text ?? '');
     const dots = HAS_DOT_VAR.test(raw) || raw.includes('\\.');
     if (!raw.includes('\\var{') && !dots) return raw;
     const vars = allVariables();
+    // colours first: the variable's value itself (a colour), not a value shown in text
+    raw = raw.replace(COLOR_ARG_RE, (all, cmd, ref) => {
+        const name = ref.startsWith('\\var{') ? ref.slice(5, -1) : ref.slice(1);
+        const value = variableValue(name, vars);
+        return typeof value === 'string' && value.trim() ? `\\${cmd}{${value.trim()}}` : all;
+    });
     const { text: outside, pieces } = protectMath(raw);
     const fmtKey = (fmt) => (fmt ? fmt.replace(/^%/, '') : '');
     const textValue = (name, fmt) => {
