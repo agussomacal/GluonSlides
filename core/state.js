@@ -494,6 +494,7 @@ export function currentSnapshot() {
         rawTexMacros: state.rawTexMacros,
         imports: state.imports,
         macros: state.macros,
+        layouts: state.layouts,
         macrosComplete: true,
         defaults: state.defaults,
         styles: state.styles,
@@ -515,6 +516,7 @@ export function serializeProject() {
         citestyle: state.citestyle,
         imports: state.imports,
         macros: Object.values(state.macros).filter(m => m.source === 'project'),
+        layouts: (state.layouts || []).filter(l => l.source === 'project'),
         defaults: state.defaults,
         styles: state.styles,
         palette: state.palette,
@@ -564,6 +566,7 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.projectFolder = folder;
     state.nextId = 1;
     state.macros = {};
+    state.layouts = [];
     state.imports = [];
     state.defaults = {};
     state.styles = {};
@@ -640,6 +643,7 @@ export function applyProjectData(data, { resetSelection = true } = {}) {
 function applyMacroData(data) {
     if (data.macrosComplete) {
         state.macros = structuredClone(data.macros || {});
+        state.layouts = structuredClone(data.layouts || []);
         state.imports = [...(data.imports || [])];
         return;
     }
@@ -647,6 +651,8 @@ function applyMacroData(data) {
     const kept = Object.fromEntries(Object.entries(state.macros || {}).filter(([, m]) => m.source !== 'project'));
     (data.macros || []).forEach(m => { kept[m.name] = { ...m, source: 'project' }; });
     state.macros = kept;
+    // layouts (core/layouts.js): the project file's replace its own; a library's stay
+    state.layouts = [...(state.layouts || []).filter(l => l.source !== 'project'), ...(data.layouts || []).map(l => ({ ...l, source: 'project' }))];
     state.imports = [...(data.imports || [])];
 }
 

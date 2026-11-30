@@ -56,6 +56,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 | `macros.tex` | LaTeX macros (`\newcommand`) used in math and text |
 | `bibliography.bib` | BibTeX entries for `\cite` |
 | `macros.gl` | reusable components (`.define` blocks), imported with `.import {macros.gl}` |
+| `layouts.gl` | slide layouts (`.layout` blocks), imported with `.import {layouts.gl}` ([layouts](layouts.md)) |
 | `figures/` | pictures used by figures and Markdown images (copies of the originals) |
 | `data/` | copies of linked CSV files (tables) and variable files (`.vars`) |
 | `fonts/` | font files that travel with the project |
@@ -216,6 +217,8 @@ A master slide: elements drawn under every slide that uses it. It is written lik
 
 Slides use the first master unless they say `master:none` or `master:<name>`. The app writes masters before the slides.
 
+A master can list the [layouts](layouts.md) its slides are offered first: `.master {Default} id:40 layouts:title,text-figure,figure`.
+
 ### `.section`
 
 `.section {Name}` starts a section: the slides after it belong to it, until the next `.section`. A bare `.section` ends the current one.
@@ -232,8 +235,34 @@ Slides use the first master unless they say `master:none` or `master:<name>`. Th
 | `{…}` | the slide's title (`\slidetitle`); default `Slide N` |
 | `id` | its id |
 | `master` | `none`, or the name of a master; default the first master |
+| `layout` | a [layout](layouts.md)'s name: its elements without `x` / `y` are placed by it |
+| the layout's parameters | this slide's values (`split:40`) |
 
 Elements after a `.slide` line belong to that slide, in drawing order: later lines are drawn on top.
+
+On a slide with a layout, an element written without `x` / `y` goes, in order, into the next slot that takes it (or the one its `slot:` names); one with `x` / `y` is free, placed by hand:
+
+```gl
+.project {Deck}
+.slide {Results} id:10 layout:text-figure split:40
+.element.text id:11
+	Results
+.element.text id:12
+	Adam converges faster than SGD on every run.
+.element.shape id:13 slot:figure ratio:1.333 bg:#93c5fd
+.element.text id:14 x:1500 y:1000 width:300 height:50
+	Data: run 42
+```
+
+### `.layout` and `.slot`
+
+A slide layout: named slots, in percent of the slide, filled in order. Usually in `layouts.gl`; the app has ten built in (`title`, `section`, `title-content`, `text-figure`, `figure-text`, `two-columns`, `figure`, `two-figures`, `grid`, `comparison`). See [layouts.md](layouts.md) for the whole reference.
+
+```
+.layout {quote} label:"A big quote" margin:10
+	.slot {quote} x:"=margin" y:30 width:"=100 - 2*margin" height:40 accepts:text fill:fit
+	.slot {who} x:"=margin" y:75 width:"=100 - 2*margin" height:10 accepts:text fill:fit
+```
 
 ### `.notes`
 
@@ -278,7 +307,7 @@ Definitions can be in the project file or in an imported library. Each instance,
 
 ## Parameters every element has
 
-These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written.
+These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written (except for an element placed by its slide's [layout](layouts.md)).
 
 | Parameter | Values | Meaning |
 |---|---|---|
@@ -289,6 +318,8 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `until` | ≥ `step` | disappears after this step: shown at steps `step`…`until` |
 | `locked` | `yes` | can't be moved or resized in the editor (no effect on the slides) |
 | `rotate` | degrees | turned clockwise about its centre (the editor turns a path's points instead of setting this) |
+| `slot` | a slot's name | on a slide with a [layout](layouts.md): the slot it goes in |
+| `ratio` | a number | a laid-out figure's proportions (width ÷ height) |
 | `x`, `y` | pixels | top-left corner (of the unturned box) |
 | `width`, `height` | pixels | size |
 | `bg` | colour | background |

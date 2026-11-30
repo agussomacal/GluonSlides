@@ -359,6 +359,14 @@ A **master slide** holds what every slide shows: a background, a logo, a footer 
 
 Slides use the first master unless they say `master:none` or `master:Name`.
 
+### Layouts
+
+A **layout** places a slide's objects for you, in **slots**: a title at the top, text on the left, a figure on the right… With no object selected, the slide panel has **Layout** (the master's layouts first) and its settings for this slide, such as the column split. Objects are placed in order, each in the next slot that takes it; new slides keep the layout of the slide before, and empty slots show **＋ Text** / **＋ Figure** buttons.
+
+Drag an object onto another slot to move it there (the slots show while you drag). Drop it outside the slots — or resize it, or nudge it with the arrow keys — and it becomes **free**, placed by hand; the note that appears, or its panel, has **Back to the layout**. Hold **Alt** while dragging to never free it.
+
+Ten layouts come with the app (title, section, title and content, text and figure, two columns, one or two figures, a grid, a comparison); your own go in `layouts.gl`, and a master can say which layouts it offers (**Layouts it offers**, while editing it). The details: [layouts.md](layouts.md).
+
 ### Macros (reusable components)
 
 Select some objects (or a group), type a name under **Make Macro** in the properties panel and press Enter. The objects are saved as a definition in `macros.gl` and replaced by an *instance*; insert more instances from the **Macros ▾** menu (each shown with a small preview). Every instance follows its definition.

@@ -18,6 +18,7 @@ import { state, forEachElementDeep } from './state.js';
 import { ElementRegistry } from './registry.js';
 import { compileFormula, COLOR_KEYS, setThemeColors, applyColor, hintFor } from './liveEngine.js';
 import { palette, resolveColor } from './colors.js';
+import { applyLayouts } from './layouts.js';
 import { allVariables } from './variables.js';
 
 /** Settings every object can take a formula for (besides its own numbers and colours). */
@@ -111,6 +112,7 @@ export function applyElementFormulas(el, vars = allVariables()) {
 
 /** Recomputes every formula-driven value of the project. */
 export function applyFormulas(vars = allVariables()) {
+    applyLayouts(); // slide layouts first (core/layouts.js): a formula on x still wins
     syncThemeColors();
     everyElement(el => applyElementFormulas(el, vars));
     syncDerived(); // e.g. a circle's box from a radius given by a formula

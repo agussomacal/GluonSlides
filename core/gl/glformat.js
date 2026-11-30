@@ -7,6 +7,7 @@
 
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
+import { parseLayouts, serializeLayout, initLayouts } from '../layouts.js';
 import {ElementRegistry} from '../registry.js';
 
 export const GL_FORMAT_VERSION = 2;
@@ -21,7 +22,7 @@ export const PROJECT_TEXT_PARAMS = ['author', 'date'];
 const EQUATIONS_PARAM = 'equations';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
-const DIRECTIVE_RE = /^\.(project|section|master|slide|notes|element|import|define|macro|defaults|palette|style|vars)(?:\.([a-zA-Z0-9_-]+))?(?=\s|$|\{)/;
+const DIRECTIVE_RE = /^\.(project|section|master|slide|notes|element|import|define|macro|defaults|palette|style|vars|layout)(?:\.([a-zA-Z0-9_-]+))?(?=\s|$|\{)/;
 
 const DEFAULT_NUMERIC_PROPS = new Set(['x', 'y', 'width', 'height', 'fontSize', 'borderWidth']);
 const COMMON_ELEMENT_PROPS = [
@@ -249,6 +250,12 @@ export function serializeGl(project) {
         });
     });
 
+    // Layouts defined in the project file itself (others in layouts.gl, or built in).
+    (project.layouts || []).filter(l => l.source === 'project').forEach(layout => {
+        lines.push('');
+        lines.push(...serializeLayout(layout, encodeParamValue));
+    });
+
     // Macros defined in the project file itself (others live in imports).
     (project.macros || []).forEach(def => {
         lines.push('');
@@ -258,7 +265,7 @@ export function serializeGl(project) {
     // Master slides: drawn under the slides (core/masters.js).
     (working.masters || []).forEach(m => {
         lines.push('');
-        lines.push(`.master {${encodeBraceArg(m.name)}} id:${encodeParamValue(m.id ?? '')}`);
+        lines.push(`.master {${encodeBraceArg(m.name)}} id:${encodeParamValue(m.id ?? '')}${m.layouts ? ` layouts:${encodeParamValue(m.layouts)}` : ''}`);
         lines.push(...serializeGlElements(m.elements));
     });
 
@@ -274,7 +281,8 @@ export function serializeGl(project) {
         }
         lines.push('');
         const master = slide.master ? ` master:${encodeParamValue(slide.master)}` : '';
-        lines.push(`.slide${title} id:${encodeParamValue(slide.id ?? '')}${master}`);
+        const layout = slide.layout ? ` layout:${encodeParamValue(slide.layout)}${Object.entries(slide.layoutParams || {}).map(([k, v]) => ` ${k}:${encodeParamValue(v)}`).join('')}` : '';
+        lines.push(`.slide${title} id:${encodeParamValue(slide.id ?? '')}${master}${layout}`);
         // Speaker notes: an indented block right after the .slide line.
         if (typeof slide.notes === 'string' && slide.notes.trim() !== '') {
             lines.push('.notes');
@@ -309,9 +317,13 @@ export function serializeGlDefine(def) {
 }
 
 /** A macro library file (e.g. macros.gl): imports + definitions. */
-export function serializeGlLibrary({ imports = [], macros = [] } = {}) {
+export function serializeGlLibrary({ imports = [], macros = [], layouts = [] } = {}) {
     const lines = ['# Gluon macro library — saved by GluonSlides'];
     imports.forEach(file => lines.push(`.import {${encodeBraceArg(file)}}`));
+    layouts.forEach(layout => {
+        lines.push('');
+        lines.push(...serializeLayout(layout, encodeParamValue));
+    });
     macros.forEach(def => {
         lines.push('');
         lines.push(...serializeGlDefine(def));
@@ -346,10 +358,15 @@ function serializeElementDirective(el) {
     if (formula('opacity')) head.push(formula('opacity'));
     else if (el.opacity !== undefined && Number(el.opacity) < 1) head.push(`opacity:${Math.round(Number(el.opacity) * 100) / 100}`);
     if (formula('visible')) head.push(formula('visible'));
+    // in a slide layout (core/layouts.js): its slot if named; its position is the layout's (not written)
+    if (el.slot) head.push(`slot:${encodeParamValue(el.slot)}`);
+    // a laid-out picture keeps its proportions (its size is the layout's)
+    if (el.inLayout && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
+    const laidOut = (key) => el.inLayout && ['x', 'y', 'width', 'height'].includes(key) && !(el.formulas && el.formulas[key]);
 
     if (!spec.registered) {
         const raw = Object.keys(el)
-            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas'].includes(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
+            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas', 'inLayout', 'slot', 'ratio'].includes(k) && !laidOut(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
             .filter(k => !(typeof el[k] === 'string' && el[k].startsWith('data:')))
             .map(k => `${k}:${encodeParamValue(typeof el[k] === 'object' ? JSON.stringify(el[k]) : el[k])}`);
         return `.element.${el.type} ${[...head, ...raw].join(' ')}`.trimEnd();
@@ -358,6 +375,7 @@ function serializeElementDirective(el) {
     const parts = head;
     const omitted = spec.omit ? spec.omit(el) : null;
     spec.props.forEach(key => {
+        if (laidOut(key)) return;
         if (omitted && omitted.has(key) && !(el.formulas && el.formulas[key])) return;
         // a formula of the variables is written as it was typed (core/bindings.js)
         if (formula(key)) { parts.push(formula(key)); return; }
@@ -486,6 +504,7 @@ export function parseGl(text) {
                 name: braceArg.value || `Master ${project.masters.length + 1}`,
                 elements: [],
             };
+            if (params.layouts) currentSlide.layouts = params.layouts; // the layouts it offers first
             project.masters.push(currentSlide);
             return null;
         }
@@ -500,6 +519,12 @@ export function parseGl(text) {
             };
             if (section) currentSlide.section = section;
             if (params.master) currentSlide.master = params.master;
+            // a layout (core/layouts.js), and its parameters as this slide changes them (split:40)
+            if (params.layout) {
+                currentSlide.layout = params.layout;
+                const own = Object.fromEntries(Object.entries(params).filter(([k]) => !['id', 'master', 'layout'].includes(k)));
+                if (Object.keys(own).length) currentSlide.layoutParams = own;
+            }
             project.slides.push(currentSlide);
             return null;
         }
@@ -511,11 +536,14 @@ export function parseGl(text) {
             throw new Error(`Line ${lineNo}: .${kind}.${subtype ?? '?'} appears before any .slide`);
         }
         const el = buildElementFromDirective(kind, subtype, params, lineNo);
+        // on a slide with a layout, an element without x is placed by it
+        if (currentSlide.layout && params.x === undefined && params.cx === undefined) el.inLayout = true;
         currentSlide.elements.push(el);
         return el;
     });
     project.imports = library.imports;
     project.macros = finishDefines(library.defines);
+    project.layouts = finishLayouts(library.layouts, 'project');
     project.defaults = project.defaults || {};
     project.styles = project.styles || {};
     project.varFiles = project.varFiles || [];
@@ -557,16 +585,16 @@ export function parseGlElements(text, lineOffset = 0) {
  * Parses a macro library file (only .import and .define allowed).
  * Returns { imports: [file], macros: [{ name, width, height, children }] }.
  */
-export function parseGlLibrary(text) {
+export function parseGlLibrary(text, source = '') {
     const library = { imports: [], defines: [] };
     parseBlock(normalizeGlText(text).split('\n'), 0, ({ kind, braceArg, params, lineNo }) => {
         const item = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
         if (item === undefined) {
-            throw new Error(`Line ${lineNo}: only .import and .define are allowed in a macro library.`);
+            throw new Error(`Line ${lineNo}: only .import, .define and .layout are allowed in a library.`);
         }
         return item;
     });
-    return { imports: library.imports, macros: finishDefines(library.defines) };
+    return { imports: library.imports, macros: finishDefines(library.defines), layouts: finishLayouts(library.layouts, source) };
 }
 
 /**
@@ -574,7 +602,35 @@ export function parseGlLibrary(text) {
  * Returns undefined for other directives, null for .import, and for
  * .define a holder whose indented body is parsed like a group's.
  */
+const LAYOUT_TYPE = '__layout';
+// laid-out elements that keep their proportions (core/layouts.js)
+const LAYOUT_RATIO_TYPES = new Set(['figure', 'plot', 'shape', 'path', 'macro', 'group']);
+
+/** A .layout block: its body (.slot lines) read when it ends (core/layouts.js). */
+function layoutHolder(library, braceArg, params, lineNo) {
+    if (!/^[A-Za-z][\w-]*$/.test(braceArg.value || '')) {
+        throw new Error(`Line ${lineNo}: .layout needs a name of letters, digits, - or _, e.g. .layout {text-figure}`);
+    }
+    const holder = { type: LAYOUT_TYPE, name: braceArg.value, params, body: '' };
+    (library.layouts || (library.layouts = [])).push(holder);
+    return holder;
+}
+
+/** One line's {brace argument} and key:value parameters (a .slot line, for core/layouts.js). */
+export function parseGlParamLine(rest) {
+    const braceArg = extractBraceArg(rest);
+    return { braceArg: braceArg.value, params: parseParams(rest.slice(braceArg.rawLength)) };
+}
+
+function finishLayouts(holders, source) {
+    return (holders || []).flatMap(h => {
+        const head = `.layout {${h.name}} ${Object.entries(h.params).map(([k, v]) => `${k}:${encodeParamValue(v)}`).join(' ')}`;
+        return parseLayouts(`${head}\n${h.body}`, source, parseGlParamLine);
+    });
+}
+
 function handleLibraryDirective(library, { kind, braceArg, params, lineNo }) {
+    if (kind === 'layout') return layoutHolder(library, braceArg, params, lineNo);
     if (kind === 'import') {
         if (!braceArg.value) throw new Error(`Line ${lineNo}: .import needs a file name, e.g. .import {macros.gl}`);
         library.imports.push(braceArg.value);
@@ -695,6 +751,7 @@ function hasMoreBodyLines(rawLines, startIndex) {
 
 function flushBody(element, bodyLines, bodyStartLine = 0) {
     if (!element || !bodyLines) return;
+    if (element.type === LAYOUT_TYPE) { element.body = bodyLines.join('\n'); return; }
     if (element.type === NOTES_TYPE) {
         const notes = bodyLines.join('\n').replace(/^\n+|\s+$/g, '');
         if (notes) element.slide.notes = notes;
@@ -761,6 +818,8 @@ function buildElement(type, params) {
     const until = Math.round(Number(params.until));
     if (until >= Math.max(1, step || 1)) el.until = until;
     if (params.locked === 'yes') el.locked = 'yes';
+    if (params.slot) el.slot = params.slot; // a slide layout's slot (core/layouts.js)
+    if (Number(params.ratio) > 0) el.ratio = Number(params.ratio); // its proportions, laid out
     // "=…": a formula of the variables (core/bindings.js); its value comes when drawing
     const isFormula = (v) => typeof v === 'string' && v.trim().startsWith('=');
     const keepFormula = (key, raw) => { el.formulas = { ...(el.formulas || {}), [key]: raw.trim().slice(1).trim() }; };
@@ -803,3 +862,5 @@ export function looksLikeGl(content) {
     }
     return false;
 }
+// the built-in layouts, read with this file's parameter reader
+initLayouts(parseGlParamLine);

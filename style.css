@@ -2336,3 +2336,20 @@ body.gl-shift-held #slide-canvas [data-element-id] .gl-colorkey .gl-key { pointe
 .gl-field-menu-title { font-size: 11px; color: var(--text-muted); padding: 4px 8px 2px; }
 .gl-field-menu button { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--text-main); padding: 6px 8px; border-radius: 5px; cursor: pointer; font-size: 12px; }
 .gl-field-menu button:hover { background: rgba(59, 130, 246, 0.25); }
+
+/* editor/layoutEditing.js: a slide layout's slots while dragging, and the note after freeing */
+#slide-canvas > .layout-slots { position: absolute; inset: 0; pointer-events: none; z-index: 9000; }
+.layout-slot { position: absolute; border: 3px dashed rgba(59, 130, 246, 0.55); border-radius: 8px; box-sizing: border-box; background: rgba(59, 130, 246, 0.04); }
+.layout-slot.on { border-color: #2563eb; border-style: solid; background: rgba(37, 99, 235, 0.12); }
+.layout-slot span { position: absolute; top: 6px; left: 10px; font: 600 22px/1 system-ui, sans-serif; color: #2563eb; background: rgba(255, 255, 255, 0.85); padding: 2px 8px; border-radius: 6px; }
+.layout-free-hint { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); font: 600 26px/1.2 system-ui, sans-serif; color: #fff; background: rgba(15, 23, 42, 0.75); padding: 8px 18px; border-radius: 10px; }
+.layout-note { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2600; display: flex; align-items: center; gap: 12px; background: var(--panel-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); font-size: 13px; }
+.layout-note button { background: #2563eb; color: #fff; border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+#slide-canvas > .layout-empty-slots { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.layout-empty { position: absolute; border: 2px dashed rgba(100, 116, 139, 0.45); border-radius: 8px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.layout-empty-name { position: absolute; top: 6px; left: 10px; font: 500 20px/1 system-ui, sans-serif; color: rgba(100, 116, 139, 0.8); }
+.layout-empty-adds { display: flex; gap: 10px; pointer-events: auto; }
+.layout-empty-adds button { font: 600 22px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 8px; border: 1px solid rgba(100, 116, 139, 0.5); background: rgba(255, 255, 255, 0.85); color: #334155; cursor: pointer; }
+.layout-empty-adds button:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
+.layout-choices { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow: auto; }
+.layout-status .layout-free { flex: 1; font-size: 12px; opacity: 0.8; align-self: center; }

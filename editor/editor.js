@@ -29,6 +29,8 @@ import {
 } from '../core/masters.js';
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas, setFormula } from '../core/bindings.js';
+import { getLayout, slotAt, canBeLaidOut } from '../core/layouts.js';
+import { showSlots, hideSlots, finishLayoutDrag, freeByHand, showEmptySlots, slideLayoutField, masterLayoutsField, elementLayoutField, onLayoutPanel, layoutForNewSlide } from './layoutEditing.js';
 import { enhanceFormulaFields } from '../ui/formulaField.js';
 import {
     applyCommonBoxStyles,
@@ -93,18 +95,25 @@ export async function addElement(type, variantId = null) {
     const elements = activeElements(); // inside the group being edited, if any
     const stagger = elements.length * 30;
     const offset = isEditingGroup() ? 20 : 200;
-    insertNewElement(def, variantId, { x: offset + stagger, y: offset + stagger, ...picked });
+    // on a slide with a layout: in the next slot (core/layouts.js), not at a spot
+    insertNewElement(def, variantId, { x: offset + stagger, y: offset + stagger, ...picked }, { layout: true });
 }
 
-/** Adds an element of `type` with `props` (e.g. a pasted image), selected. */
+/** Adds an element of `type` with `props` (e.g. a pasted image), selected; on a slide with a layout, in the slot under it. */
 export function insertElement(type, props) {
     const def = ElementRegistry.get(type);
     if (!def || !currentSlide()) return;
-    insertNewElement(def, null, props);
+    insertNewElement(def, null, { ...props, _dropped: props && props.x !== undefined }, { layout: true });
+}
+
+/** Whether new elements go into the current slide's layout (not inside a group, not on a master). */
+function layoutHere() {
+    const slide = currentSlide();
+    return Boolean(slide && slide.layout && getLayout(slide.layout) && !isEditingGroup() && state.editingMasterIndex === null);
 }
 
 /** Builds an element from defaults + variant preset + `props`, adds and selects it. */
-function insertNewElement(def, variantId, props) {
+function insertNewElement(def, variantId, props, { layout = false } = {}) {
     const variant = variantId && Array.isArray(def.variants)
         ? def.variants.find(v => v.id === variantId)
         : null;
@@ -123,8 +132,20 @@ function insertNewElement(def, variantId, props) {
     };
 
     const elements = activeElements();
-    elements.push(el);
-    setSelectedElementIndices([elements.length - 1], elements.length - 1);
+    let at = elements.length;
+    if (layout && layoutHere() && canBeLaidOut(el)) {
+        // in the layout: the slot under where it was put (a drop), else the next one; after the element selected
+        el.inLayout = true;
+        const cx = Number(el.x) + (Number(el.width) || 0) / 2;
+        const cy = Number(el.y) + (Number(el.height) || 0) / 2;
+        const under = props && props._dropped ? slotAt(currentSlide(), cx, cy) : null;
+        if (under) el.slot = under.slot.name;
+        const sel = elements[state.selectedElementIndex];
+        if (sel && sel.inLayout) at = state.selectedElementIndex + 1;
+    }
+    delete el._dropped;
+    elements.splice(at, 0, el);
+    setSelectedElementIndices([at], at);
     setSelectedSlideIndices([state.currentSlideIndex]);
     markDirty();
     renderEditor();
@@ -144,6 +165,8 @@ function updateProp(propName, value) {
         updateThumbnailLive();
         return;
     }
+    // a position typed for an element placed by a layout: it becomes free (placed by hand)
+    if (['x', 'y', 'width', 'height'].includes(propName)) freeByHand(indices.map(i => elements[i]).filter(e => e && e.inLayout), 'Position typed');
     // a plain value typed where a formula was: the formula goes
     indices.forEach(idx => { const e = elements[idx]; if (e && e.formulas && e.formulas[propName]) setFormula(e, propName, null); });
     if (propName === 'opacity') {
@@ -349,6 +372,7 @@ function slideSection(slide) {
             <datalist id="slide-section-names">${names.map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>
         </div>
         ${slideMasterField(slide)}
+        ${slideLayoutField(slide, slide.master === 'none' ? null : (masterFor(slide) || {}).name)}
         <div class="prop-group">
             <label for="slide-notes">Speaker notes</label>
             <textarea id="slide-notes" class="prop-control slide-notes" rows="8" data-slide-prop="notes"
@@ -405,6 +429,7 @@ function masterSection() {
             <input type="text" id="master-name" class="prop-control" data-master-prop="name" value="${escapeHtml(m.name)}" spellcheck="false">
             <div class="prop-error" id="master-error"></div>
         </div>
+        ${masterLayoutsField(m)}
         <p class="prop-hint">Add a background, logo or footer here (Fields ▾ has slide numbers and footers). Slides choose their master in the panel (with no object selected); the first master is the default.</p>
         <button class="btn btn-secondary" data-action="delete-master" style="width: 100%;">🗑 Delete this master</button>`;
 }
@@ -583,6 +608,16 @@ propertiesPanel.addEventListener('change', (e) => {
     }
 });
 
+// Layouts (editor/layoutEditing.js): the slide's layout and its parameters, an element's slot, freeing.
+['change', 'click'].forEach(type => propertiesPanel.addEventListener(type, (e) => {
+    if (type === 'click' && e.target.tagName === 'SELECT') return;
+    const el = state.selectedElementIndex !== null ? activeElements()[state.selectedElementIndex] : null;
+    if (onLayoutPanel(e, el)) {
+        markDirty();
+        renderEditor();
+    }
+}));
+
 propertiesPanel.addEventListener('click', (e) => {
     const reset = e.target.closest('[data-reset-prop]');
     if (reset) {
@@ -619,6 +654,8 @@ export function moveSelectedElementsByArrow(key, altKey = false) {
     else if (key === 'ArrowDown') dy = baseStepY;
     else return false;
 
+    // nudged by hand: out of the layout (a note offers it back)
+    freeByHand(indices.map(i => elements[i]).filter(el => el && el.inLayout && !isLocked(el)), 'Moved with the arrow keys');
     indices.forEach(idx => {
         const el = elements[idx];
         if (!el || isLocked(el)) return;
@@ -789,6 +826,7 @@ function renderCanvas() {
     // shells; the edited group's children are interactive; everything
     // else is drawn static and dimmed.
     renderLevel(canvas, slide.elements, activeGroupPath(), 0);
+    showEmptySlots(canvas); // a layout's slots with nothing in them yet (editor/layoutEditing.js)
 }
 
 /** The DOM container holding the interactive elements (canvas or group frame). */
@@ -1125,6 +1163,7 @@ function renderInteractiveElements(container, elements) {
 
         const dragCallbacks = {
             onGeometryChanged() {
+                if (el.inLayout) showSlots(el); // the layout's slots while it moves (editor/layoutEditing.js)
                 refreshConnectorsLive(container, elements);
                 if (el.type === 'group') {
                     // Rescale the contents live while the group is resized.
@@ -1138,6 +1177,9 @@ function renderInteractiveElements(container, elements) {
                 if (yInput) yInput.value = Math.round(el.y);
             },
             onFinish(hasDragged, isResizing) {
+                hideSlots();
+                // in a layout: into the slot it was dropped on, or freed (dropped outside, resized)
+                if (hasDragged) finishLayoutDrag(getSelectedElementIndices().map(i => elements[i]).filter(Boolean).concat(getSelectedElementIndices().length ? [] : [el]), { resized: isResizing });
                 // A connector moved on its own (not with its shapes) comes loose.
                 if (hasDragged && !isResizing && isConnector(el)) detachMovedConnector(el, elements);
                 if (hasDragged) markDirty();
@@ -1468,6 +1510,7 @@ function renderPropertiesPanel() {
         </div>
         ${styleSection(rawEl)}
         ${group ? '' : stepSection(rawEl)}
+        ${group ? '' : elementLayoutField(rawEl)}
         <div class="prop-row">
             <div class="prop-group">
                 <label>X Position</label>
@@ -1944,7 +1987,9 @@ export function addSlide() {
     while (usedTitles.has(`Slide ${n}`)) n++;
     const last = state.slides[state.slides.length - 1];
     // A new slide (added at the end) continues the last section.
-    state.slides.push({ id: allocateSlideId(), title: `Slide ${n}`, elements: [], ...(last && last.section ? { section: last.section } : {}) });
+    const cur = state.slides[state.currentSlideIndex] || last;
+    const layout = layoutForNewSlide(cur); // the same layout as the slide it follows
+    state.slides.push({ id: allocateSlideId(), title: `Slide ${n}`, elements: [], ...(last && last.section ? { section: last.section } : {}), ...(layout ? { layout } : {}) });
     const newIdx = state.slides.length - 1;
     state.currentSlideIndex = newIdx;
     setSelectedSlideIndices([newIdx]);

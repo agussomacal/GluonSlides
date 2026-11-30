@@ -316,8 +316,9 @@ export function libraryText(file) {
     const macros = Object.values(state.macros || {})
         .filter(m => m.source === file)
         .sort((a, b) => a.name.localeCompare(b.name));
+    const layouts = (state.layouts || []).filter(l => l.source === file);
     const imports = (state._libraryImports || {})[file] || [];
-    return serializeGlLibrary({ imports, macros });
+    return serializeGlLibrary({ imports, macros, layouts });
 }
 
 /** Library files in use: the project's imports plus any file holding macros. */
@@ -332,7 +333,10 @@ export function libraryFiles() {
  * (e.g. edited in the .gl inspector). Throws on a parse error.
  */
 export function applyLibraryText(file, text) {
-    const lib = parseGlLibrary(text);
+    const lib = parseGlLibrary(text, file);
+    // its layouts (core/layouts.js): replace those it had; the project file's win by name
+    const projectLayouts = new Set((state.layouts || []).filter(l => l.source === 'project').map(l => l.name));
+    state.layouts = [...(state.layouts || []).filter(l => l.source !== file), ...(lib.layouts || []).filter(l => !projectLayouts.has(l.name)).map(l => ({ ...l, source: file }))];
     const next = Object.fromEntries(Object.entries(state.macros || {}).filter(([, m]) => m.source !== file));
     for (const m of lib.macros) {
         if (next[m.name] && next[m.name].source === 'project') continue; // project definitions win
@@ -370,12 +374,15 @@ export async function loadImportedLibraries() {
             continue;
         }
         try {
-            const lib = parseGlLibrary(res.content);
+            const lib = parseGlLibrary(res.content, file);
             (state._libraryImports || (state._libraryImports = {}))[file] = lib.imports;
             lib.macros.forEach(m => {
                 const existing = state.macros[m.name];
                 if (!existing || existing.source !== 'project') state.macros[m.name] = { ...m, source: file };
             });
+            // its layouts (layouts.gl): a name the project file defines stays the project's
+            const own = new Set((state.layouts || []).filter(l => l.source === 'project').map(l => l.name));
+            state.layouts = [...(state.layouts || []).filter(l => l.source !== file), ...(lib.layouts || []).filter(l => !own.has(l.name))];
             queue.push(...lib.imports);
             loaded[file] = libraryText(file);
         } catch (e) {
@@ -392,6 +399,7 @@ export async function saveChangedLibraries() {
     // Files that still hold macros, plus loaded ones that may now be empty.
     const files = new Set([
         ...Object.values(state.macros || {}).map(m => m.source),
+        ...(state.layouts || []).map(l => l.source),
         ...Object.keys(loaded).filter(f => loaded[f] !== null),
     ].filter(f => f && f !== 'project'));
     for (const file of files) {
