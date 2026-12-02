@@ -10,6 +10,7 @@
 import { state, currentSlide, findElementPath } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { openFollow, pickFollower } from '../../ui/followVariable.js';
+import { glueMenuItems } from '../layoutEditing.js';
 
 const FOLLOWED = new Set(['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 'animation', 'colorkey']);
 import { parseIdValue } from './glNavigation.js';
@@ -30,7 +31,7 @@ function targetFromEvent(e) {
 
     const slideNode = node.closest('[data-slide-id]');
     if (slideNode) {
-        return { slideId: parseIdValue(slideNode.dataset.slideId), elementId: null };
+        return { slideId: parseIdValue(slideNode.dataset.slideId), elementId: null, thumb: true };
     }
 
     if (node.closest('#slide-canvas')) {
@@ -55,7 +56,7 @@ function elementItems(el) {
     if (!el) return [];
     const def = ElementRegistry.get(el.type);
     const own = ((def && def.contextMenu) || []).filter(item => !item.when || item.when(el));
-    const all = [{ icon: 'ƒ', label: 'Follow a variable…', run: (e, at) => openFollow(e, at) }];
+    const all = [...glueMenuItems(el), { icon: 'ƒ', label: 'Follow a variable…', run: (e, at) => openFollow(e, at) }];
     if (FOLLOWED.has(el.type)) all.push({ icon: '🎯', label: 'Make something follow this…', run: (e) => pickFollower(e) });
     return [...own, ...all];
 }
@@ -89,6 +90,11 @@ export function initContextMenu({ onGoTo }) {
         const el = targetElement(target);
         const at = { x: e.clientX, y: e.clientY };
         elementItems(el).forEach(item => menu.appendChild(button(item.icon || '', item.label, () => item.run(el, at))));
+        if (target.thumb) {
+            // a slide's thumbnail: a new slide right after it
+            const index = state.slides.findIndex(s => s.id === target.slideId);
+            if (index >= 0) menu.appendChild(button('＋', 'Add a slide after this one', () => import('../editor.js').then(m => m.addSlide(index))));
+        }
         menu.classList.add('open');
         const h = menu.offsetHeight || 60;
         menu.style.left = `${Math.min(e.clientX, window.innerWidth - 205)}px`;

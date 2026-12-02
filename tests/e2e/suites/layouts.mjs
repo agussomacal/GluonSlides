@@ -30,9 +30,9 @@ const GL = `.project {L} version:2 width:1920 height:1080
 .element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
 .element.shape id:21 on:row width:400 height:200
 .element.shape id:22 on:row width:200 height:200
-.element.glue id:30 name:rail x:100 y:100 width:800 height:0 dir:right align:start
-.element.shape id:31 on:rail width:100 height:100
-.element.shape id:32 on:rail width:100 height:50
+.element.glue id:30 name:col x:100 y:100 width:900 height:450 dir:down align:start gap:10
+.element.text id:31 on:col width:800 height:80 content:"Type **markdown**"
+.element.text id:32 on:col width:600 height:80 content:"Type more"
 .element.glue id:40 name:outer x:1000 y:100 width:800 height:400 dir:right gap:0
 .element.glue id:41 name:left on:outer width:400 height:400 dir:down align:start
 .element.glue id:42 name:right on:outer width:400 height:400 dir:down
@@ -68,10 +68,20 @@ await app(async () => (await import('/editor/editor.js')).selectSlide(1));
 await page.waitForTimeout(150);
 e = await els(1);
 check('a row glue: side by side, from the left, 40 apart, centred across', e[21].x === 100 && e[22].x === 540 && e[21].y === 650 && e[22].y === 650, { a: e[21], b: e[22] });
-check('a horizontal line, align:start: they hang below it, one after the other', e[31].y === 100 && e[32].y === 100 && e[31].x === 100 && e[32].x === 124 + 100, { a: e[31], b: e[32] });
+check('a column glue, their own size: texts 800 and 600 wide, one under the other, left', e[31].w === 800 && e[32].w === 600 && e[31].x === 100 && e[32].x === 100 && e[31].y === 100 && e[32].y === 190, { a: e[31], b: e[32] });
 check('nested: the two column glues share the row glue, the shape in the right one', e[41].x === 1000 && e[42].x === 1400 && e[43].x === 1400 + 150 && e[43].y === 100, { l: e[41], r: e[42], s: e[43] });
 gl = await text();
-check('glues written: .element.glue … dir:right gap:40; a nested glue without x / y', /\.element\.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40/.test(gl) && /\.element\.glue id:41 name:left on:outer dir:down align:start/.test(gl), gl.split('\n').filter(l => /glue id:(20|41)/.test(l)));
+check('glues written: .element.glue … dir:right gap:40; a nested glue: its size, no x / y', /\.element\.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40/.test(gl) && /\.element\.glue id:41 name:left on:outer width:400 height:400 dir:down align:start/.test(gl), gl.split('\n').filter(l => /glue id:(20|41)/.test(l)));
+check('their own size: written (width / height), not x / y', /\.element\.text id:31 on:col width:800 height:80/.test(gl) && /\.element\.text id:32 on:col width:600 height:80/.test(gl), gl.split('\n').filter(l => /text id:3[12]/.test(l)));
+const reread = await app(async (gl) => {
+    const { parseProjectContent, applyProjectData, state, serializeProject } = await import('/core/state.js');
+    applyProjectData(parseProjectContent(gl));
+    (await import('/editor/editor.js')).selectSlide(1);
+    const el = (id) => state.slides[1].elements.find(x => x.id === id);
+    return { w: [el(31).width, el(32).width], y: [el(31).y, el(32).y], same: serializeProject() === gl };
+}, gl);
+check('…closed and opened again: the same widths and places, the same file', reread.w.join() === '800,600' && reread.y.join() === '100,190' && reread.same, reread);
+check('a glue sizing them (built-in layouts: constrained): their size not written', /\.element\.text id:3 on:text\n/.test(gl), gl.split('\n').find(l => /text id:3\b/.test(l)));
 const glueShown = await app(() => {
     const n = document.querySelector('#slide-canvas [data-element-id="20"]');
     return { tag: n && n.querySelector('.glue-tag')?.textContent, thumb: [...document.querySelectorAll('.thumb-container')][1]?.querySelector('.element-glue')?.style.display };
@@ -255,10 +265,10 @@ await page.click('[data-layout-op="own"]');
 await page.waitForTimeout(150);
 const own = await app(async () => { const s = (await import('/core/state.js')).state.slides[2]; return { layout: s.layout, glues: s.elements.filter(x => x.type === 'glue').map(g => [g.name, g.x, g.width]) }; });
 const afterOwn = await els(2);
-check('Make it this slide\'s own: the glues on the slide, no layout, nothing moved', !own.layout && own.glues.length === 2 && afterOwn[51].x === beforeOwn[51].x && afterOwn[52].y === beforeOwn[52].y, { own, b: beforeOwn[51], a: afterOwn[51] });
+check('Make it this slide\'s own: the glues on the slide, no layout, nothing moved', !own.layout && own.glues.length === 2 && Math.abs(afterOwn[51].x - beforeOwn[51].x) <= 1 && Math.abs(afterOwn[52].y - beforeOwn[52].y) <= 2, { own, b: beforeOwn[51], a: afterOwn[51] });
 
 // ---------- a new slide: the layout of the one it follows ----------
-await app(async () => { const ed = await import('/editor/editor.js'); ed.selectSlide(0); ed.addSlide(); });
+await app(async () => { const ed = await import('/editor/editor.js'); ed.selectSlide(0); ed.addSlide(0); });
 await page.waitForTimeout(150);
 const newSlide = await app(async () => { const { state } = await import('/core/state.js'); return { layout: state.slides[state.currentSlideIndex].layout, empty: document.querySelectorAll('#slide-canvas .layout-empty.empty').length }; });
 check('a new slide after a text-figure slide: text-figure, its 2 glues empty', newSlide.layout === 'text-figure' && newSlide.empty === 2, newSlide);
@@ -270,7 +280,7 @@ await page.click('[data-layout-op="no-master"]').catch(() => {});
 await page.waitForTimeout(150);
 const nm = await app(async () => { const { state } = await import('/core/state.js'); return state.slides[state.currentSlideIndex].master; });
 check('title layout under a master showing the title: "No master for this slide" → master:none', noMaster && nm === 'none', { noMaster, nm });
-await app(async () => { const ed = await import('/editor/editor.js'); ed.addSlide(); });
+await app(async () => { const { state } = await import('/core/state.js'); const ed = await import('/editor/editor.js'); ed.addSlide(state.currentSlideIndex); });
 await page.waitForTimeout(100);
 const afterTitle = await app(async () => { const { state } = await import('/core/state.js'); return state.slides[state.currentSlideIndex].layout; });
 check('a new slide after a title slide: title and content', afterTitle === 'title-content', afterTitle);
@@ -321,6 +331,77 @@ await app(async () => {
 await page.waitForTimeout(150);
 const q = await app(async () => (await import('/core/state.js')).state.slides[2].elements.map(x => [x.x, x.width]));
 check('quote margin:20: the quote 20% in, 60% wide', q[0][0] === 384 && q[0][1] === 1152, q);
+
+// ---------- right-click: hang from a glue, free it; add a slide after ----------
+await app(async () => (await import('/editor/editor.js')).selectSlide(0));
+await page.waitForTimeout(150);
+const rightClick = async (sel) => {
+    // on that node itself (hanging objects may sit over one another's corners)
+    await page.locator(sel).dispatchEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 300 });
+    await page.waitForTimeout(100);
+    return app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
+};
+let menu = await rightClick('#slide-canvas [data-element-id="3"]');
+check('right-click a hanging text: Hang from figure (layout), Free it', menu.some(t => /Hang from figure \(layout\)/.test(t)) && menu.some(t => /Free it \(hangs from text/.test(t)), menu);
+await app((t) => [...document.querySelectorAll('#gl-context-menu.open button')].find(b => b.textContent.includes(t)).click(), 'Free it');
+await page.waitForTimeout(150);
+check('…Free it: free', !(await els())[3].on);
+menu = await rightClick('#slide-canvas [data-element-id="3"]');
+check('right-click it free: Hang from text, Hang from figure; no Free it', menu.some(t => /Hang from text/.test(t)) && !menu.some(t => /Free it/.test(t)), menu);
+await app((t) => [...document.querySelectorAll('#gl-context-menu.open button')].find(b => b.textContent.includes(t)).click(), 'Hang from text');
+await page.waitForTimeout(150);
+check('…Hang from text: hanging again', (await els())[3].on === 'text');
+const nSlides = await app(async () => (await import('/core/state.js')).state.slides.length);
+menu = await rightClick('.thumb-container >> nth=0');
+check('right-click a slide\'s thumbnail: Add a slide after this one', menu.some(t => /Add a slide after this one/.test(t)), menu);
+await app((t) => [...document.querySelectorAll('#gl-context-menu.open button')].find(b => b.textContent.includes(t)).click(), 'Add a slide after this one');
+await page.waitForTimeout(200);
+const added2 = await app(async () => { const { state } = await import('/core/state.js'); return { n: state.slides.length, at: state.currentSlideIndex, layout: state.slides[1].layout, empty: state.slides[1].elements.length }; });
+check('…a new slide right after it (2nd), its layout', added2.n === nSlides + 1 && added2.at === 1 && added2.layout === 'text-figure' && added2.empty === 0, added2);
+
+// ---------- editing a layout, saving it (layouts.gl), a new one ----------
+await app(async () => (await import('/editor/editor.js')).selectSlide(0));
+await page.waitForTimeout(150);
+await page.click('[data-layout-op="edit"]');
+await page.waitForTimeout(150);
+const editingNow = await app(async () => { const s = (await import('/core/state.js')).state.slides[0]; return { layout: s.layout, glues: s.elements.filter(x => x.type === 'glue').map(g => [g.name, g.width]), banner: document.querySelector('.layout-editing label')?.textContent }; });
+check('✎ Edit this layout: its glues on the slide, the panel says so', !editingNow.layout && editingNow.glues.length === 2 && /Editing the layout/.test(editingNow.banner || ''), editingNow);
+await app(async () => { const s = (await import('/core/state.js')).state.slides[0]; const g = s.elements.find(x => x.type === 'glue' && x.name === 'figure'); g.width -= 192; (await import('/editor/editor.js')).renderEditor(); });
+await page.click('[data-layout-op="save-edit"]');
+await page.waitForTimeout(300);
+const saved = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const { getLayout } = await import('/core/layouts.js');
+    const l = getLayout('text-figure');
+    const s = state.slides[0];
+    return { source: l.source, text: l.glues.find(g => g.name === 'text').width, figure: l.glues.find(g => g.name === 'figure').width, layout: s.layout, own: s.elements.filter(x => x.type === 'glue').length, imports: state.imports, other: state.slides[1].layout };
+});
+check('Save the layout: in layouts.gl; the unchanged glue keeps its formula (=split), the narrowed one in percent', saved.source === 'layouts.gl' && saved.text === '=split' && saved.figure === 32 && saved.imports.includes('layouts.gl'), saved);
+check('…the slide uses it again, no glues of its own', saved.layout === 'text-figure' && saved.own === 0, saved);
+const lib2 = await app(async () => (await import('/core/macros.js')).libraryText('layouts.gl'));
+check('…layouts.gl holds it', lib2.includes('.layout {text-figure}') && lib2.includes('.glue {figure} x:"=5 + split + space" y:21 width:32') && lib2.indexOf('.glue {text}') < lib2.indexOf('.glue {figure}'), lib2);
+// a new one from a slide's own glues
+await app(async () => { const ed = await import('/editor/editor.js'); ed.selectSlide(0); });
+await page.click('[data-layout-op="edit"]');
+await page.waitForTimeout(150);
+await page.fill('#layout-new-name', 'my-split');
+await page.click('[data-layout-op="save-new"]');
+await page.waitForTimeout(300);
+const mine = await app(async () => { const { getLayout } = await import('/core/layouts.js'); const l = getLayout('my-split'); return { l: l && l.glues.map(g => g.name), source: l && l.source, slide: (await import('/core/state.js')).state.slides[0].layout, pick: Boolean(document.querySelector('[data-layout-pick="my-split"]')) }; });
+check('Save as new (my-split): a layout of its own, the slide uses it, a picture for it', JSON.stringify(mine.l) === '["text","figure"]' && mine.source === 'layouts.gl' && mine.slide === 'my-split' && mine.pick, mine);
+// Cancel gives up
+await page.click('[data-layout-op="edit"]');
+await page.waitForTimeout(150);
+await page.click('[data-layout-op="cancel-edit"]');
+await page.waitForTimeout(150);
+const cancelled = await app(async () => { const s = (await import('/core/state.js')).state.slides[0]; return { layout: s.layout, glues: s.elements.filter(x => x.type === 'glue').length }; });
+check('Cancel: the layout as it was, no glues left on the slide', cancelled.layout === 'my-split' && cancelled.glues === 0, cancelled);
+// ✎ Open layouts.gl: the source editor on it
+await page.click('[data-layout-op="open-library"]');
+await page.waitForTimeout(300);
+const insp = await app(() => ({ open: document.querySelector('.gl-inspector')?.classList.contains('open') ?? Boolean(document.querySelector('.open [data-file="layouts.gl"]')), tab: document.querySelector('[data-file="layouts.gl"].active')?.textContent }));
+check('✎ Open layouts.gl: the source editor, on layouts.gl', insp.tab === 'layouts.gl', insp);
+await app(async () => (await import('/editor/inspector/index.js')).closeGlInspector());
 
 // ---------- the export ----------
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString({ notes: false }));

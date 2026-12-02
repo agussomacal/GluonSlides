@@ -1,9 +1,8 @@
 // ============================================================
 // core/layouts.js — Glue and layouts (docs/layouts.md).
 //
-// A GLUE is a box (or a line: a box with no thickness) that arranges the
-// objects hanging from it, in order, one after the other in its
-// direction:
+// A GLUE is a box that arranges the objects hanging from it, in order,
+// one after the other in its direction:
 //
 //   .element.glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
 //   .element.text id:21 on:body          ← hangs from it: no x / y written
@@ -11,12 +10,13 @@
 //
 //   dir    down | right            the order's direction
 //   align  start | center | end    across it (left / center / right going down,
-//                                  top / center / bottom going right; on a line:
-//                                  which side the objects hang on)
+//                                  top / center / bottom going right)
 //   pack   start | center | end | spread   along it
 //   gap    pixels between objects
-//   fit    none | shrink | fill     too long: shrink them together (shrink, fill);
-//                                  fill also grows them to the box's width (height)
+//   fit    none | fill             none: they keep their own size (written in the
+//                                  file); fill: sized by the glue (its width going
+//                                  down, its height going right; shrunk together
+//                                  when too long) — their size isn't written
 //   wrap   yes: rows / columns (a grid)
 //   accepts what new objects it takes first (text, media, input, any…)
 //
@@ -44,7 +44,10 @@ const KIND_GROUPS = {
     any: null,
 };
 
-export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap: 24, fit: 'shrink', wrap: 'no' };
+export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap: 24, fit: 'none', wrap: 'no' };
+
+/** Does glue `g` size what hangs from it (fit:fill; the old fit:shrink too)? */
+export const sizesMembers = (g) => Boolean(g) && (g.fit === 'fill' || g.fit === 'shrink');
 
 /**
  * The layouts that come with the app. Glue boxes are in percent of the
@@ -53,45 +56,45 @@ export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap:
  */
 export const BUILTIN_LAYOUTS = `
 .layout {title} label:"Title slide" title:own
-	.glue {main} x:10 y:22 width:80 height:56 dir:down align:center pack:center gap:40 accepts:any
+	.glue {main} x:10 y:22 width:80 height:56 dir:down align:center pack:center gap:40 fit:fill accepts:any
 
 .layout {section} label:"Section" title:own
-	.glue {main} x:10 y:30 width:80 height:40 dir:down align:center pack:center accepts:any
+	.glue {main} x:10 y:30 width:80 height:40 dir:down align:center pack:center fit:fill accepts:any
 
 .layout {title-content} label:"Title and content"
-	.glue {body} x:5 y:21 width:90 height:72 dir:down align:start accepts:any
+	.glue {body} x:5 y:21 width:90 height:72 dir:down align:start fit:fill accepts:any
 
 .layout {text-figure} label:"Text, figure on the right" split:45 space:3
-	.glue {text} x:5 y:21 width:"=split" height:72 dir:down align:start accepts:text,table,input
-	.glue {figure} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:center pack:center accepts:media
+	.glue {text} x:5 y:21 width:"=split" height:72 dir:down align:start fit:fill accepts:text,table,input
+	.glue {figure} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:center pack:center fit:fill accepts:media
 
 .layout {figure-text} label:"Figure on the left, text" split:55 space:3
-	.glue {figure} x:5 y:21 width:"=split" height:72 dir:down align:center pack:center accepts:media
-	.glue {text} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:start accepts:text,table,input
+	.glue {figure} x:5 y:21 width:"=split" height:72 dir:down align:center pack:center fit:fill accepts:media
+	.glue {text} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:start fit:fill accepts:text,table,input
 
 .layout {two-columns} label:"Two columns" split:50 space:3
-	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:start accepts:any
-	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:start accepts:any
+	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:start fit:fill accepts:any
+	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:start fit:fill accepts:any
 
 .layout {comparison} label:"Comparison: two columns, text over figure" split:50 space:3
-	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:center accepts:any
-	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:center accepts:any
+	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:center fit:fill accepts:any
+	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:center fit:fill accepts:any
 
 .layout {figure} label:"One big figure" caption:12
 	.glue {figure} x:5 y:21 width:90 height:"=70 - caption" dir:down align:center pack:center fit:fill accepts:media
-	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:down align:center accepts:text
+	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:down align:center fit:fill accepts:text
 
 .layout {two-figures} label:"Two figures side by side" caption:10
 	.glue {figures} x:5 y:21 width:90 height:"=70 - caption" dir:right align:center pack:spread gap:48 fit:fill accepts:media
-	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:right align:start pack:spread gap:48 accepts:text
+	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:right align:start pack:spread gap:48 fit:fill accepts:text
 
 .layout {grid} label:"A grid of figures"
 	.glue {figures} x:5 y:21 width:90 height:66 dir:right align:center pack:center fit:fill wrap:yes accepts:media
-	.glue {notes} x:5 y:89 width:90 height:7 dir:right align:center accepts:text
+	.glue {notes} x:5 y:89 width:90 height:7 dir:right align:center fit:fill accepts:text
 
 .layout {rows} label:"Two rows of objects"
-	.glue {top} x:5 y:21 width:90 height:34 dir:right align:center pack:spread accepts:any
-	.glue {bottom} x:5 y:59 width:90 height:34 dir:right align:center pack:spread accepts:any
+	.glue {top} x:5 y:21 width:90 height:34 dir:right align:center pack:spread fit:fill accepts:any
+	.glue {bottom} x:5 y:59 width:90 height:34 dir:right align:center pack:spread fit:fill accepts:any
 `;
 
 // ---------- reading and writing layouts ----------
@@ -284,15 +287,14 @@ export function arrange(g, members) {
     const C = down ? { pos: 'x', size: 'width' } : { pos: 'y', size: 'height' };
     const length = Math.max(0, Number(g[A.size]) || 0);
     const cross = Math.max(0, Number(g[C.size]) || 0);
-    const line = cross < 2; // a line: nothing to fill across; align says which side they hang on
     const gap = Number.isFinite(Number(g.gap)) ? Number(g.gap) : GLUE_DEFAULTS.gap;
-    const fit = g.fit || GLUE_DEFAULTS.fit;
+    const fill = sizesMembers(g);
     const align = g.align || GLUE_DEFAULTS.align;
     const pack = g.pack || GLUE_DEFAULTS.pack;
-    members.forEach(el => { if (KEEPS_RATIO.has(el.type) && !(Number(el.ratio) > 0)) el.ratio = Math.round(aspect(el) * 1000) / 1000; });
+    if (fill) members.forEach(el => { if (KEEPS_RATIO.has(el.type) && !(Number(el.ratio) > 0)) el.ratio = Math.round(aspect(el) * 1000) / 1000; });
 
-    // a grid: equal cells, each object as big as fits in its own
-    if (g.wrap === 'yes' && members.length > 1 && !line) {
+    // a grid: equal cells; filled, each object as big as fits in its own, else its own size, centred
+    if (g.wrap === 'yes' && members.length > 1) {
         const n = members.length;
         const cols = Math.ceil(Math.sqrt(n));
         const rows = Math.ceil(n / cols);
@@ -301,7 +303,7 @@ export function arrange(g, members) {
         members.forEach((el, i) => {
             const r = down ? i % rows : Math.floor(i / cols);
             const c = down ? Math.floor(i / rows) : i % cols;
-            placeIn(el, { x: g.x + c * (cellW + gap), y: g.y + r * (cellH + gap), width: cellW, height: cellH });
+            placeIn(el, { x: g.x + c * (cellW + gap), y: g.y + r * (cellH + gap), width: cellW, height: cellH }, fill);
         });
         return;
     }
@@ -309,19 +311,20 @@ export function arrange(g, members) {
     // each one's size: [along, across, kind]
     const sizes = members.map(el => {
         const own = [Number(el[A.size]) || 100, Number(el[C.size]) || 100];
+        // its own size: the glue only places it (one with no size of its own takes the glue's)
+        if (!fill && Number(el.width) > 0 && Number(el.height) > 0) return [own[0], own[1], 'own'];
         if (FLOW.has(el.type)) {
-            if (down) { const w = line ? own[1] : cross; return [textHeight(el, w), w, 'flow']; }
+            if (down) return [textHeight(el, cross), cross, 'flow'];
             return [null, null, 'flow']; // a text in a row: a share of what the others leave (below)
         }
         if (KEEPS_RATIO.has(el.type)) {
             const r = aspect(el); // width / height
-            const alongOf = (c) => (down ? c / r : c * r);
-            let c = line || fit === 'none' ? own[1] : fit === 'fill' ? cross : Math.min(own[1], cross);
-            if (fit === 'fill' && !line && length > 0 && members.length === 1 && alongOf(c) > length) c = down ? length * r : length / r;
+            let c = cross;
+            const alongOf = (cc) => (down ? cc / r : cc * r);
+            if (members.length === 1 && length > 0 && alongOf(c) > length) c = down ? length * r : length / r;
             return [alongOf(c), c, 'ratio'];
         }
-        const c = line || fit === 'none' ? own[1] : fit === 'fill' ? cross : Math.min(own[1], cross);
-        return [own[0], c, 'rigid'];
+        return [own[0], cross, 'rigid'];
     });
     // texts in a row: an equal share of the length the others leave
     const flowN = sizes.filter(s => s[0] === null).length;
@@ -330,14 +333,13 @@ export function arrange(g, members) {
         const share = Math.max(40, (length - fixed - gap * (members.length - 1)) / flowN);
         sizes.forEach((s, i) => {
             if (s[0] !== null) return;
-            const h = textHeight(members[i], share);
-            s[0] = share; s[1] = line ? h : Math.min(cross, h);
+            s[0] = share; s[1] = Math.min(cross, textHeight(members[i], share));
         });
     }
-    // too long: shrink them together (not with fit:none)
+    // filled and too long: shrink them together
     const sum = sizes.reduce((t, s) => t + s[0], 0);
     const room = length - gap * (members.length - 1);
-    if (sum > room && fit !== 'none' && length > 0) {
+    if (fill && sum > room && length > 0) {
         const k = Math.max(0.05, room / sum);
         sizes.forEach(s => { s[0] *= k; if (s[2] === 'ratio') s[1] *= k; });
     }
@@ -346,18 +348,23 @@ export function arrange(g, members) {
     let at = g[A.pos] + (pack === 'center' || (pack === 'spread' && members.length === 1) ? free / 2 : pack === 'end' ? free : 0);
     const step = pack === 'spread' && members.length > 1 ? gap + free / (members.length - 1) : gap;
     members.forEach((el, i) => {
-        const [a, c] = sizes[i];
-        const cpos = line
-            ? (align === 'end' ? g[C.pos] - c : align === 'center' ? g[C.pos] - c / 2 : g[C.pos])
-            : (align === 'end' ? g[C.pos] + cross - c : align === 'center' ? g[C.pos] + (cross - c) / 2 : g[C.pos]);
-        setBox(el, { [A.pos]: at, [A.size]: a, [C.pos]: cpos, [C.size]: c });
+        const [a, c, kind] = sizes[i];
+        const cpos = align === 'end' ? g[C.pos] + cross - c : align === 'center' ? g[C.pos] + (cross - c) / 2 : g[C.pos];
+        if (kind === 'own') {
+            // only moved (its size is its own, as written)
+            el[A.pos] = Math.round(at);
+            el[C.pos] = Math.round(cpos);
+        } else setBox(el, { [A.pos]: at, [A.size]: a, [C.pos]: cpos, [C.size]: c });
         at += a + step;
     });
 }
 
-/** Puts one object in a cell (a grid): a text fills it, a figure as big as fits, centred. */
-function placeIn(el, cell) {
-    if (KEEPS_RATIO.has(el.type)) {
+/** Puts one object in a cell (a grid): filled, a text fills it and a figure is as big as fits; else its own size; centred. */
+function placeIn(el, cell, fill) {
+    if (!fill) {
+        el.x = Math.round(cell.x + (cell.width - Number(el.width)) / 2);
+        el.y = Math.round(cell.y + (cell.height - Number(el.height)) / 2);
+    } else if (KEEPS_RATIO.has(el.type)) {
         const r = aspect(el);
         let w = cell.width;
         let h = w / r;
@@ -428,23 +435,15 @@ function hangsFrom(slide, g, el) {
     return false;
 }
 
-/** The glue under a slide point, for dropping `el`: the smallest whose box holds it (a line: near it, or where its objects hang). */
+/** The glue under a slide point, for dropping `el`: the smallest whose box holds it, or null. */
 export function glueAt(slide, x, y, el = null) {
-    const tol = 30;
     let best = null;
     let bestArea = Infinity;
     gluesOf(slide).forEach(g => {
         if (el && (g === el || hangsFrom(slide, g, el))) return;
         const w = Number(g.width) || 0;
         const h = Number(g.height) || 0;
-        const isLine = w < 2 || h < 2;
-        const pad = isLine ? tol : 0;
-        let inside = x >= g.x - pad && x <= g.x + w + pad && y >= g.y - pad && y <= g.y + h + pad;
-        if (!inside && isLine) {
-            const ms = membersOf(slide, g).filter(m => m !== el);
-            inside = ms.some(m => x >= m.x && x <= m.x + m.width && y >= m.y && y <= m.y + m.height);
-        }
-        if (!inside) return;
+        if (!(x >= g.x && x <= g.x + w && y >= g.y && y <= g.y + h)) return;
         const area = Math.max(1, w) * Math.max(1, h);
         if (area < bestArea) { best = g; bestArea = area; }
     });
@@ -467,4 +466,20 @@ export function canHang(el) {
 export function masterShowsTitle(slide) {
     const m = masterOf(slide);
     return Boolean(m && (m.elements || []).some(el => /\\slidetitle\b/.test(String(el.content || ''))));
+}
+
+/**
+ * For writing a slide (core/gl/glformat.js): does `el` take its size from
+ * the glue it hangs from (fit:fill)? Then its width / height aren't
+ * written; otherwise they are (only its x / y come from the glue).
+ * Pure: works from the slide, its layout and the project's masters.
+ */
+export function sizedByGlue(el, slide, masters = []) {
+    if (!el || !el.on || !slide) return false;
+    const own = (slide.elements || []).filter(x => x.type === 'glue');
+    const layout = slide.layout ? getLayout(slide.layout) : null;
+    const isMaster = masters.includes(slide);
+    const master = isMaster || slide.master === 'none' ? null : (slide.master && masters.find(m => m.name === slide.master)) || masters[0];
+    const glues = [...own, ...(layout ? layout.glues : []), ...(master ? (master.elements || []).filter(x => x.type === 'glue') : [])];
+    return sizesMembers(findGlue(glues, el.on));
 }

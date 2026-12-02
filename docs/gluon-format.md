@@ -304,7 +304,7 @@ Definitions can be in the project file or in an imported library. Each instance,
 
 ## Parameters every element has
 
-These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written (except for an element hanging from a [glue](layouts.md)).
+These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written (except for an element hanging from a [glue](layouts.md): its `x` / `y`, and its size when the glue constrains it).
 
 | Parameter | Values | Meaning |
 |---|---|---|
@@ -315,8 +315,8 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `until` | ≥ `step` | disappears after this step: shown at steps `step`…`until` |
 | `locked` | `yes` | can't be moved or resized in the editor (no effect on the slides) |
 | `rotate` | degrees | turned clockwise about its centre (the editor turns a path's points instead of setting this) |
-| `on` | a glue's name (or id) | hangs from that [glue](layouts.md): its position is the glue's (`x`, `y`, `width`, `height` aren't written) |
-| `ratio` | a number | a hanging figure's proportions (width ÷ height) |
+| `on` | a glue's name (or id) | hangs from that [glue](layouts.md): its position is the glue's (`x`, `y` aren't written; nor `width`, `height` when the glue constrains it) |
+| `ratio` | a number | a figure's proportions (width ÷ height), when its glue sizes it |
 | `x`, `y` | pixels | top-left corner (of the unturned box) |
 | `width`, `height` | pixels | size |
 | `bg` | colour | background |
@@ -733,7 +733,7 @@ Use it with `colors:runcol` on a plot layer with `group:` (each value its colour
 
 ### glue
 
-A box or a line that arranges the objects hanging from it (`on:`), in order: see [layouts.md](layouts.md). Seen only while editing.
+A box that arranges the objects hanging from it (`on:`), in order: see [layouts.md](layouts.md). Seen only while editing.
 
 ```gl
 .element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
@@ -744,10 +744,10 @@ A box or a line that arranges the objects hanging from it (`on:`), in order: see
 | Parameter | Values | Meaning |
 |---|---|---|
 | `dir` | `down` (default) / `right` | the order objects follow |
-| `align` | `start` / `center` (default) / `end` | across it; on a line, the side they hang on |
+| `align` | `start` / `center` (default) / `end` | across it |
 | `pack` | `start` (default) / `center` / `end` / `spread` | along it |
 | `gap` | pixels (24) | between objects |
-| `fit` | `shrink` (default) / `fill` / `none` | too many: shrink them together; fill: also grow them to the glue |
+| `fit` | `none` (default) / `fill` | none: objects keep their own size (written); fill: constrained to the glue — its width (height), shrunk together when too many; their size not written |
 | `wrap` | `no` / `yes` | yes: a grid |
 | `accepts` | `text`, `media`, `input`, `any`, element types | what new objects go to it first |
 

@@ -13,7 +13,7 @@ import { state, pyApi, markDirty, flashSaveIndicator, forEachElementDeep, serial
 import { escapeHtml } from '../core/render.js';
 import { linkedCopies } from '../core/projectLinks.js';
 import { moveBigDrawings, countBigDrawings, BIG_PATH_POINTS } from '../core/drawings.js';
-import { saveChangedLibraries } from '../core/macros.js';
+import { saveChangedLibraries, libraryFiles } from '../core/macros.js';
 
 const MODAL_ID = 'project-files-modal';
 const ui = { files: null, trash: [], ticked: new Set(), confirm: false, confirmEmpty: false, error: '' };
@@ -156,6 +156,7 @@ function render() {
         ${ui.error ? `<p class="prop-error">${escapeHtml(ui.error)}</p>` : ''}
         ${bigDrawings ? `<div class="pf-drawings"><button type="button" class="btn btn-secondary" data-pf-drawings>🧹 Move ${bigDrawings} big drawing${bigDrawings === 1 ? '' : 's'} to drawings.gl</button>
             <span class="prop-hint">Paths of more than ${BIG_PATH_POINTS} points: each defined once in the drawings library, the slides keep one line each.</span></div>` : ''}
+        ${librariesRow()}
         <div class="pf-list">${ui.files === null ? '<p class="prop-hint">Looking…</p>' : `${section('figures', 'Figures')}${section('data', 'Data')}${trashSection()}`}</div>
         <div class="modal-actions">
             ${files.filter(safeMerge).length ? `<button type="button" class="btn btn-secondary" data-pf-merge-all title="Every duplicate that surely is the same file (the same content, the same original or none): what uses it uses its twin; it goes to the trash (Restore undoes it)">🔗 Merge all safe duplicates (${files.filter(safeMerge).length})</button>` : ''}
@@ -165,6 +166,14 @@ function render() {
         </div>`;
     const list = box.querySelector('.pf-list');
     if (list) list.scrollTop = scroll;
+}
+
+/** The project's .gl libraries (layouts, drawings, macros), each opened in the source editor. */
+function librariesRow() {
+    const files = [...new Set([...libraryFiles(), 'layouts.gl'])];
+    const what = (f) => (/layouts/.test(f) ? 'slide layouts' : /drawings/.test(f) ? 'big drawings' : /macros/.test(f) ? 'macros' : 'library');
+    return `<div class="pf-libraries"><b>Libraries</b> <span class="prop-hint">opened in the source editor</span>
+        ${files.map(f => `<button type="button" class="btn btn-secondary" data-pf-library="${escapeHtml(f)}" title="${escapeHtml(what(f))}${libraryFiles().includes(f) ? '' : ' (not made yet: opening it starts it)'}">✎ ${escapeHtml(f)}</button>`).join('')}</div>`;
 }
 
 function trashSection() {
@@ -267,6 +276,13 @@ function wire(m) {
             (await import('../editor/editor.js')).renderEditor();
             flashSaveIndicator(res && res.deleted && res.deleted.length ? `${from} merged into ${f.same_as} ✓` : `Now using ${f.same_as}; ${from} could not be deleted`);
             refresh();
+            return;
+        }
+        const lib = at('[data-pf-library]');
+        if (lib) {
+            const file = lib.dataset.pfLibrary;
+            closeProjectFiles();
+            (await import('../editor/inspector/index.js')).openLibraryFile(file);
             return;
         }
         if (at('[data-pf-drawings]')) {

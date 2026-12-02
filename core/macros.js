@@ -325,6 +325,7 @@ export function libraryText(file) {
 export function libraryFiles() {
     const files = new Set(state.imports || []);
     Object.values(state.macros || {}).forEach(m => { if (m.source && m.source !== 'project') files.add(m.source); });
+    (state.layouts || []).forEach(l => { if (l.source && l.source !== 'project' && l.source !== 'builtin') files.add(l.source); });
     return [...files];
 }
 

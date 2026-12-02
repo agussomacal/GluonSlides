@@ -392,7 +392,7 @@ function refreshFromState({ force = false, jump = false } = {}) {
         syncedText = text;
         hasUnappliedDraft = false;
         setBadge('synced', 'Editor Sync');
-        setStatus(`${activeFile} — macro definitions`);
+        setStatus(`${activeFile} — ${/layouts/.test(activeFile) ? 'slide layouts (.layout)' : /drawings/.test(activeFile) ? 'drawings (.define)' : 'library (.define, .layout)'}`);
         return;
     }
 
@@ -425,6 +425,31 @@ export function openGlInspector(target = {}) {
     drawer.classList.add('open');
     applySettings();
     refreshFromState({ force: true, jump: true });
+}
+
+/**
+ * Opens the inspector on a library file (layouts.gl, drawings.gl,
+ * macros.gl…); a file the project doesn't import yet is imported first
+ * (with the built-in layouts written in it, for layouts.gl, to start from).
+ */
+export async function openLibraryFile(file) {
+    if (!(state.imports || []).includes(file)) {
+        state.imports = [...(state.imports || []), file];
+        await loadImportedLibraries();
+        markDirty();
+    }
+    if (!isOpen) openGlInspector({});
+    hasUnappliedDraft = false;
+    activeFile = file;
+    refreshFromState({ force: true });
+    if (file === 'layouts.gl' && !(state.layouts || []).some(l => l.source === file)) {
+        // empty: the built-in layouts as an example to copy from (comments, nothing applied)
+        const { BUILTIN_LAYOUTS } = await import('../../core/layouts.js');
+        const sample = BUILTIN_LAYOUTS.trim().split('\n').map(l => `# ${l}`).join('\n');
+        editor.setValue(`${editor.getValue().replace(/\s+$/, '')}\n\n# Your layouts go here. The built-in ones, to copy and change\n# (one with a built-in's name replaces it in this project):\n#\n${sample}\n`);
+        syncedText = editor.getValue();
+    }
+    setStatus(`${file} — edit, then Apply`);
 }
 
 /** Opens the inspector on the file defining macro `name`, at its .define line. */

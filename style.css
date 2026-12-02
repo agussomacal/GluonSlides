@@ -2373,3 +2373,6 @@ body.gl-shift-held #slide-canvas [data-element-id] .gl-colorkey .gl-key { pointe
 .layout-preview .lp-title { fill: #94a3b8; }
 .layout-preview .lp-arrow { fill: none; stroke: #0d9488; stroke-width: 1.3; }
 .layout-group-label { font-size: 11px; opacity: 0.7; margin: 4px 0 3px; }
+.pf-libraries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 10px; }
+.pf-libraries .btn { padding: 3px 10px; font-size: 12px; }
+.layout-editing label, .prop-group label strong { white-space: normal; }

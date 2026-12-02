@@ -7,7 +7,7 @@
 
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
-import { parseLayouts, serializeLayout, initLayouts } from '../layouts.js';
+import { parseLayouts, serializeLayout, initLayouts, sizedByGlue } from '../layouts.js';
 import {ElementRegistry} from '../registry.js';
 
 export const GL_FORMAT_VERSION = 2;
@@ -266,7 +266,7 @@ export function serializeGl(project) {
     (working.masters || []).forEach(m => {
         lines.push('');
         lines.push(`.master {${encodeBraceArg(m.name)}} id:${encodeParamValue(m.id ?? '')}${m.layouts ? ` layouts:${encodeParamValue(m.layouts)}` : ''}`);
-        lines.push(...serializeGlElements(m.elements));
+        lines.push(...withGlueSizes(m, working.masters, () => serializeGlElements(m.elements)));
     });
 
     let section = '';
@@ -288,7 +288,7 @@ export function serializeGl(project) {
             lines.push('.notes');
             lines.push(slide.notes.replace(/\s+$/, '').split('\n').map(indentBodyLine).join('\n'));
         }
-        lines.push(...serializeGlElements(slide.elements));
+        lines.push(...withGlueSizes(slide, working.masters || [], () => serializeGlElements(slide.elements)));
     });
 
     return lines.join('\n') + '\n';
@@ -336,6 +336,14 @@ export function indentGlBlock(lines) {
     return lines.join('\n').split('\n').map(l => (l === '' ? '' : BODY_INDENT + l)).join('\n');
 }
 
+// While a slide is written: does an element take its size from its glue (core/layouts.js)?
+let sizedHere = () => false;
+function withGlueSizes(slide, masters, write) {
+    const before = sizedHere;
+    sizedHere = (el) => sizedByGlue(el, slide, masters || []);
+    try { return write(); } finally { sizedHere = before; }
+}
+
 function serializeElementDirective(el) {
     const spec = getElementGlSpec(el.type);
     // Elements inside macro definitions have a name but no project id.
@@ -360,9 +368,10 @@ function serializeElementDirective(el) {
     if (formula('visible')) head.push(formula('visible'));
     // hanging from a glue (core/layouts.js): which; its position is the glue's (not written)
     if (el.on) head.push(`on:${encodeParamValue(el.on)}`);
-    // a hanging picture keeps its proportions (its size is the glue's)
-    if (el.on && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
-    const laidOut = (key) => el.on && ['x', 'y', 'width', 'height'].includes(key) && !(el.formulas && el.formulas[key]);
+    // sized by its glue (fit:fill): a picture keeps its proportions; its width / height aren't written
+    const sized = Boolean(el.on) && sizedHere(el);
+    if (sized && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
+    const laidOut = (key) => el.on && !(el.formulas && el.formulas[key]) && (key === 'x' || key === 'y' || (sized && (key === 'width' || key === 'height')));
 
     if (!spec.registered) {
         const raw = Object.keys(el)

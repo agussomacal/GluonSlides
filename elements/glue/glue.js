@@ -1,6 +1,6 @@
 // ============================================================
-// elements/glue/glue.js — Glue: a box or a line that arranges the
-// objects hanging from it (core/layouts.js, docs/layouts.md).
+// elements/glue/glue.js — Glue: a box that arranges the objects
+// hanging from it (core/layouts.js, docs/layouts.md).
 //
 //   .element.glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
 //   .element.text id:21 on:body
@@ -12,11 +12,10 @@
 
 import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
-import { GLUE_DEFAULTS, membersOf } from '../../core/layouts.js';
+import { GLUE_DEFAULTS, membersOf, sizesMembers } from '../../core/layouts.js';
 import { escapeHtml } from '../../core/render.js';
 
 const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAULTS[k]);
-const isLine = (el) => Number(el.width) < 2 || Number(el.height) < 2;
 
 const GlueElement = {
     type: 'glue',
@@ -25,21 +24,17 @@ const GlueElement = {
     className: 'element-glue',
     category: 'glue',
     boxStyle: false,
-    typeLabel: (el) => (isLine(el) ? 'Glue line' : 'Glue box'),
+    typeLabel: () => 'Glue',
 
     variants: [
         { id: 'column', label: 'Glue box: a column (objects one under the other)', icon: '⇣', create: 'box', preset: () => ({ dir: 'down' }) },
         { id: 'row', label: 'Glue box: a row (objects side by side)', icon: '⇢', create: 'box', preset: () => ({ dir: 'right' }) },
-        { id: 'hline', label: 'Glue line, horizontal (objects hang below it)', icon: '⟶', create: 'drag', preset: () => ({ dir: 'right', align: 'start' }) },
-        { id: 'vline', label: 'Glue line, vertical (objects hang to its right)', icon: '⤓', create: 'drag', preset: () => ({ dir: 'down', align: 'start' }) },
     ],
 
     fromPoints([a, b], variantId) {
         const id = typeof variantId === 'object' && variantId ? variantId.id : variantId;
         const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
         const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
-        if (id === 'hline') return { x: Math.round(x), y: Math.round(a[1]), width: Math.round(Math.max(w, 40)), height: 0, dir: 'right', align: 'start' };
-        if (id === 'vline') return { x: Math.round(a[0]), y: Math.round(y), width: 0, height: Math.round(Math.max(h, 40)), dir: 'down', align: 'start' };
         return { x: Math.round(x), y: Math.round(y), width: Math.round(Math.max(w, 40)), height: Math.round(Math.max(h, 40)), dir: id === 'row' ? 'right' : 'down' };
     },
 
@@ -59,8 +54,6 @@ const GlueElement = {
         domEl.style.borderWidth = '0px';
         if (!ctx || ctx.context !== 'canvas') { domEl.style.display = 'none'; return; }
         const down = get(el, 'dir') !== 'right';
-        const line = isLine(el);
-        domEl.classList.toggle('glue-line', line);
         domEl.classList.toggle('glue-down', down);
         const name = el.name || `glue ${el.id ?? ''}`;
         domEl.innerHTML = `<div class="glue-frame"></div><span class="glue-tag">${down ? '↓' : '→'} ${escapeHtml(name)}</span>`;
@@ -76,10 +69,7 @@ const GlueElement = {
                 <label title="${escapeHtml(title)}">${label}</label>
                 <select class="prop-control" data-prop="${key}">${options.map(([v, t]) => `<option value="${v}" ${String(get(el, key)) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
             </div>`;
-        const line = isLine(el);
-        const across = line
-            ? (down ? [['start', 'Hang to its right'], ['center', 'Centred on it'], ['end', 'Hang to its left']] : [['start', 'Hang below it'], ['center', 'Centred on it'], ['end', 'Stand on it']])
-            : (down ? [['start', 'Left'], ['center', 'Centre'], ['end', 'Right']] : [['start', 'Top'], ['center', 'Middle'], ['end', 'Bottom']]);
+        const across = down ? [['start', 'Left'], ['center', 'Centre'], ['end', 'Right']] : [['start', 'Top'], ['center', 'Middle'], ['end', 'Bottom']];
         const slide = state.slides[state.currentSlideIndex];
         const n = slide ? membersOf(slide, el).length : 0;
         return `
@@ -87,7 +77,7 @@ const GlueElement = {
             <p class="prop-hint">${n ? `<strong>${n}</strong> object${n === 1 ? ' hangs' : 's hang'} from it, in order.` : 'Nothing hangs from it yet: drop objects on it.'} Seen only while editing.</p>
             <div class="prop-row">
                 ${sel('dir', [['down', '↓ Down'], ['right', '→ Right']], 'Direction', 'The order objects follow')}
-                ${sel('align', across, line ? 'Objects' : 'Align across', 'Where each object sits across the glue')}
+                ${sel('align', across, 'Align across', 'Where each object sits across the glue')}
             </div>
             <div class="prop-row">
                 ${sel('pack', [['start', down ? 'From the top' : 'From the left'], ['center', 'Centred'], ['end', down ? 'At the bottom' : 'At the right'], ['spread', 'Spread out']], 'Along it')}
@@ -97,7 +87,13 @@ const GlueElement = {
                 </div>
             </div>
             <div class="prop-row">
-                ${sel('fit', [['shrink', 'Shrink if needed'], ['fill', 'Fill it'], ['none', 'Keep their size']], 'Size', 'Too many: shrink them together. Fill: also grow them to the glue')}
+                <div class="prop-group">
+                    <label title="Their own: each keeps the size it has (written in the file); the glue only places them. Constrained: they take the glue's ${down ? 'width' : 'height'} (figures keep their proportions) and shrink together when too many">Objects' size</label>
+                    <select class="prop-control" data-prop="fit">
+                        <option value="none" ${sizesMembers(el) ? '' : 'selected'}>Their own</option>
+                        <option value="fill" ${sizesMembers(el) ? 'selected' : ''}>Constrained to the glue</option>
+                    </select>
+                </div>
                 ${sel('wrap', [['no', 'One line'], ['yes', 'A grid']], 'Wrap')}
             </div>
             <div class="prop-group">

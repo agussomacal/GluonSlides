@@ -1977,16 +1977,17 @@ function renderThumbnailSectionHeaders() {
 
 // ---------- Slide operations ----------
 
-export function addSlide() {
+/** A new slide after slide `after` (default: the last), in its section, with its layout; selected. */
+export function addSlide(after = state.slides.length - 1) {
     const usedTitles = new Set(state.slides.map(s => s.title));
-    let n = state.slides.length + 1;
+    let n = after + 2;
     while (usedTitles.has(`Slide ${n}`)) n++;
-    const last = state.slides[state.slides.length - 1];
-    // A new slide (added at the end) continues the last section.
-    const cur = state.slides[state.currentSlideIndex] || last;
-    const layout = layoutForNewSlide(cur); // the same layout as the slide it follows
-    state.slides.push({ id: allocateSlideId(), title: `Slide ${n}`, elements: [], ...(last && last.section ? { section: last.section } : {}), ...(layout ? { layout } : {}) });
-    const newIdx = state.slides.length - 1;
+    const prev = state.slides[after];
+    // the slide it follows: its section, its master, its layout (after a title slide: title and content)
+    const layout = layoutForNewSlide(prev);
+    const slide = { id: allocateSlideId(), title: `Slide ${n}`, elements: [], ...(prev && prev.section ? { section: prev.section } : {}), ...(prev && prev.master ? { master: prev.master } : {}), ...(layout ? { layout } : {}) };
+    const newIdx = Math.max(0, Math.min(state.slides.length, after + 1));
+    state.slides.splice(newIdx, 0, slide);
     state.currentSlideIndex = newIdx;
     setSelectedSlideIndices([newIdx]);
     setSelectedElementIndices([], null);

@@ -22,6 +22,7 @@ import {
 } from '../core/layouts.js';
 import { isEditingGroup } from './groupOps.js';
 import { createMaster, setSlideMaster } from '../core/masters.js';
+import { loadImportedLibraries, saveChangedLibraries } from '../core/macros.js';
 
 let altHeld = false;
 window.addEventListener('keydown', (e) => { if (e.key === 'Alt') altHeld = true; }, true);
@@ -294,6 +295,19 @@ export function slideLayoutField(slide, masterName) {
     const card = (l) => `<button type="button" class="layout-card${l.name === slide.layout ? ' on' : ''}" data-layout-pick="${escapeHtml(l.name)}" title="${escapeHtml(l.label || l.name)}">${layoutPreview(l)}<span>${escapeHtml(l.label || l.name)}</span></button>`;
     const none = `<button type="button" class="layout-card${slide.layout ? '' : ' on'}" data-layout-pick="" title="No layout: everything placed by hand"><svg viewBox="0 0 160 90" class="layout-preview"><path d="M60 30L100 60M100 30L60 60" class="lp-arrow"/></svg><span>None</span></button>`;
     const grid = (list) => `<div class="layout-cards">${list.map(card).join('')}</div>`;
+    const editing = slide._editingLayout;
+    if (editing) {
+        const l = getLayout(editing.name);
+        return `
+        <div class="prop-group layout-editing">
+            <label>Editing the layout <strong>${escapeHtml((l && l.label) || editing.name)}</strong></label>
+            <p class="prop-hint">Its glues are on this slide now: move and resize them, change them in their panel, draw more (the toolbar's Glue menu). Saving changes every slide using it.</p>
+            <button class="btn btn-primary" data-layout-op="save-edit" style="width: 100%;">Save the layout ${escapeHtml(editing.name)}</button>
+            <div class="prop-inline" style="margin-top: 6px;"><input type="text" class="prop-control" id="layout-new-name" placeholder="or a new name, e.g. my-columns" spellcheck="false"><button class="btn btn-secondary" data-layout-op="save-new">Save as new</button></div>
+            <button class="btn btn-secondary" data-layout-op="cancel-edit" style="width: 100%; margin-top: 6px;">Cancel (keep the layout as it was)</button>
+            <div class="prop-error" id="layout-save-error"></div>
+        </div>`;
+    }
     let html = `
         <div class="prop-group">
             <label title="A layout's glues arrange the slide's objects: no positions to set by hand">Layout${slide.layout ? `: <strong>${escapeHtml((getLayout(slide.layout) || {}).label || slide.layout)}</strong>` : ''}</label>
@@ -304,7 +318,15 @@ export function slideLayoutField(slide, masterName) {
         </div>`;
     const layout = slide.layout ? getLayout(slide.layout) : null;
     if (slide.layout && !layout) html += `<p class="prop-hint">The layout <strong>${escapeHtml(slide.layout)}</strong> isn't defined (layouts.gl?).</p>`;
-    if (!layout) return html;
+    const libraryButton = `<button class="btn btn-secondary" data-layout-op="open-library" style="width: 100%; margin-top: 6px;" title="Your layouts, written as text (the source editor)">✎ Open layouts.gl</button>`;
+    if (!layout) {
+        if ((slide.elements || []).some(el => el.type === 'glue')) {
+            html += `<p class="prop-hint">This slide's glues can become a layout, for other slides to use.</p>
+            <div class="prop-inline"><input type="text" class="prop-control" id="layout-new-name" placeholder="layout name, e.g. my-columns" spellcheck="false"><button class="btn btn-secondary" data-layout-op="save-new">Save as a layout</button></div>
+            <div class="prop-error" id="layout-save-error"></div>`;
+        }
+        return html + libraryButton;
+    }
     const params = paramsFor(slide, layout);
     html += Object.keys(layout.params || {}).filter(k => Number.isFinite(Number(layout.params[k]))).map(k => `
         <div class="prop-group">
@@ -324,8 +346,9 @@ export function slideLayoutField(slide, masterName) {
     const free = (slide.elements || []).filter(el => !el.on && canHang(el) && el.type !== 'glue').length;
     html += `<p class="prop-hint">Objects hang from the layout's glues, in order (dashed on the canvas). Drag one onto another glue to move it; drop it outside them, resize it or nudge it with the arrows and it becomes free (placed by hand). Hold <strong>Alt</strong> while dragging to keep it as it is.</p>`;
     if (free) html += `<button class="btn btn-secondary" data-layout-op="all-in" style="width: 100%;">⇩ Hang the ${free} free object${free === 1 ? '' : 's'} from the layout</button>`;
+    html += `<button class="btn btn-secondary" data-layout-op="edit" style="width: 100%; margin-top: 6px;" title="Its glues come on this slide to move, resize and change; then save the layout (every slide using it changes) or save it as a new one">✎ Edit this layout</button>`;
     html += `<button class="btn btn-secondary" data-layout-op="own" style="width: 100%; margin-top: 6px;" title="Copies the layout's glues onto this slide, to change them here only">Make the layout this slide's own</button>`;
-    return html;
+    return html + libraryButton;
 }
 
 /** A master's panel: the layouts its slides are offered first. */
@@ -399,17 +422,87 @@ export function setLayout(slide, name) {
     });
 }
 
-/** Copies the layout's glues onto the slide (glue elements, where they are now) and drops the layout. */
-function makeOwn(slide) {
+/**
+ * Copies the layout's glues onto the slide (glue elements, where they are
+ * now) and drops the layout. Editing the layout: the slide remembers it
+ * (not saved), so its glues can be saved back to it, or given up.
+ */
+function makeOwn(slide, { editing = false } = {}) {
+    const layout = getLayout(slide.layout);
+    if (editing && layout) slide._editingLayout = { name: layout.name, params: slide.layoutParams ? { ...slide.layoutParams } : null };
     const glues = layoutGlues(slide);
-    glues.forEach(g => {
+    const made = glues.map((g, i) => {
         const el = { type: 'glue', id: allocateId(), name: g.name, x: Math.round(g.x), y: Math.round(g.y), width: Math.round(g.width), height: Math.round(g.height) };
+        if (editing && layout) { el._spec = layout.glues[i]; el._box = { x: el.x, y: el.y, width: el.width, height: el.height }; }
         ['dir', 'align', 'pack', 'fit', 'wrap', 'accepts', 'on'].forEach(k => { if (g[k] !== undefined && g[k] !== GLUE_DEFAULTS[k]) el[k] = g[k]; });
         if (Math.round(g.gap) !== GLUE_DEFAULTS.gap) el.gap = Math.round(g.gap);
-        slide.elements.unshift(el);
+        return el;
     });
+    slide.elements.unshift(...made); // in the layout's order
+
     delete slide.layout;
     delete slide.layoutParams;
+}
+
+const LAYOUT_NAME_RE = /^[A-Za-z][\w-]*$/;
+
+/** The slide's glue elements saved as layout `name` in layouts.gl; the slide then uses it. Returns an error or ''. */
+export async function saveAsLayout(slide, name, label = '') {
+    name = String(name || '').trim();
+    if (!LAYOUT_NAME_RE.test(name)) return 'A layout name: letters, digits, - or _ (starting with a letter).';
+    const glueEls = (slide.elements || []).filter(el => el.type === 'glue');
+    if (!glueEls.length) return 'Draw some glues first (the toolbar\'s Glue menu).';
+    // every glue named (what hangs from it by id now names it)
+    glueEls.forEach((g, i) => {
+        if (g.name) return;
+        let n = `glue${i + 1}`;
+        while (glueEls.some(x => x.name === n)) n += 'b';
+        const old = String(g.id);
+        g.name = n;
+        slide.elements.forEach(x => { if (x.on === old) x.on = n; });
+    });
+    const W = state.slideWidth, H = state.slideHeight, scale = W / 1920;
+    const pct = (v, D) => Math.round(Number(v) / D * 1000) / 10;
+    const glues = glueEls.map(g => {
+        const spec = { name: g.name };
+        if (!g.on) {
+            ['x', 'y', 'width', 'height'].forEach(k => {
+                // unchanged since it was copied from the layout: its formula (=split…) kept
+                if (g._spec && g._box && Math.abs(Number(g[k]) - g._box[k]) < 1) spec[k] = g._spec[k];
+                else spec[k] = pct(g[k], k === 'x' || k === 'width' ? W : H);
+            });
+        }
+        ['dir', 'align', 'pack', 'fit', 'wrap', 'accepts', 'on'].forEach(k => { if (g[k] !== undefined && g[k] !== '') spec[k] = g[k]; });
+        if (g.gap !== undefined && g.gap !== '') spec.gap = Math.round(Number(g.gap) / scale);
+        return spec;
+    });
+    if (!(state.imports || []).includes('layouts.gl')) {
+        state.imports = [...(state.imports || []), 'layouts.gl'];
+        await loadImportedLibraries(); // what layouts.gl already holds, before adding to it
+    }
+    const prev = getLayout(name);
+    const layout = { name, label: label || (prev && prev.label) || name, params: prev ? { ...(prev.params || {}) } : {}, glues, source: 'layouts.gl' };
+    if (prev && prev.title === 'own') layout.title = 'own';
+    state.layouts = [...(state.layouts || []).filter(l => l.name !== name), layout];
+    const editing = slide._editingLayout;
+    slide.elements = slide.elements.filter(el => !glueEls.includes(el));
+    slide.layout = name;
+    if (editing && editing.name === name && editing.params) slide.layoutParams = editing.params;
+    else delete slide.layoutParams;
+    delete slide._editingLayout;
+    markDirty();
+    await saveChangedLibraries();
+    return '';
+}
+
+/** Gives up editing the layout: the copied glues go, the slide uses the layout as before. */
+function cancelLayoutEdit(slide) {
+    const editing = slide._editingLayout;
+    if (!editing) return;
+    slide.elements = slide.elements.filter(el => !(el.type === 'glue' && el._spec));
+    slide.layout = editing.name;
+    if (editing.params) slide.layoutParams = editing.params;
+    delete slide._editingLayout;
 }
 
 /** A text with the slide's title at the top of the slide's master (a master made if there is none). */
@@ -456,7 +549,7 @@ export function onLayoutPanel(e, el) {
         if (!t.value) return false;
         el.on = t.value;
         const g = findGlue(gluesOf(slide), t.value);
-        if (g) keepingSelection(() => { const list = slide.elements; list.splice(list.indexOf(el), 1); const ms = membersOf(slide, g); list.splice(ms.length ? list.indexOf(ms[ms.length - 1]) + 1 : list.length, 0, el); });
+        if (g) keepingSelection(() => hangLast(slide, el, g));
         return true;
     }
     if (e.type !== 'click') return false;
@@ -466,6 +559,17 @@ export function onLayoutPanel(e, el) {
         return true;
     }
     if (op === 'own') { makeOwn(slide); return true; }
+    if (op === 'edit') { makeOwn(slide, { editing: true }); return true; }
+    if (op === 'cancel-edit') { cancelLayoutEdit(slide); return true; }
+    if (op === 'open-library') { import('./inspector/index.js').then(m => m.openLibraryFile('layouts.gl')); return false; }
+    if (op === 'save-edit' || op === 'save-new') {
+        const name = op === 'save-edit' ? slide._editingLayout.name : (document.getElementById('layout-new-name') || {}).value;
+        saveAsLayout(slide, name).then(err => {
+            if (err) { const box = document.getElementById('layout-save-error'); if (box) box.textContent = err; return; }
+            rerender();
+        });
+        return false;
+    }
     if (op === 'master-title') { titleOnMaster(slide); return true; }
     if (op === 'no-master') { setSlideMaster(slide, 'none'); return true; }
     return false;
@@ -477,4 +581,32 @@ export function layoutForNewSlide(prev) {
     const l = getLayout(prev.layout);
     if (l && l.title === 'own') return getLayout('title-content') ? 'title-content' : null;
     return prev.layout;
+}
+
+// ---------- the right-click menu (editor/inspector/contextMenu.js) ----------
+
+/** For a right-click on an object: Hang from <each glue> / Free it. */
+export function glueMenuItems(el) {
+    const slide = hangSlide();
+    if (!slide || !el || !canHang(el)) return [];
+    const list = activeElements();
+    if (!list.includes(el)) return []; // inside a group being looked at, not edited
+    const glues = gluesOf(slide).filter(g => g !== el && !(el.type === 'glue' && hangsUnder(slide, g, el)));
+    const current = el.on ? findGlue(glues, el.on) : null;
+    const done = () => { markDirty(); rerender(); };
+    const items = glues.filter(g => g !== current).map(g => ({
+        icon: '⫶', label: `Hang from ${glueLabel(g)}`,
+        run: () => { keepingSelection(() => hangLast(slide, el, g)); done(); },
+    }));
+    if (current) items.push({ icon: '✋', label: `Free it (hangs from ${glueLabel(current)})`, run: () => { freeElement(el); done(); } });
+    return items;
+}
+
+/** Hangs `el` from glue `g`, last of its objects. */
+function hangLast(slide, el, g) {
+    el.on = glueRef(g);
+    const list = slide.elements;
+    list.splice(list.indexOf(el), 1);
+    const ms = membersOf(slide, g).filter(x => x !== el);
+    list.splice(ms.length ? list.indexOf(ms[ms.length - 1]) + 1 : list.length, 0, el);
 }
