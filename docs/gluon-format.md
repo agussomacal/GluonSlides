@@ -235,33 +235,30 @@ A master can list the [layouts](layouts.md) its slides are offered first: `.mast
 | `{…}` | the slide's title (`\slidetitle`); default `Slide N` |
 | `id` | its id |
 | `master` | `none`, or the name of a master; default the first master |
-| `layout` | a [layout](layouts.md)'s name: its elements without `x` / `y` are placed by it |
+| `layout` | a [layout](layouts.md)'s name: its elements can hang from its glues (`on:`) |
 | the layout's parameters | this slide's values (`split:40`) |
 
 Elements after a `.slide` line belong to that slide, in drawing order: later lines are drawn on top.
 
-On a slide with a layout, an element written without `x` / `y` goes, in order, into the next slot that takes it (or the one its `slot:` names); one with `x` / `y` is free, placed by hand:
+On a slide with a layout, an element with `on:` hangs from one of the layout's glues: its position is the glue's, and isn't written. One with `x` / `y` is free, placed by hand:
 
 ```gl
 .project {Deck}
 .slide {Results} id:10 layout:text-figure split:40
-.element.text id:11
-	Results
-.element.text id:12
+.element.text id:11 on:text
 	Adam converges faster than SGD on every run.
-.element.shape id:13 slot:figure ratio:1.333 bg:#93c5fd
+.element.shape id:13 on:figure ratio:1.333 bg:#93c5fd
 .element.text id:14 x:1500 y:1000 width:300 height:50
 	Data: run 42
 ```
 
-### `.layout` and `.slot`
+### `.layout`
 
-A slide layout: named slots, in percent of the slide, filled in order. Usually in `layouts.gl`; the app has ten built in (`title`, `section`, `title-content`, `text-figure`, `figure-text`, `two-columns`, `figure`, `two-figures`, `grid`, `comparison`). See [layouts.md](layouts.md) for the whole reference.
+A slide layout: named glues, in percent of the slide, which the slides using it hang their objects from. Usually in `layouts.gl`; the app has eleven built in (`title`, `section`, `title-content`, `text-figure`, `figure-text`, `two-columns`, `comparison`, `figure`, `two-figures`, `grid`, `rows`). See [layouts.md](layouts.md) for the whole reference.
 
 ```
 .layout {quote} label:"A big quote" margin:10
-	.slot {quote} x:"=margin" y:30 width:"=100 - 2*margin" height:40 accepts:text fill:fit
-	.slot {who} x:"=margin" y:75 width:"=100 - 2*margin" height:10 accepts:text fill:fit
+	.glue {quote} x:"=margin" y:30 width:"=100 - 2*margin" height:50 dir:down pack:center accepts:text
 ```
 
 ### `.notes`
@@ -307,7 +304,7 @@ Definitions can be in the project file or in an imported library. Each instance,
 
 ## Parameters every element has
 
-These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written (except for an element placed by its slide's [layout](layouts.md)).
+These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written (except for an element hanging from a [glue](layouts.md)).
 
 | Parameter | Values | Meaning |
 |---|---|---|
@@ -318,8 +315,8 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `until` | ≥ `step` | disappears after this step: shown at steps `step`…`until` |
 | `locked` | `yes` | can't be moved or resized in the editor (no effect on the slides) |
 | `rotate` | degrees | turned clockwise about its centre (the editor turns a path's points instead of setting this) |
-| `slot` | a slot's name | on a slide with a [layout](layouts.md): the slot it goes in |
-| `ratio` | a number | a laid-out figure's proportions (width ÷ height) |
+| `on` | a glue's name (or id) | hangs from that [glue](layouts.md): its position is the glue's (`x`, `y`, `width`, `height` aren't written) |
+| `ratio` | a number | a hanging figure's proportions (width ÷ height) |
 | `x`, `y` | pixels | top-left corner (of the unturned box) |
 | `width`, `height` | pixels | size |
 | `bg` | colour | background |
@@ -733,6 +730,26 @@ The body gives colours set by hand (`sgd: #000000`, `adam: @primary`); a key wit
 Use it with `colors:runcol` on a plot layer with `group:` (each value its colour) and `show:"=runcol.shown"` (the legend's clicks show and hide the runs), or in any colour setting: `bg:"=runcol[pick]"`.
 
 **Colours as formulas.** The colours of an object (`bg`, `borderCol`, `fontColor`, a line's `stroke` and `fill`, an input's `accent`) and a plot layer's `color` can be formulas giving a colour: `"=runcol[pick]"`, `"='#dc2626' if err > 0.1 else '@primary'"`, `"=palette(2)"` (the third theme colour), `"=cmap(err, 0, 0.1, 'magma')"` (a colour along a colour map: `viridis`, `magma`, `coolwarm`, `blues`, `gray`). Formulas are always written quoted.
+
+### glue
+
+A box or a line that arranges the objects hanging from it (`on:`), in order: see [layouts.md](layouts.md). Seen only while editing.
+
+```gl
+.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
+.element.shape id:21 on:row width:400 height:200
+.element.shape id:22 on:row width:200 height:200
+```
+
+| Parameter | Values | Meaning |
+|---|---|---|
+| `dir` | `down` (default) / `right` | the order objects follow |
+| `align` | `start` / `center` (default) / `end` | across it; on a line, the side they hang on |
+| `pack` | `start` (default) / `center` / `end` / `spread` | along it |
+| `gap` | pixels (24) | between objects |
+| `fit` | `shrink` (default) / `fill` / `none` | too many: shrink them together; fill: also grow them to the glue |
+| `wrap` | `no` / `yes` | yes: a grid |
+| `accepts` | `text`, `media`, `input`, `any`, element types | what new objects go to it first |
 
 ### animation
 

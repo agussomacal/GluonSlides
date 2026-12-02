@@ -358,15 +358,15 @@ function serializeElementDirective(el) {
     if (formula('opacity')) head.push(formula('opacity'));
     else if (el.opacity !== undefined && Number(el.opacity) < 1) head.push(`opacity:${Math.round(Number(el.opacity) * 100) / 100}`);
     if (formula('visible')) head.push(formula('visible'));
-    // in a slide layout (core/layouts.js): its slot if named; its position is the layout's (not written)
-    if (el.slot) head.push(`slot:${encodeParamValue(el.slot)}`);
-    // a laid-out picture keeps its proportions (its size is the layout's)
-    if (el.inLayout && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
-    const laidOut = (key) => el.inLayout && ['x', 'y', 'width', 'height'].includes(key) && !(el.formulas && el.formulas[key]);
+    // hanging from a glue (core/layouts.js): which; its position is the glue's (not written)
+    if (el.on) head.push(`on:${encodeParamValue(el.on)}`);
+    // a hanging picture keeps its proportions (its size is the glue's)
+    if (el.on && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
+    const laidOut = (key) => el.on && ['x', 'y', 'width', 'height'].includes(key) && !(el.formulas && el.formulas[key]);
 
     if (!spec.registered) {
         const raw = Object.keys(el)
-            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas', 'inLayout', 'slot', 'ratio'].includes(k) && !laidOut(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
+            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas', 'on', 'ratio'].includes(k) && !laidOut(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
             .filter(k => !(typeof el[k] === 'string' && el[k].startsWith('data:')))
             .map(k => `${k}:${encodeParamValue(typeof el[k] === 'object' ? JSON.stringify(el[k]) : el[k])}`);
         return `.element.${el.type} ${[...head, ...raw].join(' ')}`.trimEnd();
@@ -536,8 +536,6 @@ export function parseGl(text) {
             throw new Error(`Line ${lineNo}: .${kind}.${subtype ?? '?'} appears before any .slide`);
         }
         const el = buildElementFromDirective(kind, subtype, params, lineNo);
-        // on a slide with a layout, an element without x is placed by it
-        if (currentSlide.layout && params.x === undefined && params.cx === undefined) el.inLayout = true;
         currentSlide.elements.push(el);
         return el;
     });
@@ -606,7 +604,7 @@ const LAYOUT_TYPE = '__layout';
 // laid-out elements that keep their proportions (core/layouts.js)
 const LAYOUT_RATIO_TYPES = new Set(['figure', 'plot', 'shape', 'path', 'macro', 'group']);
 
-/** A .layout block: its body (.slot lines) read when it ends (core/layouts.js). */
+/** A .layout block: its body (.glue lines) read when it ends (core/layouts.js). */
 function layoutHolder(library, braceArg, params, lineNo) {
     if (!/^[A-Za-z][\w-]*$/.test(braceArg.value || '')) {
         throw new Error(`Line ${lineNo}: .layout needs a name of letters, digits, - or _, e.g. .layout {text-figure}`);
@@ -616,7 +614,7 @@ function layoutHolder(library, braceArg, params, lineNo) {
     return holder;
 }
 
-/** One line's {brace argument} and key:value parameters (a .slot line, for core/layouts.js). */
+/** One line's {brace argument} and key:value parameters (a .glue line, for core/layouts.js). */
 export function parseGlParamLine(rest) {
     const braceArg = extractBraceArg(rest);
     return { braceArg: braceArg.value, params: parseParams(rest.slice(braceArg.rawLength)) };
@@ -818,7 +816,7 @@ function buildElement(type, params) {
     const until = Math.round(Number(params.until));
     if (until >= Math.max(1, step || 1)) el.until = until;
     if (params.locked === 'yes') el.locked = 'yes';
-    if (params.slot) el.slot = params.slot; // a slide layout's slot (core/layouts.js)
+    if (params.on) el.on = params.on; // hangs from a glue (core/layouts.js)
     if (Number(params.ratio) > 0) el.ratio = Number(params.ratio); // its proportions, laid out
     // "=…": a formula of the variables (core/bindings.js); its value comes when drawing
     const isFormula = (v) => typeof v === 'string' && v.trim().startsWith('=');

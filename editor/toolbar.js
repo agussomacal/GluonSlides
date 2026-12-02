@@ -22,6 +22,7 @@ const CATEGORIES = [
     { id: 'interactive', label: 'Interactive', icon: '🎚️', menu: true,  // what sets variables
         order: ['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 'animation', 'colorkey'] },
     { id: 'macros', label: 'Macros', icon: '🧩', menu: true }, // always a dropdown
+    { id: 'glue', label: 'Glue', icon: '⫶', menu: true }, // boxes and lines that arrange what hangs from them (core/layouts.js)
 ];
 
 /** Toolbar entries ({ type, variant, label, icon }) grouped by category id. */

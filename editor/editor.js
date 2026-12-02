@@ -29,8 +29,7 @@ import {
 } from '../core/masters.js';
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas, setFormula } from '../core/bindings.js';
-import { getLayout, slotAt, canBeLaidOut } from '../core/layouts.js';
-import { showSlots, hideSlots, finishLayoutDrag, freeByHand, showEmptySlots, slideLayoutField, masterLayoutsField, elementLayoutField, onLayoutPanel, layoutForNewSlide } from './layoutEditing.js';
+import { beginGlueDrag, showGlues, hideGlues, finishGlueDrag, freeByHand, showLayoutGlues, hangNew, slideLayoutField, masterLayoutsField, elementLayoutField, onLayoutPanel, layoutForNewSlide } from './layoutEditing.js';
 import { enhanceFormulaFields } from '../ui/formulaField.js';
 import {
     applyCommonBoxStyles,
@@ -106,12 +105,6 @@ export function insertElement(type, props) {
     insertNewElement(def, null, { ...props, _dropped: props && props.x !== undefined }, { layout: true });
 }
 
-/** Whether new elements go into the current slide's layout (not inside a group, not on a master). */
-function layoutHere() {
-    const slide = currentSlide();
-    return Boolean(slide && slide.layout && getLayout(slide.layout) && !isEditingGroup() && state.editingMasterIndex === null);
-}
-
 /** Builds an element from defaults + variant preset + `props`, adds and selects it. */
 function insertNewElement(def, variantId, props, { layout = false } = {}) {
     const variant = variantId && Array.isArray(def.variants)
@@ -133,15 +126,14 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
 
     const elements = activeElements();
     let at = elements.length;
-    if (layout && layoutHere() && canBeLaidOut(el)) {
-        // in the layout: the slot under where it was put (a drop), else the next one; after the element selected
-        el.inLayout = true;
-        const cx = Number(el.x) + (Number(el.width) || 0) / 2;
-        const cy = Number(el.y) + (Number(el.height) || 0) / 2;
-        const under = props && props._dropped ? slotAt(currentSlide(), cx, cy) : null;
-        if (under) el.slot = under.slot.name;
+    if (layout) {
+        // on a slide with glues (its layout's, its own, its master's): hung from one (editor/layoutEditing.js)
         const sel = elements[state.selectedElementIndex];
-        if (sel && sel.inLayout) at = state.selectedElementIndex + 1;
+        const hang = hangNew(el, { dropped: Boolean(props && props._dropped), selected: sel });
+        if (hang) {
+            el.on = hang.on;
+            if (hang.after && elements.includes(hang.after)) at = elements.indexOf(hang.after) + 1;
+        }
     }
     delete el._dropped;
     elements.splice(at, 0, el);
@@ -166,7 +158,7 @@ function updateProp(propName, value) {
         return;
     }
     // a position typed for an element placed by a layout: it becomes free (placed by hand)
-    if (['x', 'y', 'width', 'height'].includes(propName)) freeByHand(indices.map(i => elements[i]).filter(e => e && e.inLayout), 'Position typed');
+    if (['x', 'y', 'width', 'height'].includes(propName)) freeByHand(indices.map(i => elements[i]), 'Position typed');
     // a plain value typed where a formula was: the formula goes
     indices.forEach(idx => { const e = elements[idx]; if (e && e.formulas && e.formulas[propName]) setFormula(e, propName, null); });
     if (propName === 'opacity') {
@@ -655,7 +647,7 @@ export function moveSelectedElementsByArrow(key, altKey = false) {
     else return false;
 
     // nudged by hand: out of the layout (a note offers it back)
-    freeByHand(indices.map(i => elements[i]).filter(el => el && el.inLayout && !isLocked(el)), 'Moved with the arrow keys');
+    freeByHand(indices.map(i => elements[i]).filter(el => el && !isLocked(el)), 'Moved with the arrow keys');
     indices.forEach(idx => {
         const el = elements[idx];
         if (!el || isLocked(el)) return;
@@ -826,7 +818,7 @@ function renderCanvas() {
     // shells; the edited group's children are interactive; everything
     // else is drawn static and dimmed.
     renderLevel(canvas, slide.elements, activeGroupPath(), 0);
-    showEmptySlots(canvas); // a layout's slots with nothing in them yet (editor/layoutEditing.js)
+    showLayoutGlues(canvas); // the layout's glues, faint; empty ones with ＋ buttons (editor/layoutEditing.js)
 }
 
 /** The DOM container holding the interactive elements (canvas or group frame). */
@@ -1163,7 +1155,7 @@ function renderInteractiveElements(container, elements) {
 
         const dragCallbacks = {
             onGeometryChanged() {
-                if (el.inLayout) showSlots(el); // the layout's slots while it moves (editor/layoutEditing.js)
+                showGlues(el); // the glues while it moves (editor/layoutEditing.js)
                 refreshConnectorsLive(container, elements);
                 if (el.type === 'group') {
                     // Rescale the contents live while the group is resized.
@@ -1177,9 +1169,10 @@ function renderInteractiveElements(container, elements) {
                 if (yInput) yInput.value = Math.round(el.y);
             },
             onFinish(hasDragged, isResizing) {
-                hideSlots();
-                // in a layout: into the slot it was dropped on, or freed (dropped outside, resized)
-                if (hasDragged) finishLayoutDrag(getSelectedElementIndices().map(i => elements[i]).filter(Boolean).concat(getSelectedElementIndices().length ? [] : [el]), { resized: isResizing });
+                hideGlues();
+                // hung from the glue it was dropped on, or freed (dropped outside, resized)
+                if (hasDragged) finishGlueDrag(getSelectedElementIndices().map(i => elements[i]).filter(Boolean).concat(getSelectedElementIndices().length ? [] : [el]), { resized: isResizing });
+                else finishGlueDrag([]);
                 // A connector moved on its own (not with its shapes) comes loose.
                 if (hasDragged && !isResizing && isConnector(el)) detachMovedConnector(el, elements);
                 if (hasDragged) markDirty();
@@ -1223,6 +1216,7 @@ function renderInteractiveElements(container, elements) {
                 renderPropertiesPanel();
                 const freshDom = activeContainer().querySelector(`:scope > [data-element-id="${el.id}"]`);
                 if (!freshDom) return;
+                beginGlueDrag(el); // what each moved object hangs from / is over (editor/layoutEditing.js)
                 startDragOrResize(freshDom, el, e, dragCallbacks, null, { allowResize: boxResize, guides: guideTargets(container, elements, [elIndex]) });
                 return;
             }
@@ -1232,6 +1226,7 @@ function renderInteractiveElements(container, elements) {
                 .filter(item => getSelectedElementIndices().includes(item.elIndex))
                 .map(item => ({ el: item.el, domEl: item.domEl }));
 
+            beginGlueDrag(el);
             startDragOrResize(domEl, el, e, dragCallbacks, groupItems, { allowResize: boxResize, guides: guideTargets(container, elements, getSelectedElementIndices()) });
         };
 
@@ -1877,6 +1872,7 @@ function syncToolbarSelectsNow() {
 }
 
 export function renderEditor() {
+    applyFormulas(); // glues and formulas place objects before the thumbnails are drawn (core/bindings.js)
     updateAllConnectors(); // lines attached to shapes follow them (core/connectors.js)
     beginCitationPass();
     invalidateNumbering(); // slides may have changed: recount \slidenumber

@@ -1,104 +1,135 @@
-# Slide layouts
+# Glue and layouts
 
-A **layout** is a named set of **slots** — rectangles on the slide — that place a slide's objects for you. A slide that uses a layout doesn't need positions for its objects: each object without an `x` / `y` of its own goes, in order, into the next slot that takes it. An object with an `x` / `y` written is **free**: it stays where it was put, by hand.
+A **glue** is a box, or a line, that arranges the objects hanging from it: one after the other in its direction, aligned across it, shrunk together when they don't fit. A **layout** is a named set of glues that slides use, so their objects need no positions of their own.
 
-This note is the design and the reference. The code is in `core/layouts.js` (reading layouts, placing objects) and `editor/layoutEditing.js` (the panels, dragging, the slots on the canvas); the tests in `tests/e2e/suites/layouts.mjs`.
+An object either **hangs** from a glue (its position is the glue's, and isn't written in the file) or is **free** (placed by hand, its `x` / `y` written). One drag, or one click, goes from one to the other.
+
+The code: `core/layouts.js` (the glues, arranging, the layouts), `elements/glue/glue.js` (the glue element), `editor/layoutEditing.js` (dragging, the panels, the layout's glues on the canvas). The tests: `tests/e2e/suites/layouts.mjs`.
 
 ## In short
 
-```gl
-.project {Deck}
-
+```
 .slide {Results} id:10 layout:text-figure split:40
-.element.text id:11
-	Results
-.element.text id:12
+.element.text id:11 on:text
 	Adam converges faster than SGD on every run.
-.element.figure id:13 filePath:figures/loss.png
-.element.text id:14 x:1500 y:1000 width:300 height:50
+.element.figure id:12 on:figure filePath:figures/loss.png
+.element.text id:13 x:1500 y:1000 width:300 height:50
 	Data: run 42
 ```
 
-- `layout:text-figure` — the slide uses the layout *Text, figure on the right*.
-- `split:40` — this slide's text column is 40% of the slide wide (the layout's default is 45).
-- The first text goes in the `title` slot, the second in the `text` slot, the figure in the `figure` slot: they take the first slot that accepts them and still has room, in the order they are written.
-- The last text has its `x` / `y`: it is free, placed by hand.
+- `layout:text-figure` — the slide uses the layout *Text, figure on the right*: two glues, `text` and `figure`.
+- `split:40` — on this slide, the text glue is 40% of the slide wide (the layout says 45).
+- `on:text` — the text hangs from the `text` glue; the figure from the `figure` glue.
+- The last text has its `x` / `y`: it is free.
+- The title isn't on the slide: the **master** shows it (a text with `\slidetitle`), so slides never repeat it.
 
-Positions are computed when the slide is drawn (in the editor, while presenting, in the exported HTML) and are **not saved**: change the layout, or its split, and everything moves with it.
+Positions are worked out when the slide is drawn (in the editor, while presenting, in the exported HTML) and are not saved: change the layout, the split, a glue's alignment, and everything follows.
 
-## The layouts that come with the app
+## The glue
 
-Each has a `title` slot first (a text, at the top).
+A glue is an element (`.element.glue`) like any other: on a slide, on a master, or in a layout. It is seen only while editing — a dashed teal outline with its direction's arrow and its name — never on the slides, in thumbnails or in the export.
 
-| Name | What it is | Slots (in order) | Parameters |
-|---|---|---|---|
-| `title` | Title slide | `title`, `subtitle` | |
-| `section` | Section | `title` | |
-| `title-content` | Title and content | `title`, `body` (anything, stacked) | |
-| `text-figure` | Text, figure on the right | `title`, `text`, `figure` | `split:45` (text width, %), `gap:3` |
-| `figure-text` | Figure on the left, text | `title`, `figure`, `text` | `split:55` (figure width, %), `gap:3` |
-| `two-columns` | Two columns | `title`, `left` (at most 2), `right` | `split:50`, `gap:3` |
-| `figure` | One big figure | `title`, `figure`, `caption` | `caption:12` (caption height, %) |
-| `two-figures` | Two figures side by side | `title`, `figures` (in a row), `caption` | `caption:10` |
-| `grid` | A grid of figures | `title`, `figures` (a grid), `notes` | |
-| `comparison` | Comparison: two columns, text over figure | `title`, `left-text`, `right-text`, `left-figure`, `right-figure` | `split:50`, `gap:3` |
+```
+.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
+.element.shape id:21 on:row width:400 height:200
+.element.shape id:22 on:row width:200 height:200
+```
 
-## Writing a layout
+| Setting | Values | Meaning |
+|---|---|---|
+| `dir` | **`down`** · `right` | the order objects follow: one under the other, or side by side |
+| `align` | `start` · **`center`** · `end` | across: left / centre / right going down; top / middle / bottom going right |
+| `pack` | **`start`** · `center` · `end` · `spread` | along: from the start, centred, at the end, or spread out over its length |
+| `gap` | pixels (**24**) | between objects |
+| `fit` | **`shrink`** · `fill` · `none` | shrink: too many to fit, they shrink together. fill: also grown to the glue's width (height). none: they keep their size and may overflow |
+| `wrap` | **`no`** · `yes` | yes: a grid — rows and columns of equal cells |
+| `accepts` | `text`, `media`, `input`, `figure`, `plot`, `table`, `any`, or element types | what new objects go to it first |
 
-Layouts are written in `layouts.gl` in the project folder (imported with `.import {layouts.gl}`), or in the project file itself. One with the name of a built-in layout replaces it in that project.
+(The defaults are in bold; they aren't written.)
+
+**A line is a glue with no thickness** (`height:0` going right, `width:0` going down). Its objects hang off it, and `align` says which side: going right, `start` hangs them below it, `end` stands them on it, `center` threads them through it; going down, `start` hangs them to its right.
+
+```
+.element.glue id:30 name:rail x:100 y:100 width:800 height:0 dir:right align:start
+.element.figure id:31 on:rail filePath:figures/a.png
+.element.figure id:32 on:rail filePath:figures/b.png
+```
+
+**Glues in glues.** A glue can hang from another glue: two columns side by side are a row glue with two column glues hanging from it.
+
+```
+.element.glue id:40 name:body x:96 y:227 width:1728 height:778 dir:right gap:48
+.element.glue id:41 name:left on:body width:840 height:778 dir:down align:start
+.element.glue id:42 name:right on:body width:840 height:778 dir:down
+```
+
+### How objects are sized
+
+- A **text** (and columns, a table) going down takes the glue's width and as much height as its words need; going right, an equal share of the length the others leave.
+- A **figure** (a plot, a shape, a group…) keeps its proportions (kept as `ratio:` on its line): its own size, smaller if it doesn't fit across (`shrink`), or as big as fits (`fill`).
+- Other objects (sliders, colour keys…) keep their size.
+- Too long for the glue: all shrink together (not with `fit:none`).
+
+Objects hang in the order they are written in the slide (the layers' order: *Bring forward* / *Send backward* change it, and so does dropping one between two others).
+
+## Layouts
+
+A layout is a named set of glues, in **percent of the slide**; their sizes can be formulas of the layout's **parameters**, which a slide can change.
 
 ```
 .layout {quote} label:"A big quote" margin:10
-	.slot {quote} x:"=margin" y:30 width:"=100 - 2*margin" height:40 accepts:text fill:fit
-	.slot {who} x:"=margin" y:75 width:"=100 - 2*margin" height:10 accepts:text fill:fit
+	.glue {quote} x:"=margin" y:30 width:"=100 - 2*margin" height:50 dir:down pack:center accepts:text
 ```
 
-**`.layout {name}`** — its name (what slides write in `layout:`), a `label` (shown in the app) and its **parameters** with their default values (`margin:10`). A slide can change them (`layout:quote margin:20`).
+- `.layout {name}`: its name (what slides write in `layout:`), a `label`, `title:own` if it holds its own title (a title slide), and its parameters with their defaults (`margin:10`).
+- `.glue {name}`: one per line, indented, with the glue's settings; `on:` hangs it from another glue of the layout. Its `gap` is in pixels of a 1920-wide slide.
 
-**`.slot {name}`** — one per line, indented, in the order they are filled:
+Layouts are written in `layouts.gl` in the project folder (imported with `.import {layouts.gl}`) or in the project file. One with the name of a built-in layout replaces it in that project.
 
-| Parameter | Values | Meaning |
-|---|---|---|
-| `x`, `y`, `width`, `height` | percent of the slide, or a formula of the layout's parameters (`"=5 + split + gap"`) | the slot's box |
-| `accepts` | a list: `text`, `media`, `figure`, `plot`, `table`, `input`, `any`, or element types (`shape`, `columns`…) | what goes in it. `text`: texts and columns; `media`: figures, plots, tables, shapes, paths, groups, macros; `input`: sliders, choices, boxes, colour keys |
-| `fill` | `fit` / `stack` / `row` / `grid` | `fit`: one object, filling it; `stack`: one under the other; `row`: side by side; `grid`: rows and columns |
-| `max` | a number | at most this many objects (then the next slot that takes them) |
+A slide uses a layout **by reference**: its glues aren't copied onto the slide, so changing the layout (or its parameters' defaults) changes every slide using it. A slide that needs something different can **make the layout its own**: the glues are copied onto it, as glue elements, and the slide no longer uses the layout.
 
-How a slot is filled:
+### The layouts that come with the app
 
-- A **text** takes the slot's width; in a `stack`, as much height as its words need, all of them shrunk together if they don't fit.
-- A **figure** (and plots, shapes, groups…) keeps its proportions: as big as fits, centred. Its proportions are kept as `ratio:` on its line.
-- A **table** fills its share like a text.
+| Name | What it is | Glues | Parameters |
+|---|---|---|---|
+| `title` | Title slide (its own title) | `main`: centred, down | |
+| `section` | Section (its own title) | `main` | |
+| `title-content` | Title and content | `body`: down, left | |
+| `text-figure` | Text, figure on the right | `text`, `figure` | `split:45` (text width, %), `space:3` |
+| `figure-text` | Figure on the left, text | `figure`, `text` | `split:55` (figure width, %), `space:3` |
+| `two-columns` | Two columns | `left`, `right` | `split:50`, `space:3` |
+| `comparison` | Two columns, text over figure, centred | `left`, `right` | `split:50`, `space:3` |
+| `figure` | One big figure | `figure` (fill), `caption` | `caption:12` (height, %) |
+| `two-figures` | Two figures side by side | `figures` (a row, fill), `caption` (a row) | `caption:10` |
+| `grid` | A grid of figures | `figures` (wrap), `notes` | |
+| `rows` | Two rows of objects | `top`, `bottom` | |
 
-## Which object goes where
+Except `title` and `section`, they leave the top 21% of the slide to the master's title.
 
-Objects are placed in the order they are written in the slide (the order of the layers: *Bring forward* / *Send backward* change it too). Each object without `x` / `y`:
+### Masters
 
-1. goes to the slot it names, if it has `slot:name` (set when it is dropped on a slot, or chosen in its panel);
-2. otherwise to the first slot that accepts it and has room;
-3. when every slot that accepts it is full, to the last of them (they share it).
-
-An object that no slot accepts isn't placed by the layout; it keeps the position it has.
+- **The title.** The master shows the slide's title with a text holding `\slidetitle`; the title is typed in the toolbar's slide title. If a slide picks a layout and its master shows no title, the slide panel offers **＋ Put the slide title on the master** (making a master if there is none). A `title:own` layout under a master that shows a title offers **No master for this slide**.
+- **Its glues.** A master can have glue elements too; its slides' objects can hang from them (`on:` names them).
+- **The layouts it offers.** `.master {Default} id:40 layouts:title,text-figure,figure`: its slides see these first (the master's panel: **Layouts it offers**).
 
 ## In the editor
 
-**Choosing a layout.** With nothing selected, the slide's panel has **Layout**: *None (everything placed by hand)* or one of the layouts — those its master offers first. Below it, the layout's parameters for this slide (e.g. *Column split*); empty means the layout's own value. Choosing a layout for a slide that had none puts its objects in it; choosing *None* keeps every object where it is, free.
+**Choosing a layout.** With nothing selected, the slide's panel shows a **picture of each layout** (its glues, its title band), the master's first. Choosing one for a slide that had none hangs its objects from it (each from the first glue that takes it); changing layout moves each object to the glue of the same name, else the first that takes it; **None** keeps every object where it is, free. Below: the layout's parameters for this slide (empty: the layout's), and **Make the layout this slide's own**.
 
-**New slides** get the layout of the slide they follow (after a title or section slide: *Title and content*). Empty slots are drawn faintly on the canvas, with buttons — **＋ Text**, **＋ Figure**… — that add an object into that slot.
+**The layout's glues** are drawn faintly on the canvas; an empty one has buttons — **＋ Text**, **＋ Figure**… — adding an object hanging from it. **New slides** get the layout of the slide they follow (after a title or section slide: *Title and content*). A new object goes to the glue of the selected object (just after it), the glue it was dropped on, or the first glue that takes it.
 
-**Adding objects.** On a slide with a layout, a new object goes into the layout: after the selected object, or in the slot where it was dropped (a pasted or dropped picture).
+**Your own glues**: the toolbar's **Glue** menu draws a box (a column or a row) or a line (horizontal or vertical). Its panel sets its direction, alignment, packing, gap, size and wrap.
 
-**Moving objects** (*option b*):
+**Dragging:**
 
-- While an object of the layout is dragged, the layout's slots appear as dashed boxes, the one under it highlighted.
-- **Dropped on a slot**: it goes there, before the object it was dropped above (or to the left of). It stays in the layout.
-- **Dropped outside every slot**: it becomes **free** — placed by hand, where it was dropped. A note says so, with **Back to the layout**.
-- **Alt held** while dragging: never freed; dropped outside the slots, it goes back to its place.
-- **Resized**, **moved with the arrow keys**, or its **X / Y typed** in the panel: freed, with the same note.
+- While an object is dragged, the glues show as dashed outlines, the one it would hang from highlighted, and a hint says what the drop will do.
+- A hanging object **dropped on a glue** hangs from it, where it was dropped in the order.
+- **Dropped outside every glue**: it becomes **free**, where it was dropped; a note says so, with **Hang it again**.
+- A free object dropped on a glue it **wasn't already over** hangs from it. (Moved a little within a glue's area, it stays free.)
+- **Alt** held: the drag doesn't change what it hangs from.
+- **Resized**, **nudged with the arrow keys**, or its **X / Y typed**: freed, with the same note.
 
-**An object's panel** says where it is: *In the layout: slot* with the slot it is in (or *Next free slot*) and **Free it**; or *Free (placed by hand)* with **Back to the layout**.
-
-**Masters** say which layouts their slides are offered first: editing a master, its panel has **Layouts it offers** (none ticked: all of them).
+**An object's panel** says what it hangs from (**Hangs from**, a list of the glues, and **Free it**), or *Free (placed by hand)* with **Hang it from…**.
 
 ## In the `.gl` file
 
@@ -107,15 +138,18 @@ An object that no slot accepts isn't placed by the layout; it keeps the position
 | `.slide` | `layout:name` | the slide's layout |
 | `.slide` | the layout's parameters (`split:40`) | this slide's values |
 | `.master` | `layouts:a,b,c` | the layouts its slides are offered first |
-| `.element.*` | `slot:name` | the slot it goes in (otherwise the next that takes it) |
-| `.element.*` | `ratio:1.5` | a figure's proportions (width ÷ height), kept when it is laid out |
-| `.element.*` | no `x` / `y` | on a slide with a layout: placed by the layout |
+| `.element.*` | `on:name` | the glue it hangs from (by name, or id); no `x`, `y`, `width`, `height` written |
+| `.element.*` | `ratio:1.5` | a hanging figure's proportions (width ÷ height) |
+| `.element.glue` | `dir`, `align`, `pack`, `gap`, `fit`, `wrap`, `accepts` | the glue's settings |
+| layouts | `.layout {name}` with `.glue {name}` lines | a layout |
 
-An element of a laid-out slide is written **without** `x`, `y`, `width` and `height`; a free one with them. A formula on `x` (`x:"=100 + 10*mu"`) is applied after the layout, so it still wins.
+An object whose glue no longer exists becomes free, where it is. A formula on `x` (`x:"=100 + 10*mu"`) is applied after the glue, so it still wins.
 
 ## Why this design
 
-- **Positions are computed, not stored**, so changing a layout's proportions (or a slide's `split`) re-lays out every slide using it, and the `.gl` file stays short and readable — as a document is, not a drawing.
-- **Free objects are the escape hatch.** Anything can still be placed by hand; it is one drag away, and one click back. Nothing is locked.
-- **Option b for dragging** — drop on a slot to move it, outside to free it — follows what the hand does: a drag to a slot is a reorder; a drag to an empty spot means "here". The slots shown while dragging and the note after freeing say what is happening, and Alt gives a drag that never frees.
-- **Layouts are files** (`layouts.gl`), like macros: they can be shared between projects, and a master can restrict a talk to its own layouts.
+- **One primitive.** Lines, columns, rows, grids and whole layouts are all glues; a layout is only glues saved under a name. What is learnt once works everywhere, and new arrangements need no new code.
+- **Positions are computed, not stored**, so changing a layout or a glue re-arranges every slide using it, and the `.gl` file says what the slide *is* (a text, then a figure) rather than where each thing sits.
+- **The title belongs to the master**, so layouts never add a second title box.
+- **Free objects are the escape hatch**: anything can be placed by hand, one drag away and one click back.
+- **By reference, like masters**: one change to a layout updates the whole talk; *Make it this slide's own* for the exception.
+- It is TeX's idea — boxes and glue — made visible and two-dimensional.

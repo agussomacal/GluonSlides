@@ -1,20 +1,27 @@
 // ============================================================
-// editor/layoutEditing.js — Moving elements of a slide with a layout
-// (core/layouts.js, docs/layouts.md):
-//   - while one is dragged, the layout's slots show as dashed boxes, the
-//     one under it highlighted;
-//   - dropped on a slot: it goes there (before the element of that slot
-//     it was dropped above / to the left of);
-//   - dropped outside every slot: it becomes free (placed by hand, its
-//     x / y written), and a note offers "Back to the layout";
-//   - Alt held: never freed (it goes back to its slot);
-//   - resized (or nudged with the arrow keys): freed, with the same note.
+// editor/layoutEditing.js — Hanging objects from glues, and slide
+// layouts, in the editor (core/layouts.js, docs/layouts.md):
+//   - while an object is dragged, the glues show as dashed outlines, the
+//     one it would hang from highlighted;
+//   - a hanging object dropped on a glue: it hangs there (in the order
+//     of where it was dropped); dropped outside every glue: it becomes
+//     free (placed by hand), and a note offers to hang it again;
+//   - a free object dropped on a glue (one it wasn't already over): it
+//     hangs from it;
+//   - Alt held: the drag doesn't change what it hangs from;
+//   - resized, nudged with the arrow keys, its X / Y typed: freed;
+//   - the panels: the slide's layout (previews), its parameters, the
+//     title from the master; an object's glue; a master's layouts.
 // ============================================================
 
-import { state, currentSlide, markDirty } from '../core/state.js';
+import { state, currentSlide, markDirty, allocateId, activeElements, getSelectedElementIndices, setSelectedElementIndices } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
-import { getLayout, paramsFor, slotBox, slotAt, assign, accepts, allLayouts, layoutsFor, canBeLaidOut } from '../core/layouts.js';
+import {
+    getLayout, paramsFor, layoutBox, allLayouts, layoutsFor, gluesOf, layoutGlues, masterGlues, findGlue, glueRef,
+    glueAt, membersOf, glueFor, canHang, accepts, masterShowsTitle, masterOf, GLUE_DEFAULTS,
+} from '../core/layouts.js';
 import { isEditingGroup } from './groupOps.js';
+import { createMaster, setSlideMaster } from '../core/masters.js';
 
 let altHeld = false;
 window.addEventListener('keydown', (e) => { if (e.key === 'Alt') altHeld = true; }, true);
@@ -22,52 +29,93 @@ window.addEventListener('keyup', (e) => { if (e.key === 'Alt') altHeld = false; 
 window.addEventListener('blur', () => { altHeld = false; });
 
 const centre = (el) => ({ x: Number(el.x) + Number(el.width) / 2, y: Number(el.y) + Number(el.height) / 2 });
+const rerender = () => import('./editor.js').then(m => m.renderEditor());
 
-/** The slide being edited, if its elements can be laid out (not a master, not inside a group). */
-function laidSlide() {
+/** The slide (or master) being edited, if objects can hang there (not inside a group). */
+function hangSlide() {
     const slide = currentSlide();
-    if (!slide || !slide.layout || state.editingMasterIndex !== null || isEditingGroup()) return null;
-    return getLayout(slide.layout) ? slide : null;
+    if (!slide || isEditingGroup()) return null;
+    return slide;
 }
 
-// ---------- the slots shown while dragging ----------
+/** The slide being edited (not a master), for the slide's own panel. */
+const editedSlide = () => (state.editingMasterIndex === null ? currentSlide() : null);
 
-/** Shows the layout's slots on the canvas, the one under `el` highlighted (while it is dragged). */
-export function showSlots(el) {
-    const slide = laidSlide();
+/** How a glue is called in lists: its name, (layout) / (master), or "glue 12". */
+function glueLabel(g) {
+    const name = g.name || `glue ${g.id}`;
+    if (g.layout) return `${name} (layout)`;
+    if ((state.masters || []).some(m => (m.elements || []).includes(g)) && state.editingMasterIndex === null) return `${name} (master)`;
+    return name;
+}
+
+// ---------- the glues shown while dragging ----------
+
+const startGlue = new Map(); // object → the glue it was over when its drag began
+
+/** A drag begins (the mouse pressed on `el`): what each object moved hangs from, or is over. */
+export function beginGlueDrag(el) {
+    startGlue.clear();
+    const slide = hangSlide();
+    if (!slide) return;
+    const glues = gluesOf(slide);
+    if (!glues.length) return;
+    const els = activeElements();
+    const moved = getSelectedElementIndices().map(i => els[i]).filter(Boolean);
+    (moved.includes(el) ? moved : [el]).forEach(m => { const c = centre(m); startGlue.set(m, m.on ? findGlue(glues, m.on) : glueAt(slide, c.x, c.y, m)); });
+}
+
+/** Shows the glues on the canvas, the one `el` would hang from highlighted (while it is dragged). */
+export function showGlues(el) {
+    const slide = hangSlide();
     const canvas = document.getElementById('slide-canvas');
-    if (!slide || !el || !el.inLayout || !canvas) return;
-    const layout = getLayout(slide.layout);
-    const params = paramsFor(slide, layout);
+    if (!slide || !el || !canHang(el) || !canvas) return;
+    const glues = gluesOf(slide);
+    if (!glues.length) return;
     const c = centre(el);
-    const under = slotAt(slide, c.x, c.y);
+    const under = glueAt(slide, c.x, c.y, el);
     let layer = canvas.querySelector(':scope > .layout-slots');
     if (!layer) {
         layer = document.createElement('div');
         layer.className = 'layout-slots';
         canvas.appendChild(layer);
     }
-    layer.innerHTML = layout.slots.map(slot => {
-        const b = slotBox(slot, params);
-        const on = under && under.slot.name === slot.name;
-        return `<div class="layout-slot${on ? ' on' : ''}" style="left:${b.x}px; top:${b.y}px; width:${b.width}px; height:${b.height}px;"><span>${escapeHtml(slot.name)}</span></div>`;
-    }).join('') + (under ? '' : `<div class="layout-free-hint">${altHeld ? 'Alt: back to its slot' : 'Drop outside the slots: placed by hand (free)'}</div>`);
+    const hint = altHeld
+        ? 'Alt: it keeps hanging (or not) as it was'
+        : el.on && !under ? 'Dropped here: free (placed by hand)' : !el.on && under && under !== startGlue.get(el) ? `Dropped here: it hangs from ${glueLabel(under)}` : '';
+    layer.innerHTML = glues.map(g => {
+        const line = Number(g.width) < 2 || Number(g.height) < 2;
+        const on = under === g && !altHeld;
+        return `<div class="layout-slot${on ? ' on' : ''}${line ? ' line' : ''}" style="left:${g.x}px; top:${g.y}px; width:${Math.max(2, g.width)}px; height:${Math.max(2, g.height)}px;"><span>${(g.dir || 'down') === 'right' ? '→' : '↓'} ${escapeHtml(g.name || `glue ${g.id}`)}</span></div>`;
+    }).join('') + (hint ? `<div class="layout-free-hint">${escapeHtml(hint)}</div>` : '');
 }
 
-export function hideSlots() {
+export function hideGlues() {
     document.querySelectorAll('#slide-canvas > .layout-slots').forEach(n => n.remove());
 }
 
 // ---------- after a drag ----------
 
-/** Moves `el` to just before the element of slot `slotName` it was dropped above (or left of), or last. */
-function reorderInto(slide, el, slotName) {
-    const layout = getLayout(slide.layout);
-    const groups = assign(slide, layout);
-    const group = groups.find(g => g.slot.name === slotName);
-    const row = group && (group.slot.fill === 'row' || group.slot.fill === 'grid');
+/** Runs `fn` (which may reorder the slide's objects) keeping the same objects selected. */
+function keepingSelection(fn) {
+    const els = activeElements();
+    const sel = getSelectedElementIndices().map(i => els[i]).filter(Boolean);
+    const primary = els[state.selectedElementIndex];
+    const out = fn();
+    const now = activeElements();
+    if (sel.length) {
+        const idx = sel.map(x => now.indexOf(x)).filter(i => i >= 0);
+        const p = primary ? now.indexOf(primary) : -1;
+        setSelectedElementIndices(idx, p >= 0 ? p : (idx[0] ?? null));
+    }
+    return out;
+}
+
+/** Moves `el` among glue `g`'s objects to where it was dropped (before the first one after it), or last. */
+function reorderInto(slide, el, g) {
+    const row = (g.dir || 'down') === 'right';
     const c = centre(el);
-    const others = group ? group.els.filter(x => x !== el) : [];
+    const others = membersOf(slide, g).filter(x => x !== el);
     const before = others.find(o => (row ? centre(o).x > c.x : centre(o).y > c.y));
     const list = slide.elements;
     list.splice(list.indexOf(el), 1);
@@ -77,108 +125,207 @@ function reorderInto(slide, el, slotName) {
 }
 
 /**
- * After a drag or a resize of laid-out elements: into the slot they were
- * dropped on, freed when dropped outside (or resized), back with Alt.
- * Returns true if something was laid out or freed.
+ * After a drag or a resize: a hanging object dropped on a glue hangs
+ * there, outside every glue it is freed (and resized: freed); a free
+ * one dropped on a glue it wasn't over hangs from it. Alt: unchanged.
  */
-export function finishLayoutDrag(els, { resized = false } = {}) {
-    hideSlots();
-    const slide = laidSlide();
-    if (!slide) return false;
-    const laid = (els || []).filter(el => el && el.inLayout);
-    if (!laid.length) return false;
-    const freed = [];
-    laid.forEach(el => {
-        if (resized) { freeElement(el); freed.push(el); return; }
-        const c = centre(el);
-        const under = slotAt(slide, c.x, c.y);
-        if (under) {
-            el.slot = under.slot.name;
-            reorderInto(slide, el, under.slot.name);
-        } else if (!altHeld) {
-            freeElement(el);
-            freed.push(el);
-        }
-    });
-    if (freed.length) noteFreed(freed, resized ? 'Resized by hand' : 'Dropped outside the slots');
-    markDirty();
-    return true;
+export function finishGlueDrag(els, opts = {}) {
+    return keepingSelection(() => finishDrag(els, opts));
 }
 
-/** An element out of its layout: placed by hand, where it is now. */
+function finishDrag(els, { resized = false } = {}) {
+    hideGlues();
+    const starts = new Map(startGlue);
+    startGlue.clear();
+    const slide = hangSlide();
+    if (!slide) return false;
+    const glues = gluesOf(slide);
+    if (!glues.length) return false;
+    const freed = [];
+    let changed = false;
+    (els || []).filter(el => el && canHang(el)).forEach(el => {
+        if (resized) {
+            if (el.on) { freeElement(el); freed.push(el); changed = true; }
+            return;
+        }
+        if (altHeld) return;
+        const c = centre(el);
+        const under = glueAt(slide, c.x, c.y, el);
+        if (el.on) {
+            if (under) { el.on = glueRef(under); reorderInto(slide, el, under); }
+            else { freeElement(el); freed.push(el); }
+            changed = true;
+        } else if (under && under !== starts.get(el)) {
+            el.on = glueRef(under);
+            reorderInto(slide, el, under);
+            changed = true;
+        }
+    });
+    if (freed.length) noteFreed(freed, resized ? 'Resized by hand' : 'Dropped outside the glues');
+    if (changed) markDirty();
+    return changed;
+}
+
+const lastGlue = new WeakMap(); // a freed object → the glue it hung from (to hang it again)
+
+/** An object let go of its glue: placed by hand, where it is now. */
 export function freeElement(el) {
-    el.inLayout = false;
-    delete el.slot;
+    if (el.on) lastGlue.set(el, el.on);
+    delete el.on;
     delete el.ratio;
 }
 
-/** Back into the layout (in the slot it names, or the next one that takes it). */
-export function backToLayout(el) {
-    el.inLayout = true;
+/** Hangs it again from the glue it hung from (or the first that takes it). */
+export function hangAgain(el) {
+    const slide = hangSlide();
+    const prev = lastGlue.get(el);
+    const g = slide && ((prev && findGlue(gluesOf(slide), prev)) || glueFor(slide, el));
+    if (g) el.on = glueRef(g);
 }
 
 // ---------- the note after freeing ----------
 
 let noteTimer = null;
-/** Frees these laid-out elements (moved by hand some other way), with the note. */
+/** Frees these hanging objects (moved by hand some other way), with the note. */
 export function freeByHand(els, why) {
-    if (!els.length || !laidSlide()) return;
-    els.forEach(freeElement);
-    noteFreed(els, why);
+    const hanging = (els || []).filter(el => el && el.on);
+    if (!hanging.length || !hangSlide()) return;
+    hanging.forEach(freeElement);
+    noteFreed(hanging, why);
 }
 
 function noteFreed(els, why) {
     document.querySelectorAll('.layout-note').forEach(n => n.remove());
     const note = document.createElement('div');
     note.className = 'layout-note';
-    note.innerHTML = `<span>${escapeHtml(why)}: ${els.length > 1 ? `${els.length} elements are` : 'it is'} now <b>free</b> (placed by hand).</span>
-        <button type="button" data-layout-back>Back to the layout</button>`;
+    note.innerHTML = `<span>${escapeHtml(why)}: ${els.length > 1 ? `${els.length} objects are` : 'it is'} now <b>free</b> (placed by hand).</span>
+        <button type="button" data-layout-back>Hang it again</button>`;
     document.body.appendChild(note);
     note.querySelector('[data-layout-back]').addEventListener('click', () => {
-        els.forEach(backToLayout);
+        els.forEach(hangAgain);
         note.remove();
         markDirty();
-        import('./editor.js').then(m => m.renderEditor());
+        rerender();
     });
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => note.remove(), 8000);
 }
 
+// ---------- adding objects ----------
+
+/**
+ * Where a new object goes on this slide: the glue `props.on` names, the
+ * glue it was dropped on, the glue of the object selected (just after
+ * it), or the first glue that takes it. Returns { on, after } or null.
+ */
+export function hangNew(el, { dropped = false, selected = null } = {}) {
+    const slide = hangSlide();
+    if (!slide || !canHang(el) || el.type === 'glue') return null;
+    const glues = gluesOf(slide);
+    if (!glues.length) return null;
+    let g = el.on ? findGlue(glues, el.on) : null;
+    if (!g && dropped) { const c = centre(el); g = glueAt(slide, c.x, c.y); }
+    if (!g && selected && selected.on) g = findGlue(glues, selected.on);
+    if (!g) g = glueFor(slide, el);
+    if (!g) return null;
+    return { on: glueRef(g), after: selected && selected.on && findGlue(glues, selected.on) === g ? selected : membersOf(slide, g).pop() || null };
+}
+
+// ---------- the layout's glues on the canvas ----------
+
+const ADD_FOR = { text: ['text', 'Text'], media: ['figure', 'Figure'], figure: ['figure', 'Figure'], plot: ['plot', 'Plot'], table: ['table', 'Table'], input: ['slider', 'Slider'], any: ['text', 'Text'] };
+
+/** The layout's (and master's) glues, faint; the empty ones with buttons adding what they take (only while editing). */
+export function showLayoutGlues(canvas) {
+    const slide = editedSlide();
+    if (!slide || !canvas || isEditingGroup()) return;
+    const glues = [...layoutGlues(slide), ...masterGlues(slide)];
+    if (!glues.length) return;
+    const layer = document.createElement('div');
+    layer.className = 'layout-empty-slots';
+    layer.innerHTML = glues.map(g => {
+        const empty = !membersOf(slide, g).length && !(slide.elements || []).some(x => x.on && findGlue(glues, x.on) === g);
+        const nestedHolder = glues.some(x => x.on && findGlue(glues, x.on) === g);
+        const adds = empty && !nestedHolder
+            ? [...new Set(String(g.accepts || 'any').split(',').map(a => ADD_FOR[a.trim()]).filter(Boolean).map(a => a.join('|')))].map(a => a.split('|'))
+            : [];
+        const line = Number(g.width) < 2 || Number(g.height) < 2;
+        return `<div class="layout-empty${empty ? ' empty' : ''}${line ? ' line' : ''}" style="left:${g.x}px; top:${g.y}px; width:${Math.max(2, g.width)}px; height:${Math.max(2, g.height)}px;">
+            <span class="layout-empty-name">${(g.dir || 'down') === 'right' ? '→' : '↓'} ${escapeHtml(g.name || `glue ${g.id}`)}</span>
+            ${adds.length ? `<span class="layout-empty-adds">${adds.map(([type, label]) => `<button type="button" data-slot-add="${type}" data-glue="${escapeHtml(glueRef(g))}" title="Add a ${label.toLowerCase()} hanging from this glue">＋ ${label}</button>`).join('')}</span>` : ''}
+        </div>`;
+    }).join('');
+    canvas.insertBefore(layer, canvas.firstChild);
+    layer.addEventListener('mousedown', (e) => { if (e.target.closest('[data-slot-add]')) e.stopPropagation(); });
+    layer.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-slot-add]');
+        if (!b) return;
+        e.stopPropagation();
+        import('./editor.js').then(m => m.insertElement(b.dataset.slotAdd, { on: b.dataset.glue }));
+    });
+}
+
 // ---------- the panels ----------
 
-const LABELS = { split: 'Column split (% of the slide)', gap: 'Gap (%)', caption: 'Caption height (%)' };
+const LABELS = { split: 'Column split (% of the slide)', space: 'Space between columns (%)', caption: 'Caption height (%)' };
 const paramLabel = (k) => LABELS[k] || k;
 
-/** The slide's panel: its layout (the master's offered ones first) and the layout's parameters for this slide. */
+/** A small picture of a layout: its glues, with their direction. */
+export function layoutPreview(layout, { showTitle = true } = {}) {
+    const W = 160, H = 90;
+    const params = layout.params || {};
+    const boxes = (layout.glues || []).filter(g => !g.on).map(g => {
+        const b = layoutBox(g, params, W, H);
+        const down = (g.dir || GLUE_DEFAULTS.dir) !== 'right';
+        const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        const arrow = down
+            ? `M${cx} ${b.y + 6}V${b.y + b.height - 6}M${cx - 4} ${b.y + b.height - 10}L${cx} ${b.y + b.height - 6}L${cx + 4} ${b.y + b.height - 10}`
+            : `M${b.x + 6} ${cy}H${b.x + b.width - 6}M${b.x + b.width - 10} ${cy - 4}L${b.x + b.width - 6} ${cy}L${b.x + b.width - 10} ${cy + 4}`;
+        return `<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="2" class="lp-glue"/><path d="${arrow}" class="lp-arrow"/>`;
+    }).join('');
+    const title = showTitle && layout.title !== 'own' ? `<rect x="8" y="4.5" width="144" height="10" rx="2" class="lp-title"/>` : '';
+    return `<svg viewBox="0 0 ${W} ${H}" class="layout-preview" aria-hidden="true">${title}${boxes}</svg>`;
+}
+
+/** The slide's panel: its layout (pictures, the master's first), the layout's parameters, its title. */
 export function slideLayoutField(slide, masterName) {
     if (state.editingMasterIndex !== null) return '';
     const { offered, others } = layoutsFor(masterName);
-    const opt = (l) => `<option value="${escapeHtml(l.name)}" ${l.name === slide.layout ? 'selected' : ''}>${escapeHtml(l.label || l.name)}</option>`;
-    const options = `<option value="" ${slide.layout ? '' : 'selected'}>None (everything placed by hand)</option>`
-        + (others.length
-            ? `<optgroup label="This master's layouts">${offered.map(opt).join('')}</optgroup><optgroup label="Other layouts">${others.map(opt).join('')}</optgroup>`
-            : offered.map(opt).join(''))
-        + (slide.layout && !getLayout(slide.layout) ? `<option value="${escapeHtml(slide.layout)}" selected>${escapeHtml(slide.layout)} (unknown)</option>` : '');
-    const layout = slide.layout ? getLayout(slide.layout) : null;
-    let extra = '';
-    if (layout) {
-        const params = paramsFor(slide, layout);
-        extra += Object.keys(layout.params || {}).filter(k => Number.isFinite(Number(layout.params[k]))).map(k => `
-            <div class="prop-group">
-                <label title="This slide's value (the layout's: ${escapeHtml(String(layout.params[k]))}); empty: the layout's">${escapeHtml(paramLabel(k))}</label>
-                <input type="number" class="prop-control" step="1" data-layout-param="${escapeHtml(k)}"
-                       value="${slide.layoutParams && slide.layoutParams[k] !== undefined ? escapeHtml(String(params[k])) : ''}" placeholder="${escapeHtml(String(layout.params[k]))}">
-            </div>`).join('');
-        const free = (slide.elements || []).filter(el => !el.inLayout && canBeLaidOut(el)).length;
-        const laid = (slide.elements || []).filter(el => el.inLayout).length;
-        extra += `<p class="prop-hint">Objects without a position of their own are placed by the layout, in order (${laid} now). Dragged onto another slot: they move there; dropped outside the slots or resized: they become free (placed by hand). Hold <strong>Alt</strong> while dragging to never free one.</p>`;
-        if (free) extra += `<button class="btn btn-secondary" data-layout-op="all-in" style="width: 100%;">⇩ Put the ${free} free object${free === 1 ? '' : 's'} in the layout</button>`;
-    }
-    return `
+    const card = (l) => `<button type="button" class="layout-card${l.name === slide.layout ? ' on' : ''}" data-layout-pick="${escapeHtml(l.name)}" title="${escapeHtml(l.label || l.name)}">${layoutPreview(l)}<span>${escapeHtml(l.label || l.name)}</span></button>`;
+    const none = `<button type="button" class="layout-card${slide.layout ? '' : ' on'}" data-layout-pick="" title="No layout: everything placed by hand"><svg viewBox="0 0 160 90" class="layout-preview"><path d="M60 30L100 60M100 30L60 60" class="lp-arrow"/></svg><span>None</span></button>`;
+    const grid = (list) => `<div class="layout-cards">${list.map(card).join('')}</div>`;
+    let html = `
         <div class="prop-group">
-            <label for="slide-layout" title="A layout places the slide's objects in its slots: no positions to set by hand">Layout</label>
-            <select id="slide-layout" class="prop-control" data-layout-op="layout">${options}</select>
-        </div>${extra}`;
+            <label title="A layout's glues arrange the slide's objects: no positions to set by hand">Layout${slide.layout ? `: <strong>${escapeHtml((getLayout(slide.layout) || {}).label || slide.layout)}</strong>` : ''}</label>
+            <details class="layout-picker">
+                <summary>${slide.layout ? 'Change the layout' : 'Choose a layout'}</summary>
+                ${others.length ? `<div class="layout-group-label">This master's layouts</div>${grid(offered)}<div class="layout-group-label">Other layouts</div><div class="layout-cards">${none}${others.map(card).join('')}</div>` : `<div class="layout-cards">${none}${offered.map(card).join('')}</div>`}
+            </details>
+        </div>`;
+    const layout = slide.layout ? getLayout(slide.layout) : null;
+    if (slide.layout && !layout) html += `<p class="prop-hint">The layout <strong>${escapeHtml(slide.layout)}</strong> isn't defined (layouts.gl?).</p>`;
+    if (!layout) return html;
+    const params = paramsFor(slide, layout);
+    html += Object.keys(layout.params || {}).filter(k => Number.isFinite(Number(layout.params[k]))).map(k => `
+        <div class="prop-group">
+            <label title="This slide's value (the layout's: ${escapeHtml(String(layout.params[k]))}); empty: the layout's">${escapeHtml(paramLabel(k))}</label>
+            <input type="number" class="prop-control" step="1" data-layout-param="${escapeHtml(k)}"
+                   value="${slide.layoutParams && slide.layoutParams[k] !== undefined ? escapeHtml(String(params[k])) : ''}" placeholder="${escapeHtml(String(layout.params[k]))}">
+        </div>`).join('');
+    // the title: the master's (\slidetitle), or the layout's own (title slides)
+    const masterTitle = masterShowsTitle(slide);
+    if (layout.title !== 'own' && !masterTitle) {
+        html += `<p class="prop-hint">The slide's title comes from its master (a text showing <code>\\slidetitle</code>), which has none yet.</p>
+            <button class="btn btn-secondary" data-layout-op="master-title" style="width: 100%;">＋ Put the slide title on the master</button>`;
+    } else if (layout.title === 'own' && masterTitle) {
+        html += `<p class="prop-hint">This layout has its own title, but the slide's master shows one too.</p>
+            <button class="btn btn-secondary" data-layout-op="no-master" style="width: 100%;">No master for this slide</button>`;
+    }
+    const free = (slide.elements || []).filter(el => !el.on && canHang(el) && el.type !== 'glue').length;
+    html += `<p class="prop-hint">Objects hang from the layout's glues, in order (dashed on the canvas). Drag one onto another glue to move it; drop it outside them, resize it or nudge it with the arrows and it becomes free (placed by hand). Hold <strong>Alt</strong> while dragging to keep it as it is.</p>`;
+    if (free) html += `<button class="btn btn-secondary" data-layout-op="all-in" style="width: 100%;">⇩ Hang the ${free} free object${free === 1 ? '' : 's'} from the layout</button>`;
+    html += `<button class="btn btn-secondary" data-layout-op="own" style="width: 100%; margin-top: 6px;" title="Copies the layout's glues onto this slide, to change them here only">Make the layout this slide's own</button>`;
+    return html;
 }
 
 /** A master's panel: the layouts its slides are offered first. */
@@ -186,46 +333,109 @@ export function masterLayoutsField(master) {
     const chosen = String(master.layouts || '').split(',').map(s => s.trim()).filter(Boolean);
     return `
         <div class="prop-group">
-            <label title="New slides using this master are offered these layouts first (none ticked: all of them)">Layouts it offers</label>
+            <label title="Its slides are offered these layouts first (none ticked: all of them)">Layouts it offers</label>
             <div class="layout-choices">${allLayouts().map(l => `
                 <label class="prop-check"><input type="checkbox" data-master-layout="${escapeHtml(l.name)}" ${chosen.includes(l.name) ? 'checked' : ''}> ${escapeHtml(l.label || l.name)}</label>`).join('')}
             </div>
         </div>`;
 }
 
-/** An element's panel: in the layout (which slot), or free. */
+/** An object's panel: the glue it hangs from, or free. */
 export function elementLayoutField(el) {
-    const slide = laidSlide();
-    if (!slide || !canBeLaidOut(el)) return '';
-    const layout = getLayout(slide.layout);
-    if (!el.inLayout) {
+    const slide = hangSlide();
+    if (!slide || !canHang(el)) return '';
+    const glues = gluesOf(slide).filter(g => g !== el && !(el.type === 'glue' && hangsUnder(slide, g, el)));
+    if (!glues.length) return '';
+    const current = el.on ? findGlue(glues, el.on) : null;
+    const options = (withNone) => (withNone ? `<option value="" selected>Hang it from…</option>` : '')
+        + glues.map(g => `<option value="${escapeHtml(glueRef(g))}" ${g === current ? 'selected' : ''}>${escapeHtml(glueLabel(g))}${accepts(g, el) ? '' : ' ·'}</option>`).join('');
+    if (!current) {
         return `
         <div class="prop-group layout-status">
-            <label>Layout</label>
+            <label>Glue</label>
             <div class="prop-inline"><span class="layout-free">Free (placed by hand)</span>
-                <button class="btn btn-secondary" data-layout-op="back" title="Placed by the layout again (its x / y are no longer written)">Back to the layout</button></div>
+                <select class="prop-control" data-layout-op="hang">${options(true)}</select></div>
         </div>`;
     }
-    const group = assign(slide, layout).find(g => g.els.includes(el));
-    const slots = layout.slots.filter(s => accepts(s, el));
-    const options = `<option value="" ${el.slot ? '' : 'selected'}>Next free slot${group && !el.slot ? ` (${escapeHtml(group.slot.name)})` : ''}</option>`
-        + slots.map(s => `<option value="${escapeHtml(s.name)}" ${el.slot === s.name ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
     return `
         <div class="prop-group layout-status">
-            <label title="Placed by the slide's layout (${escapeHtml(layout.label || layout.name)}): its position isn't written">In the layout: slot</label>
+            <label title="It hangs from this glue: its position is the glue's (not written)">Hangs from</label>
             <div class="prop-inline">
-                <select class="prop-control" data-layout-op="slot">${options}</select>
+                <select class="prop-control" data-layout-op="hang">${options(false)}</select>
                 <button class="btn btn-secondary" data-layout-op="free" title="Placed by hand from now on, where it is">Free it</button>
             </div>
         </div>`;
 }
 
-/** The panel's layout controls (change and click); true if handled. */
+/** Does glue `g` hang (directly or not) from `el`? */
+function hangsUnder(slide, g, el) {
+    const glues = gluesOf(slide);
+    let cur = g;
+    const seen = new Set();
+    while (cur && cur.on && !seen.has(cur)) { seen.add(cur); cur = findGlue(glues, cur.on); if (cur === el) return true; }
+    return false;
+}
+
+/** The slide takes layout `name` (or none): its objects move to the new layout's glues. */
+export function setLayout(slide, name) {
+    const before = gluesOf(slide);
+    const hadLayoutGlue = (el) => { const g = el.on && findGlue(before, el.on); return g && g.layout; };
+    const was = slide.layout;
+    if (name) slide.layout = name; else delete slide.layout;
+    if (slide.layoutParams && was !== slide.layout) delete slide.layoutParams;
+    const els = slide.elements || [];
+    if (!slide.layout) { els.forEach(el => { if (hadLayoutGlue(el)) freeElement(el); }); return; }
+    const after = gluesOf(slide);
+    const nothingHung = !els.some(el => el.on);
+    els.forEach(el => {
+        if (el.type === 'glue' || !canHang(el)) return;
+        // hanging from the old layout: the glue of the same name, else the first that takes it;
+        // a slide that had no layout: its objects all hang from the new one
+        if (hadLayoutGlue(el) || (!was && nothingHung)) {
+            const same = el.on && findGlue(after, el.on);
+            const g = same && same.layout ? same : glueFor(slide, el);
+            if (g) el.on = glueRef(g); else freeElement(el);
+        }
+    });
+}
+
+/** Copies the layout's glues onto the slide (glue elements, where they are now) and drops the layout. */
+function makeOwn(slide) {
+    const glues = layoutGlues(slide);
+    glues.forEach(g => {
+        const el = { type: 'glue', id: allocateId(), name: g.name, x: Math.round(g.x), y: Math.round(g.y), width: Math.round(g.width), height: Math.round(g.height) };
+        ['dir', 'align', 'pack', 'fit', 'wrap', 'accepts', 'on'].forEach(k => { if (g[k] !== undefined && g[k] !== GLUE_DEFAULTS[k]) el[k] = g[k]; });
+        if (Math.round(g.gap) !== GLUE_DEFAULTS.gap) el.gap = Math.round(g.gap);
+        slide.elements.unshift(el);
+    });
+    delete slide.layout;
+    delete slide.layoutParams;
+}
+
+/** A text with the slide's title at the top of the slide's master (a master made if there is none). */
+function titleOnMaster(slide) {
+    let m = masterOf(slide);
+    if (!m) {
+        if (!(state.masters || []).length) createMaster();
+        m = state.masters[0];
+        if (slide.master === 'none') setSlideMaster(slide, m.name);
+    }
+    const W = state.slideWidth, H = state.slideHeight;
+    m.elements.push({
+        type: 'text', id: allocateId(), x: Math.round(0.05 * W), y: Math.round(0.05 * H), width: Math.round(0.9 * W), height: Math.round(0.12 * H),
+        content: '\\slidetitle', fontSize: Math.round(60 * W / 1920), textAlign: 'left',
+    });
+}
+
+/** The panel's layout and glue controls (change and click); true if handled. */
 export function onLayoutPanel(e, el) {
     const t = e.target;
     const slide = currentSlide();
     if (!slide) return false;
-    const op = t.closest && t.closest('[data-layout-op]') ? t.closest('[data-layout-op]').dataset.layoutOp : null;
+    const opNode = t.closest && t.closest('[data-layout-op]');
+    const op = opNode ? opNode.dataset.layoutOp : null;
+    const pick = t.closest && t.closest('[data-layout-pick]');
+    if (e.type === 'click' && pick) { setLayout(slide, pick.dataset.layoutPick); return true; }
     if (e.type === 'change' && t.dataset.layoutParam) {
         const k = t.dataset.layoutParam;
         slide.layoutParams = { ...(slide.layoutParams || {}) };
@@ -242,66 +452,29 @@ export function onLayoutPanel(e, el) {
         else delete master.layouts;
         return true;
     }
-    if (e.type === 'change' && op === 'layout') {
-        const had = slide.layout;
-        if (t.value) slide.layout = t.value; else delete slide.layout;
-        if (slide.layoutParams && had !== slide.layout) delete slide.layoutParams;
-        if (!slide.layout) (slide.elements || []).forEach(x => { if (x.inLayout) freeElement(x); });
-        else if (!had && !(slide.elements || []).some(x => x.inLayout)) {
-            // a slide that had no layout: its objects go in it (each can be freed again; Undo takes it all back)
-            const els = (slide.elements || []).filter(canBeLaidOut);
-            els.forEach(backToLayout);
-        }
+    if (e.type === 'change' && op === 'hang' && el) {
+        if (!t.value) return false;
+        el.on = t.value;
+        const g = findGlue(gluesOf(slide), t.value);
+        if (g) keepingSelection(() => { const list = slide.elements; list.splice(list.indexOf(el), 1); const ms = membersOf(slide, g); list.splice(ms.length ? list.indexOf(ms[ms.length - 1]) + 1 : list.length, 0, el); });
         return true;
     }
-    if (e.type === 'change' && op === 'slot' && el) {
-        if (t.value) el.slot = t.value; else delete el.slot;
+    if (e.type !== 'click') return false;
+    if (op === 'free' && el) { freeElement(el); return true; }
+    if (op === 'all-in') {
+        (slide.elements || []).filter(x => !x.on && canHang(x) && x.type !== 'glue').forEach(x => { const g = glueFor(slide, x); if (g) x.on = glueRef(g); });
         return true;
     }
-    if (e.type === 'click' && op === 'free' && el) { freeElement(el); return true; }
-    if (e.type === 'click' && op === 'back' && el) { backToLayout(el); return true; }
-    if (e.type === 'click' && op === 'all-in') {
-        (slide.elements || []).filter(x => !x.inLayout && canBeLaidOut(x)).forEach(backToLayout);
-        return true;
-    }
+    if (op === 'own') { makeOwn(slide); return true; }
+    if (op === 'master-title') { titleOnMaster(slide); return true; }
+    if (op === 'no-master') { setSlideMaster(slide, 'none'); return true; }
     return false;
 }
 
-/** A new slide after `prev`: the same layout as it (a title slide is followed by title and content). */
+/** A new slide after `prev`: the same layout as it (after a title or section slide: title and content). */
 export function layoutForNewSlide(prev) {
     if (!prev || !prev.layout) return null;
-    if (prev.layout === 'title' || prev.layout === 'section') return getLayout('title-content') ? 'title-content' : null;
+    const l = getLayout(prev.layout);
+    if (l && l.title === 'own') return getLayout('title-content') ? 'title-content' : null;
     return prev.layout;
-}
-
-// ---------- empty slots on the canvas ----------
-
-const ADD_FOR = { text: ['text', 'Text'], media: ['figure', 'Figure'], figure: ['figure', 'Figure'], plot: ['plot', 'Plot'], table: ['table', 'Table'], any: ['text', 'Text'] };
-
-/** The slots nothing fills yet, faint, each with a button adding what it takes (only while editing). */
-export function showEmptySlots(canvas) {
-    const slide = laidSlide();
-    if (!slide || !canvas) return;
-    const layout = getLayout(slide.layout);
-    const params = paramsFor(slide, layout);
-    const empty = assign(slide, layout).filter(g => !g.els.length);
-    if (!empty.length) return;
-    const layer = document.createElement('div');
-    layer.className = 'layout-empty-slots';
-    layer.innerHTML = empty.map(({ slot }) => {
-        const b = slotBox(slot, params);
-        const adds = [...new Set(slot.accepts.map(a => ADD_FOR[a]).filter(Boolean).map(a => a.join('|')))].map(a => a.split('|'));
-        return `<div class="layout-empty" style="left:${b.x}px; top:${b.y}px; width:${b.width}px; height:${b.height}px;">
-            <span class="layout-empty-name">${escapeHtml(slot.name)}</span>
-            <span class="layout-empty-adds">${adds.map(([type, label]) => `<button type="button" data-slot-add="${type}" data-slot="${escapeHtml(slot.name)}" title="Add a ${label.toLowerCase()} in this slot">＋ ${label}</button>`).join('')}</span>
-        </div>`;
-    }).join('');
-    canvas.insertBefore(layer, canvas.firstChild);
-    layer.addEventListener('mousedown', (e) => { if (e.target.closest('[data-slot-add]')) e.stopPropagation(); });
-    layer.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-slot-add]');
-        if (!b) return;
-        e.stopPropagation();
-        import('./editor.js').then(m => m.insertElement(b.dataset.slotAdd, { slot: b.dataset.slot }));
-    });
 }

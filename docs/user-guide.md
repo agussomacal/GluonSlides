@@ -359,13 +359,13 @@ A **master slide** holds what every slide shows: a background, a logo, a footer 
 
 Slides use the first master unless they say `master:none` or `master:Name`.
 
-### Layouts
+### Layouts and glue
 
-A **layout** places a slide's objects for you, in **slots**: a title at the top, text on the left, a figure on the right… With no object selected, the slide panel has **Layout** (the master's layouts first) and its settings for this slide, such as the column split. Objects are placed in order, each in the next slot that takes it; new slides keep the layout of the slide before, and empty slots show **＋ Text** / **＋ Figure** buttons.
+A **glue** is a box or a line that arranges the objects hanging from it: one under the other (or side by side), aligned, shrunk together when they don't fit. A **layout** is a set of glues: with no object selected, the slide panel shows a picture of each layout (the master's first) and its settings for this slide, such as the column split. The slide's title comes from the master (a text showing `\slidetitle`; the panel offers to add it), so layouts never add a second title. New slides keep the layout of the slide before; the layout's empty glues show **＋ Text** / **＋ Figure** buttons.
 
-Drag an object onto another slot to move it there (the slots show while you drag). Drop it outside the slots — or resize it, or nudge it with the arrow keys — and it becomes **free**, placed by hand; the note that appears, or its panel, has **Back to the layout**. Hold **Alt** while dragging to never free it.
+Drag an object onto another glue to hang it there (the glues show while you drag). Drop it outside them — or resize it, or nudge it with the arrow keys — and it becomes **free**, placed by hand; the note that appears, or its panel, hangs it again. Hold **Alt** while dragging to keep it as it is. Draw your own glues with the toolbar's **Glue** menu (a column, a row, or a line objects hang from), and set how they arrange in their panel.
 
-Ten layouts come with the app (title, section, title and content, text and figure, two columns, one or two figures, a grid, a comparison); your own go in `layouts.gl`, and a master can say which layouts it offers (**Layouts it offers**, while editing it). The details: [layouts.md](layouts.md).
+Eleven layouts come with the app; your own go in `layouts.gl`, a slide can **make its layout its own** to change it there only, and a master can say which layouts it offers (**Layouts it offers**, while editing it). The details: [layouts.md](layouts.md).
 
 ### Macros (reusable components)
 

@@ -1,31 +1,41 @@
 // ============================================================
-// core/layouts.js — Slide layouts: named sets of slots that place a
-// slide's elements by their order, so they need no x / y of their own
-// (docs/layouts.md).
+// core/layouts.js — Glue and layouts (docs/layouts.md).
 //
-//   .layout {text-figure} split:45 gap:3
-//   	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-//   	.slot {text} x:5 y:21 width:"=split" height:70 accepts:text,table fill:stack
-//   	.slot {figure} x:"=5 + split + gap" y:21 width:"=90 - split - gap" height:70 accepts:media fill:fit
+// A GLUE is a box (or a line: a box with no thickness) that arranges the
+// objects hanging from it, in order, one after the other in its
+// direction:
 //
-//   .slide {Results} layout:text-figure split:40 id:10
-//   .element.text id:11            ← no x / y: placed by the layout (the title slot)
-//   .element.plot id:12            ← the next slot that takes it
-//   .element.text id:13 x:… y:…    ← x / y written: free, placed by hand
+//   .element.glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
+//   .element.text id:21 on:body          ← hangs from it: no x / y written
+//   .element.figure id:22 on:body
 //
-// Slot geometry is in percent of the slide; a value may be a formula of
-// the layout's parameters ("=split"), which a slide may change
-// (split:40). Each element without x / y goes, in order, to the first
-// slot that accepts it and has room (fit: one; stack / row / grid: any
-// number), or to the slot `slot:` names. Positions are computed when the
-// slide is drawn (applyLayouts, before formulas) and not saved.
+//   dir    down | right            the order's direction
+//   align  start | center | end    across it (left / center / right going down,
+//                                  top / center / bottom going right; on a line:
+//                                  which side the objects hang on)
+//   pack   start | center | end | spread   along it
+//   gap    pixels between objects
+//   fit    none | shrink | fill     too long: shrink them together (shrink, fill);
+//                                  fill also grows them to the box's width (height)
+//   wrap   yes: rows / columns (a grid)
+//   accepts what new objects it takes first (text, media, input, any…)
+//
+// A glue can hang from another glue (on:), so rows of columns are glues
+// in a glue. A LAYOUT is a named set of glues, in percent of the slide
+// (formulas of the layout's parameters allowed), used by a slide by
+// reference (layout:text-figure split:40): its glues are on every slide
+// using it, not copied. A slide's objects hang from its own glues, its
+// layout's or its master's, by name (or id).
+//
+// Positions are computed when slides are drawn (applyLayouts, before
+// formulas: a formula on x still wins) and are not saved.
 // ============================================================
 
 import { state } from './state.js';
 import { compileFormula } from './liveEngine.js';
 import { ElementRegistry } from './registry.js';
 
-// what a slot's `accepts` names: element types, or groups of them
+// what a glue's `accepts` names: element types, or groups of them
 const KIND_GROUPS = {
     text: ['text', 'columns'],
     media: ['figure', 'plot', 'table', 'macro', 'group', 'shape', 'path'],
@@ -34,75 +44,77 @@ const KIND_GROUPS = {
     any: null,
 };
 
-/** The layouts that come with the app (a project's layouts.gl can add to them or redefine one). */
-export const BUILTIN_LAYOUTS = `
-.layout {title} label:"Title slide"
-	.slot {title} x:8 y:30 width:84 height:20 accepts:text fill:fit
-	.slot {subtitle} x:8 y:54 width:84 height:30 accepts:text fill:stack
+export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap: 24, fit: 'shrink', wrap: 'no' };
 
-.layout {section} label:"Section"
-	.slot {title} x:8 y:38 width:84 height:24 accepts:text fill:fit
+/**
+ * The layouts that come with the app. Glue boxes are in percent of the
+ * slide; `gap` in pixels (of a 1920-wide slide). The slide's title comes
+ * from its master (a text with \slidetitle), except title:own layouts.
+ */
+export const BUILTIN_LAYOUTS = `
+.layout {title} label:"Title slide" title:own
+	.glue {main} x:10 y:22 width:80 height:56 dir:down align:center pack:center gap:40 accepts:any
+
+.layout {section} label:"Section" title:own
+	.glue {main} x:10 y:30 width:80 height:40 dir:down align:center pack:center accepts:any
 
 .layout {title-content} label:"Title and content"
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {body} x:5 y:21 width:90 height:71 accepts:any fill:stack
+	.glue {body} x:5 y:21 width:90 height:72 dir:down align:start accepts:any
 
-.layout {text-figure} label:"Text, figure on the right" split:45 gap:3
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {text} x:5 y:21 width:"=split" height:71 accepts:text,table,input fill:stack
-	.slot {figure} x:"=5 + split + gap" y:21 width:"=90 - split - gap" height:71 accepts:media fill:stack
+.layout {text-figure} label:"Text, figure on the right" split:45 space:3
+	.glue {text} x:5 y:21 width:"=split" height:72 dir:down align:start accepts:text,table,input
+	.glue {figure} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:center pack:center accepts:media
 
-.layout {figure-text} label:"Figure on the left, text" split:55 gap:3
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {figure} x:5 y:21 width:"=split" height:71 accepts:media fill:stack
-	.slot {text} x:"=5 + split + gap" y:21 width:"=90 - split - gap" height:71 accepts:text,table,input fill:stack
+.layout {figure-text} label:"Figure on the left, text" split:55 space:3
+	.glue {figure} x:5 y:21 width:"=split" height:72 dir:down align:center pack:center accepts:media
+	.glue {text} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:start accepts:text,table,input
 
-.layout {two-columns} label:"Two columns" split:50 gap:3
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {left} x:5 y:21 width:"=split - gap / 2" height:71 accepts:any fill:stack max:2
-	.slot {right} x:"=5 + split + gap / 2" y:21 width:"=90 - split - gap / 2" height:71 accepts:any fill:stack
+.layout {two-columns} label:"Two columns" split:50 space:3
+	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:start accepts:any
+	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:start accepts:any
+
+.layout {comparison} label:"Comparison: two columns, text over figure" split:50 space:3
+	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:center accepts:any
+	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:center accepts:any
 
 .layout {figure} label:"One big figure" caption:12
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {figure} x:5 y:20 width:90 height:"=72 - caption" accepts:media fill:fit
-	.slot {caption} x:5 y:"=94 - caption" width:90 height:"=caption" accepts:text fill:stack
+	.glue {figure} x:5 y:21 width:90 height:"=70 - caption" dir:down align:center pack:center fit:fill accepts:media
+	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:down align:center accepts:text
 
 .layout {two-figures} label:"Two figures side by side" caption:10
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {figures} x:5 y:20 width:90 height:"=72 - caption" accepts:media fill:row
-	.slot {caption} x:5 y:"=94 - caption" width:90 height:"=caption" accepts:text fill:row
+	.glue {figures} x:5 y:21 width:90 height:"=70 - caption" dir:right align:center pack:spread gap:48 fit:fill accepts:media
+	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:right align:start pack:spread gap:48 accepts:text
 
 .layout {grid} label:"A grid of figures"
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {figures} x:5 y:20 width:90 height:72 accepts:media fill:grid
-	.slot {notes} x:5 y:93 width:90 height:5 accepts:text fill:row
+	.glue {figures} x:5 y:21 width:90 height:66 dir:right align:center pack:center fit:fill wrap:yes accepts:media
+	.glue {notes} x:5 y:89 width:90 height:7 dir:right align:center accepts:text
 
-.layout {comparison} label:"Comparison (two columns, text over figure)" split:50 gap:3
-	.slot {title} x:5 y:5 width:90 height:12 accepts:text fill:fit
-	.slot {left-text} x:5 y:20 width:"=split - gap / 2" height:16 accepts:text fill:fit
-	.slot {right-text} x:"=5 + split + gap / 2" y:20 width:"=90 - split - gap / 2" height:16 accepts:text fill:fit
-	.slot {left-figure} x:5 y:38 width:"=split - gap / 2" height:54 accepts:media fill:fit
-	.slot {right-figure} x:"=5 + split + gap / 2" y:38 width:"=90 - split - gap / 2" height:54 accepts:media fill:fit
+.layout {rows} label:"Two rows of objects"
+	.glue {top} x:5 y:21 width:90 height:34 dir:right align:center pack:spread accepts:any
+	.glue {bottom} x:5 y:59 width:90 height:34 dir:right align:center pack:spread accepts:any
 `;
 
-// ---------- reading and writing ----------
+// ---------- reading and writing layouts ----------
 
-/** [{ name, label, params, slots, source }] from .layout blocks (slots as their own lines). */
+const GLUE_KEYS = ['x', 'y', 'width', 'height', 'dir', 'align', 'pack', 'gap', 'fit', 'wrap', 'accepts', 'on'];
+
+/** [{ name, label, title, params, glues, source }] from .layout blocks (each glue on its own .glue line). */
 export function parseLayouts(text, source, parseLine) {
     const out = [];
     let cur = null;
     String(text || '').split('\n').forEach(raw => {
         const line = raw.replace(/\s+$/, '');
         if (!line.trim() || line.trim().startsWith('#')) return;
-        const m = /^\s*\.(layout|slot)\b(.*)$/.exec(line);
+        const m = /^\s*\.(layout|glue)\b(.*)$/.exec(line);
         if (!m) return;
         const { braceArg, params } = parseLine(m[2]);
         if (m[1] === 'layout') {
-            const { label, ...rest } = params;
-            cur = { name: braceArg, label: label || braceArg, params: numbersOf(rest), slots: [], source };
+            const { label, title, ...rest } = params;
+            cur = { name: braceArg, label: label || braceArg, params: numbersOf(rest), glues: [], source };
+            if (title === 'own') cur.title = 'own';
             out.push(cur);
         } else if (cur) {
-            cur.slots.push(slotFrom(braceArg, params));
+            cur.glues.push(glueSpec(braceArg, params));
         }
     });
     return out;
@@ -112,27 +124,23 @@ function numbersOf(params) {
     return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, Number.isFinite(Number(v)) && v !== '' ? Number(v) : v]));
 }
 
-function slotFrom(name, params) {
+function glueSpec(name, params) {
     const num = (v, d) => (v === undefined || v === '' ? d : Number.isFinite(Number(v)) ? Number(v) : String(v));
-    return {
-        name,
-        x: num(params.x, 0), y: num(params.y, 0), width: num(params.width, 100), height: num(params.height, 100),
-        accepts: String(params.accepts || 'any').split(',').map(s => s.trim()).filter(Boolean),
-        fill: ['fit', 'stack', 'row', 'grid'].includes(params.fill) ? params.fill : 'stack',
-        max: params.max !== undefined ? Number(params.max) : undefined,
-        align: params.align,
-    };
+    const spec = { name, x: num(params.x, 0), y: num(params.y, 0), width: num(params.width, 100), height: num(params.height, 100) };
+    ['dir', 'align', 'pack', 'fit', 'wrap', 'accepts', 'on'].forEach(k => { if (params[k] !== undefined && params[k] !== '') spec[k] = params[k]; });
+    if (params.gap !== undefined && params.gap !== '') spec.gap = num(params.gap, GLUE_DEFAULTS.gap);
+    return spec;
 }
 
 /** The .layout block of one layout, as written in layouts.gl. */
 export function serializeLayout(layout, encode) {
-    // formulas always quoted (x:"=margin"), as elements' are
+    // formulas always quoted (x:"=split"), as elements' are
     const quote = (v) => (typeof v === 'string' && v.trim().startsWith('=') ? `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : encode(v));
     const p = Object.entries(layout.params || {}).map(([k, v]) => `${k}:${quote(v)}`).join(' ');
-    const lines = [`.layout {${layout.name}}${layout.label && layout.label !== layout.name ? ` label:${quote(layout.label)}` : ''}${p ? ` ${p}` : ''}`];
-    layout.slots.forEach(s => {
-        const extra = [s.max !== undefined ? `max:${s.max}` : '', s.align ? `align:${s.align}` : ''].filter(Boolean).join(' ');
-        lines.push(`\t.slot {${s.name}} x:${quote(s.x)} y:${quote(s.y)} width:${quote(s.width)} height:${quote(s.height)} accepts:${s.accepts.join(',')} fill:${s.fill}${extra ? ` ${extra}` : ''}`);
+    const lines = [`.layout {${layout.name}}${layout.label && layout.label !== layout.name ? ` label:${quote(layout.label)}` : ''}${layout.title === 'own' ? ' title:own' : ''}${p ? ` ${p}` : ''}`];
+    (layout.glues || []).forEach(g => {
+        const parts = GLUE_KEYS.filter(k => g[k] !== undefined && g[k] !== '').map(k => `${k}:${quote(g[k])}`);
+        lines.push(`\t.glue {${g.name}} ${parts.join(' ')}`);
     });
     return lines;
 }
@@ -165,31 +173,6 @@ export function layoutsFor(masterName) {
     return { offered: offered.map(n => all.find(l => l.name === n)).filter(Boolean), others: all.filter(l => !offered.includes(l.name)) };
 }
 
-// ---------- placing ----------
-
-const kindOf = (el) => el.type;
-
-/** Does slot `slot` take element `el`? */
-export function accepts(slot, el) {
-    return slot.accepts.some(a => {
-        const group = KIND_GROUPS[a];
-        if (a === 'any' || group === null) return true;
-        return group ? group.includes(kindOf(el)) : a === kindOf(el);
-    });
-}
-
-/** A slot's box in slide pixels, its formulas worked out with the layout's parameters (and the slide's). */
-export function slotBox(slot, params, W = state.slideWidth, H = state.slideHeight) {
-    const value = (v) => {
-        if (typeof v === 'number') return v;
-        const src = String(v).trim().replace(/^=\s*/, '');
-        const f = compileFormula(src, 'python');
-        if (f.error) return 0;
-        try { return Number(f.exec(Object.assign(Object.create(null), params))) || 0; } catch (e) { return 0; }
-    };
-    return { x: value(slot.x) / 100 * W, y: value(slot.y) / 100 * H, width: value(slot.width) / 100 * W, height: value(slot.height) / 100 * H };
-}
-
 /** The layout's parameters for a slide: its defaults, then the slide's own (split:40). */
 export function paramsFor(slide, layout) {
     const out = { ...(layout.params || {}) };
@@ -197,7 +180,81 @@ export function paramsFor(slide, layout) {
     return out;
 }
 
-const isMedia = (el) => ['figure', 'plot', 'table', 'macro', 'group', 'shape', 'path'].includes(el.type);
+/** A layout glue's box in slide pixels (percent of the slide, formulas of the parameters). */
+export function layoutBox(spec, params, W = state.slideWidth, H = state.slideHeight) {
+    const value = (v) => {
+        if (typeof v === 'number') return v;
+        const src = String(v).trim().replace(/^=\s*/, '');
+        const f = compileFormula(src, 'python');
+        if (f.error) return 0;
+        try { return Number(f.exec(Object.assign(Object.create(null), params))) || 0; } catch (e) { return 0; }
+    };
+    return { x: value(spec.x) / 100 * W, y: value(spec.y) / 100 * H, width: value(spec.width) / 100 * W, height: value(spec.height) / 100 * H };
+}
+
+// ---------- the glues of a slide ----------
+
+const layoutGlueCache = new WeakMap(); // slide → its layout's glues (the same objects from draw to draw)
+
+/** The master a slide shows (null for a master, or master:none). */
+export function masterOf(slide) {
+    if (!slide || !(state.slides || []).includes(slide) || slide.master === 'none') return null;
+    const list = state.masters || [];
+    return (slide.master && list.find(m => m.name === slide.master)) || list[0] || null;
+}
+
+/** The glues of a slide's layout (virtual: { type:'glue', name, …, layout: true }), boxes worked out. */
+export function layoutGlues(slide) {
+    const layout = slide && slide.layout ? getLayout(slide.layout) : null;
+    if (!layout) return [];
+    const params = paramsFor(slide, layout);
+    const kept = layoutGlueCache.get(slide) || [];
+    const scale = state.slideWidth / 1920;
+    const glues = layout.glues.map(spec => {
+        const box = spec.on ? { x: 0, y: 0, width: 0, height: 0 } : layoutBox(spec, params);
+        const prev = kept.find(g => g.name === spec.name && g.layoutName === layout.name);
+        return Object.assign(prev || {}, { ...GLUE_DEFAULTS, ...spec, ...box, gap: Number(spec.gap ?? GLUE_DEFAULTS.gap) * scale, type: 'glue', layout: true, layoutName: layout.name });
+    });
+    layoutGlueCache.set(slide, glues);
+    return glues;
+}
+
+/** The glue elements of a slide's master. */
+export function masterGlues(slide) {
+    const m = masterOf(slide);
+    return m ? (m.elements || []).filter(el => el.type === 'glue') : [];
+}
+
+/** The glues a slide's objects can hang from: its own glue elements, its layout's, its master's. */
+export function gluesOf(slide) {
+    if (!slide) return [];
+    return [...(slide.elements || []).filter(el => el.type === 'glue'), ...layoutGlues(slide), ...masterGlues(slide)];
+}
+
+/** The glue `ref` (a name or an id) names, among `glues`. */
+export function findGlue(glues, ref) {
+    if (ref === undefined || ref === null || ref === '') return null;
+    const r = String(ref);
+    return glues.find(g => g.name === r) || glues.find(g => g.id !== undefined && g.id !== null && String(g.id) === r) || null;
+}
+
+/** What an object writes in on: for glue `g` (its name, else its id). */
+export const glueRef = (g) => (g.name ? g.name : String(g.id));
+
+// ---------- arranging ----------
+
+/** Does glue `g` take element `el` first (its accepts)? */
+export function accepts(g, el) {
+    const list = String(g.accepts || 'any').split(',').map(s => s.trim()).filter(Boolean);
+    return list.some(a => {
+        const group = KIND_GROUPS[a];
+        if (a === 'any' || group === null) return true;
+        return group ? group.includes(el.type) : a === el.type;
+    });
+}
+
+const FLOW = new Set(['text', 'columns', 'table']); // as tall as their words, as wide as they are given
+const KEEPS_RATIO = new Set(['figure', 'plot', 'shape', 'path', 'macro', 'group']);
 
 /** About how tall a text is in a box this wide (its words, its font size). */
 function textHeight(el, width) {
@@ -211,105 +268,203 @@ function textHeight(el, width) {
 /** Its proportions (width ÷ height), as it was last drawn. */
 const aspect = (el) => (Number(el.ratio) > 0 ? Number(el.ratio) : Number(el.width) > 0 && Number(el.height) > 0 ? el.width / el.height : 4 / 3);
 
-/** Puts the elements of one slot in its box. */
-function fillSlot(slot, box, els) {
-    if (!els.length) return;
-    const gap = Math.min(box.width, box.height) * 0.04;
-    const contain = (el, b) => {
-        const a = aspect(el);
-        let w = b.width;
-        let h = w / a;
-        if (h > b.height) { h = b.height; w = h * a; }
-        return { x: b.x + (b.width - w) / 2, y: b.y + (b.height - h) / 2, width: w, height: h };
-    };
-    const place = (el, b) => {
-        if (isMedia(el) && el.type !== 'table' && !(Number(el.ratio) > 0)) el.ratio = Math.round(aspect(el) * 1000) / 1000; // kept from now on
-        const r = isMedia(el) && el.type !== 'table' ? contain(el, b) : b;
-        el.x = Math.round(r.x);
-        el.y = Math.round(r.y);
-        el.width = Math.max(10, Math.round(r.width));
-        el.height = Math.max(10, Math.round(r.height));
-    };
-    const fill = slot.fill === 'fit' && els.length > 1 ? 'stack' : slot.fill;
-    if (fill === 'fit') { place(els[0], box); return; }
-    if (fill === 'row' || fill === 'grid') {
-        const cols = fill === 'row' ? els.length : Math.ceil(Math.sqrt(els.length));
-        const rows = Math.ceil(els.length / cols);
-        const w = (box.width - gap * (cols - 1)) / cols;
-        const h = (box.height - gap * (rows - 1)) / rows;
-        els.forEach((el, i) => place(el, { x: box.x + (i % cols) * (w + gap), y: box.y + Math.floor(i / cols) * (h + gap), width: w, height: h }));
+const setBox = (el, b) => {
+    el.x = Math.round(b.x);
+    el.y = Math.round(b.y);
+    el.width = Math.max(4, Math.round(b.width));
+    el.height = Math.max(4, Math.round(b.height));
+};
+
+/** Puts the members of glue `g` in it, in order. */
+export function arrange(g, members) {
+    if (!members.length) return;
+    const down = (g.dir || 'down') !== 'right';
+    // along (A) and across (C): one piece of code for both directions
+    const A = down ? { pos: 'y', size: 'height' } : { pos: 'x', size: 'width' };
+    const C = down ? { pos: 'x', size: 'width' } : { pos: 'y', size: 'height' };
+    const length = Math.max(0, Number(g[A.size]) || 0);
+    const cross = Math.max(0, Number(g[C.size]) || 0);
+    const line = cross < 2; // a line: nothing to fill across; align says which side they hang on
+    const gap = Number.isFinite(Number(g.gap)) ? Number(g.gap) : GLUE_DEFAULTS.gap;
+    const fit = g.fit || GLUE_DEFAULTS.fit;
+    const align = g.align || GLUE_DEFAULTS.align;
+    const pack = g.pack || GLUE_DEFAULTS.pack;
+    members.forEach(el => { if (KEEPS_RATIO.has(el.type) && !(Number(el.ratio) > 0)) el.ratio = Math.round(aspect(el) * 1000) / 1000; });
+
+    // a grid: equal cells, each object as big as fits in its own
+    if (g.wrap === 'yes' && members.length > 1 && !line) {
+        const n = members.length;
+        const cols = Math.ceil(Math.sqrt(n));
+        const rows = Math.ceil(n / cols);
+        const cellW = (Number(g.width) - gap * (cols - 1)) / cols;
+        const cellH = (Number(g.height) - gap * (rows - 1)) / rows;
+        members.forEach((el, i) => {
+            const r = down ? i % rows : Math.floor(i / cols);
+            const c = down ? Math.floor(i / rows) : i % cols;
+            placeIn(el, { x: g.x + c * (cellW + gap), y: g.y + r * (cellH + gap), width: cellW, height: cellH });
+        });
         return;
     }
-    // stack: one under the other, each as tall as it needs (a figure: as its proportions ask), shrunk together to fit
-    const wants = els.map(el => (isMedia(el) && el.type !== 'table' ? box.width / aspect(el) : textHeight(el, box.width)));
-    const room = box.height - gap * (els.length - 1);
-    const total = wants.reduce((a, b) => a + b, 0);
-    const k = total > room ? room / total : 1;
-    let y = box.y;
-    els.forEach((el, i) => {
-        const h = wants[i] * k;
-        place(el, { x: box.x, y, width: box.width, height: h });
-        if (!isMedia(el) || el.type === 'table') el.height = Math.max(10, Math.round(h)); // a text: its share
-        y += h + gap;
+
+    // each one's size: [along, across, kind]
+    const sizes = members.map(el => {
+        const own = [Number(el[A.size]) || 100, Number(el[C.size]) || 100];
+        if (FLOW.has(el.type)) {
+            if (down) { const w = line ? own[1] : cross; return [textHeight(el, w), w, 'flow']; }
+            return [null, null, 'flow']; // a text in a row: a share of what the others leave (below)
+        }
+        if (KEEPS_RATIO.has(el.type)) {
+            const r = aspect(el); // width / height
+            const alongOf = (c) => (down ? c / r : c * r);
+            let c = line || fit === 'none' ? own[1] : fit === 'fill' ? cross : Math.min(own[1], cross);
+            if (fit === 'fill' && !line && length > 0 && members.length === 1 && alongOf(c) > length) c = down ? length * r : length / r;
+            return [alongOf(c), c, 'ratio'];
+        }
+        const c = line || fit === 'none' ? own[1] : fit === 'fill' ? cross : Math.min(own[1], cross);
+        return [own[0], c, 'rigid'];
     });
+    // texts in a row: an equal share of the length the others leave
+    const flowN = sizes.filter(s => s[0] === null).length;
+    if (flowN) {
+        const fixed = sizes.reduce((t, s) => t + (s[0] === null ? 0 : s[0]), 0);
+        const share = Math.max(40, (length - fixed - gap * (members.length - 1)) / flowN);
+        sizes.forEach((s, i) => {
+            if (s[0] !== null) return;
+            const h = textHeight(members[i], share);
+            s[0] = share; s[1] = line ? h : Math.min(cross, h);
+        });
+    }
+    // too long: shrink them together (not with fit:none)
+    const sum = sizes.reduce((t, s) => t + s[0], 0);
+    const room = length - gap * (members.length - 1);
+    if (sum > room && fit !== 'none' && length > 0) {
+        const k = Math.max(0.05, room / sum);
+        sizes.forEach(s => { s[0] *= k; if (s[2] === 'ratio') s[1] *= k; });
+    }
+    const used = sizes.reduce((t, s) => t + s[0], 0) + gap * (members.length - 1);
+    const free = Math.max(0, length - used);
+    let at = g[A.pos] + (pack === 'center' || (pack === 'spread' && members.length === 1) ? free / 2 : pack === 'end' ? free : 0);
+    const step = pack === 'spread' && members.length > 1 ? gap + free / (members.length - 1) : gap;
+    members.forEach((el, i) => {
+        const [a, c] = sizes[i];
+        const cpos = line
+            ? (align === 'end' ? g[C.pos] - c : align === 'center' ? g[C.pos] - c / 2 : g[C.pos])
+            : (align === 'end' ? g[C.pos] + cross - c : align === 'center' ? g[C.pos] + (cross - c) / 2 : g[C.pos]);
+        setBox(el, { [A.pos]: at, [A.size]: a, [C.pos]: cpos, [C.size]: c });
+        at += a + step;
+    });
+}
+
+/** Puts one object in a cell (a grid): a text fills it, a figure as big as fits, centred. */
+function placeIn(el, cell) {
+    if (KEEPS_RATIO.has(el.type)) {
+        const r = aspect(el);
+        let w = cell.width;
+        let h = w / r;
+        if (h > cell.height) { h = cell.height; w = h * r; }
+        setBox(el, { x: cell.x + (cell.width - w) / 2, y: cell.y + (cell.height - h) / 2, width: w, height: h });
+    } else setBox(el, cell);
 }
 
 /**
- * Which slot each laid-out element goes to: [{ slot, els }] in the layout's
- * order. An element names its slot (slot:figure) or takes, in order, the
- * first slot that accepts it and has room; when every slot that accepts
- * it is full, the last of them.
+ * Places what hangs from glues on one slide (or master): each glue's
+ * members in order, glues hanging from glues after their own glue.
+ * An object whose glue no longer exists becomes free, where it is.
+ * A master's glue is arranged here with the slide's objects only (its
+ * own were placed with the master).
  */
-export function assign(slide, layout) {
-    const groups = layout.slots.map(slot => ({ slot, els: [] }));
-    const room = (g) => (g.slot.max !== undefined ? g.els.length < g.slot.max : g.slot.fill !== 'fit' || g.els.length < 1);
-    (slide.elements || []).forEach(el => {
-        if (!el.inLayout) return;
-        let g = el.slot ? groups.find(x => x.slot.name === el.slot) : null;
-        if (!g) g = groups.find(x => accepts(x.slot, el) && room(x));
-        if (!g) g = [...groups].reverse().find(x => accepts(x.slot, el));
-        if (g) g.els.push(el);
-    });
-    return groups;
-}
-
-/** Places the laid-out elements of one slide. */
 export function layoutSlide(slide) {
-    const layout = slide.layout ? getLayout(slide.layout) : null;
-    if (!layout) return;
-    const params = paramsFor(slide, layout);
-    const groups = assign(slide, layout);
-    groups.forEach(({ slot, els }) => fillSlot(slot, slotBox(slot, params), els));
-    // one no slot takes: free, where it is (so its position is written)
-    const placed = new Set(groups.flatMap(g => g.els));
-    (slide.elements || []).forEach(el => { if (el.inLayout && !placed.has(el)) el.inLayout = false; });
+    const glues = gluesOf(slide);
+    const els = slide.elements || [];
+    const members = new Map(glues.map(g => [g, []]));
+    // the layout's nested glues, then the slide's objects, in order
+    const fromLayout = glues.filter(g => g.layout);
+    fromLayout.filter(g => g.on).forEach(g => { const p = findGlue(fromLayout, g.on); if (p && p !== g) members.get(p).push(g); });
+    els.forEach(el => {
+        if (!el.on) return;
+        const p = findGlue(glues, el.on);
+        if (!p || p === el) { delete el.on; return; }
+        members.get(p).push(el);
+    });
+    // roots first (glues hanging from nothing), then down the tree
+    const hanging = new Set([...members.values()].flat());
+    const done = new Set();
+    const queue = glues.filter(g => !hanging.has(g));
+    while (queue.length) {
+        const g = queue.shift();
+        if (done.has(g)) continue;
+        done.add(g);
+        const list = members.get(g) || [];
+        arrange(g, list);
+        list.forEach(m => { if (members.has(m)) queue.push(m); });
+    }
+    // glues hanging in a loop: freed
+    els.forEach(el => { if (el.type === 'glue' && el.on && !done.has(el)) delete el.on; });
 }
 
-/** Places the laid-out elements of every slide (before formulas: a formula on x still wins). */
+/** Places the hanging objects of every master, then every slide (before formulas: a formula on x still wins). */
 export function applyLayouts() {
-    (state.slides || []).forEach(s => { if (s.layout) layoutSlide(s); });
+    const uses = (s) => s.layout || (s.elements || []).some(el => el.type === 'glue' || el.on);
+    (state.masters || []).forEach(m => { if (uses(m)) layoutSlide(m); });
+    (state.slides || []).forEach(s => { if (uses(s) || masterGlues(s).length) layoutSlide(s); });
 }
 
-/** The slot under a slide point, for dropping: { slot, box } or null. */
-export function slotAt(slide, x, y) {
-    const layout = slide && slide.layout ? getLayout(slide.layout) : null;
-    if (!layout) return null;
-    const params = paramsFor(slide, layout);
-    // the smallest slot containing the point (a caption over a figure area)
+/** The objects hanging from glue `g` on a slide, in order. */
+export function membersOf(slide, g) {
+    const glues = gluesOf(slide);
+    return (slide.elements || []).filter(el => el.on && findGlue(glues, el.on) === g);
+}
+
+/** Does glue `g` hang (directly or not) from `el`? (A glue can't be dropped into its own member.) */
+function hangsFrom(slide, g, el) {
+    const glues = gluesOf(slide);
+    let cur = g;
+    const seen = new Set();
+    while (cur && cur.on && !seen.has(cur)) {
+        seen.add(cur);
+        cur = findGlue(glues, cur.on);
+        if (cur === el) return true;
+    }
+    return false;
+}
+
+/** The glue under a slide point, for dropping `el`: the smallest whose box holds it (a line: near it, or where its objects hang). */
+export function glueAt(slide, x, y, el = null) {
+    const tol = 30;
     let best = null;
-    layout.slots.forEach(slot => {
-        const box = slotBox(slot, params);
-        if (x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height) {
-            if (!best || box.width * box.height < best.box.width * best.box.height) best = { slot, box };
+    let bestArea = Infinity;
+    gluesOf(slide).forEach(g => {
+        if (el && (g === el || hangsFrom(slide, g, el))) return;
+        const w = Number(g.width) || 0;
+        const h = Number(g.height) || 0;
+        const isLine = w < 2 || h < 2;
+        const pad = isLine ? tol : 0;
+        let inside = x >= g.x - pad && x <= g.x + w + pad && y >= g.y - pad && y <= g.y + h + pad;
+        if (!inside && isLine) {
+            const ms = membersOf(slide, g).filter(m => m !== el);
+            inside = ms.some(m => x >= m.x && x <= m.x + m.width && y >= m.y && y <= m.y + m.height);
         }
+        if (!inside) return;
+        const area = Math.max(1, w) * Math.max(1, h);
+        if (area < bestArea) { best = g; bestArea = area; }
     });
     return best;
 }
 
-/** Element types that can go in a layout (not connectors, not animations…). */
-export function canBeLaidOut(el) {
+/** The glue a new object goes to: the first of the slide's (own, then layout's, then master's) that takes it. */
+export function glueFor(slide, el) {
+    return gluesOf(slide).filter(g => g !== el).find(g => accepts(g, el)) || null;
+}
+
+/** Element types that can hang from a glue (not connectors, not animations…). */
+export function canHang(el) {
     if (!el || el.type === 'animation') return false;
     if (el.type === 'path' && (el.from || el.to)) return false; // attached to shapes: follows them
-    const def = ElementRegistry.get(el.type);
-    return Boolean(def);
+    return Boolean(ElementRegistry.get(el.type));
+}
+
+/** Does the slide's master show the slide's title (a text with \slidetitle)? */
+export function masterShowsTitle(slide) {
+    const m = masterOf(slide);
+    return Boolean(m && (m.elements || []).some(el => /\\slidetitle\b/.test(String(el.content || ''))));
 }
