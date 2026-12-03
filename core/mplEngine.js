@@ -22,7 +22,7 @@
 // axis('off' / 'equal')…). Anything else is said, with its line.
 // ============================================================
 
-import { FUNCTIONS, reseed, seeded, registerScriptLanguage, COLORMAP_NAMES } from './liveEngine.js';
+import { FUNCTIONS, reseed, seeded, registerScriptLanguage, COLORMAP_NAMES, withoutComment, expNotation } from './liveEngine.js';
 
 class ScriptError extends Error {
     constructor(message, line) {
@@ -77,6 +77,8 @@ function typeName(v) {
 }
 
 /** Element-wise f over numbers and arrays (an array of the right shape broadcasts). */
+const isSliceSpec = s => !!s && typeof s === 'object' && !Array.isArray(s) && Array.isArray(s.slice);
+
 function elementwise(args, f) {
     if (!args.some(a => isArr(a) || Array.isArray(a))) return f(...args.map(Number));
     const arrs = args.map(a => (isArr(a) || Array.isArray(a) ? toArr(a) : a));
@@ -108,6 +110,8 @@ function binary(op, a, b) {
     // lists and texts: + joins, * repeats (as in Python)
     if (op === '+' && typeof a === 'string' && typeof b === 'string') return a + b;
     if (op === '+' && Array.isArray(a) && Array.isArray(b)) return [...a, ...b];
+    if (op === '*' && isNum(a) && (Array.isArray(b) || typeof b === 'string')) return binary(op, b, a);
+    if ((op === '==' || op === '!=') && (a === null || b === null || a === undefined || b === undefined)) return (op === '==') === ((a ?? null) === (b ?? null));
     if (op === '*' && Array.isArray(a) && isNum(b)) return Array.from({ length: Math.max(0, b) }, () => a).flat();
     if (op === '*' && typeof a === 'string' && isNum(b)) return a.repeat(Math.max(0, b));
     if (op === '==' && (typeof a === 'string' || typeof b === 'string')) return a === b;
@@ -117,7 +121,9 @@ function binary(op, a, b) {
     const f = OPERATORS[op];
     if (!f) throw new ScriptError(`unknown operator ${op}`);
     const r = elementwise([a, b], f);
-    return ['<', '<=', '>', '>=', '==', '!='].includes(op) && isNum(r) ? Boolean(r) : r;
+    const logical = ['<', '<=', '>', '>=', '==', '!=', '&', '|'].includes(op);
+    if (logical && isArr(r)) r.bool = true;   // a mask, not a list of indices
+    return logical && isNum(r) ? Boolean(r) : r;
 }
 
 function matmul(a, b) {
@@ -210,6 +216,7 @@ RANDOM.standard_normal = (size) => RANDOM.normal(0, 1, size);
 RANDOM.seed.__params = ['seed'];
 
 const ufunc = (f) => (...args) => elementwise(args, f);
+const boolUfunc = (f) => (...args) => { const r = elementwise(args, f); if (isArr(r)) r.bool = true; return r; };
 
 const NP = { __name: 'np', random: RANDOM, pi: Math.PI, e: Math.E, inf: Infinity, nan: NaN, newaxis: null };
 ['exp', 'log', 'log10', 'log2', 'log1p', 'expm1', 'sqrt', 'cbrt', 'sin', 'cos', 'tan', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh',
@@ -217,11 +224,11 @@ const NP = { __name: 'np', random: RANDOM, pi: Math.PI, e: Math.E, inf: Infinity
     if (FUNCTIONS[n]) NP[n] = ufunc((v) => FUNCTIONS[n](v));
 });
 Object.assign(NP, {
-    abs: ufunc(Math.abs), absolute: ufunc(Math.abs), round: ufunc((v, d = 0) => Math.round(v * 10 ** d) / 10 ** d),
+    abs: ufunc(Math.abs), absolute: ufunc(Math.abs), round: ufunc((v, d = 0) => FUNCTIONS.round(v, d)), factorial: ufunc((v) => FUNCTIONS.factorial(v)),
     arctan2: ufunc(Math.atan2), hypot: ufunc(Math.hypot), power: ufunc(Math.pow), mod: ufunc((a, b) => ((a % b) + b) % b),
     maximum: ufunc(Math.max), minimum: ufunc(Math.min), clip: ufunc((v, a, b) => Math.min(Math.max(v, a), b)),
     where: ufunc((c, a, b) => (c ? a : b)), heaviside: ufunc((v, h0) => (v > 0 ? 1 : v < 0 ? 0 : h0)),
-    isfinite: ufunc((v) => (Number.isFinite(v) ? 1 : 0)), isnan: ufunc((v) => (Number.isNaN(v) ? 1 : 0)),
+    isfinite: boolUfunc((v) => (Number.isFinite(v) ? 1 : 0)), isnan: boolUfunc((v) => (Number.isNaN(v) ? 1 : 0)),
     linspace, arange, meshgrid,
     array: (v) => toArr(v), asarray: (v) => toArr(v),
     zeros: (n) => new NDArray(new Float64Array(sizeOf(n)), shapeOf(n)), ones: (n) => new NDArray(new Float64Array(sizeOf(n)).fill(1), shapeOf(n)),
@@ -335,7 +342,9 @@ function newFigure() {
             const color = colourOf(kw.color ?? kw.c ?? f.color, kw.alpha) || colourOf(next(), kw.alpha);
             const dash = DASHES[kw.ls ?? kw.linestyle] ?? f.dash ?? '';
             const marker = kw.marker !== undefined ? kw.marker !== 'None' && kw.marker !== '' : f.marker;
-            const kind = f.line || kw.ls || kw.linestyle ? 'line' : 'points';
+            const ls = kw.ls ?? kw.linestyle;
+            const noLine = ls !== undefined && ['', ' ', 'None', 'none'].includes(String(ls)); // ls='none': markers only
+            const kind = !noLine && (f.line || ls) ? 'line' : 'points';
             return add({ kind, table: { header: null, rows: rows(xs, ys) }, color, width: width(kw, 3), dash, markers: marker ? 'yes' : 'no', size: kw.ms ?? kw.markersize, label: label(kw) });
         },
         scatter(x, y, ...rest) {
@@ -343,25 +352,27 @@ function newFigure() {
             const s = kw.s !== undefined && isNum(kw.s) ? Math.sqrt(Number(kw.s)) * 1.2 : 5;
             return add({ kind: 'points', table: { header: null, rows: rows(plainList(x), plainList(y)) }, color: colourOf(kw.color ?? (typeof kw.c === 'string' ? kw.c : undefined), kw.alpha) || colourOf(next(), kw.alpha), size: s, label: label(kw) });
         },
-        errorbar(x, y, ...rest) {
+        errorbar(x, y, yerr, xerr, fmt, ...rest) {
             const kw = popKw(rest);
             const xs = plainList(x);
             const ys = plainList(y);
-            const err = kw.yerr === undefined ? xs.map(() => 0) : isNum(kw.yerr) ? xs.map(() => Number(kw.yerr)) : plainList(kw.yerr);
-            const f = parseFmt(kw.fmt ?? (typeof rest[0] === 'string' ? rest[0] : 'o'));
+            if (typeof yerr === 'string' && fmt === undefined) { fmt = yerr; yerr = undefined; } // errorbar(x, y, 'o')
+            if (Array.isArray(yerr) && yerr.length === 2 && Array.isArray(yerr[0])) throw new ScriptError('errorbar: different errors below and above aren\'t supported yet (one yerr per point)');
+            const err = yerr === undefined || yerr === null ? xs.map(() => 0) : isNum(yerr) ? xs.map(() => Number(yerr)) : plainList(yerr);
+            const f = parseFmt(fmt ?? kw.fmt ?? 'o');
             const color = colourOf(kw.color ?? kw.c ?? f.color, kw.alpha) || colourOf(next(), kw.alpha);
-            if (f.line && !/^o$/.test(kw.fmt || '')) add({ kind: 'line', table: { header: null, rows: rows(xs, ys) }, color, width: width(kw, 2), dash: f.dash || '' });
+            if (f.line && !/^o$/.test(fmt ?? kw.fmt ?? '')) add({ kind: 'line', table: { header: null, rows: rows(xs, ys) }, color, width: width(kw, 2), dash: f.dash || '' });
             return add({ kind: 'points', table: { header: null, rows: rows(xs, ys, err) }, yerr: 3, color, size: kw.ms ?? kw.markersize ?? 5, label: label(kw) });
         },
         fill_between(...args) {
             // keyword arguments first: fill_between(x, y1, color=…) has no y2
             const kw = popKw(args);
-            const [x, y1, y2 = kw.y2 ?? 0] = args;
+            const [x, y1, y2 = 0] = args;
             const xs = plainList(x);
             const a = isNum(y1) ? xs.map(() => Number(y1)) : plainList(y1);
             const b = isNum(y2) ? xs.map(() => Number(y2)) : plainList(y2);
             let r = rows(xs, a, b);
-            if (kw.where !== undefined) { const w = plainList(kw.where); r = r.filter((_, i) => w[i]); }
+            if (kw.where !== undefined) { const w = plainList(kw.where); r = r.map((row, i) => (w[i] ? row : [row[0], NaN, NaN])); }
             return add({ kind: 'fill', table: { header: null, rows: r }, color: colourOf(kw.color ?? kw.facecolor) || colourOf(next()), opacity: kw.alpha ?? 0.3, label: label(kw) });
         },
         hist(x, ...rest) {
@@ -435,8 +446,24 @@ function newFigure() {
             return add({ kind: 'quiver', arrowsData: Array.from(X, (x, i) => [x, Y[i], U[i], V[i]]), color: colourOf(kw.color ?? 'k'), width: width(kw, 2) });
         },
         colorbar() { if (fig.lastHeatmap) fig.lastHeatmap.colorbar = 'yes'; return null; },
-        xlim(a, b) { [a, b] = Array.isArray(a) ? a : [a, b]; fig.settings.xmin = a; fig.settings.xmax = b; return null; },
-        ylim(a, b) { [a, b] = Array.isArray(a) ? a : [a, b]; fig.settings.ymin = a; fig.settings.ymax = b; return null; },
+        xlim(...args) {
+            const kw = popKw(args);
+            let [a, b] = Array.isArray(args[0]) ? args[0] : args;
+            a = a ?? kw.left ?? kw.xmin;
+            b = b ?? kw.right ?? kw.xmax;
+            if (a !== undefined && a !== null) fig.settings.xmin = a; // xlim(left=0): the other end as it was
+            if (b !== undefined && b !== null) fig.settings.xmax = b;
+            return null;
+        },
+        ylim(...args) {
+            const kw = popKw(args);
+            let [a, b] = Array.isArray(args[0]) ? args[0] : args;
+            a = a ?? kw.bottom ?? kw.ymin;
+            b = b ?? kw.top ?? kw.ymax;
+            if (a !== undefined && a !== null) fig.settings.ymin = a;
+            if (b !== undefined && b !== null) fig.settings.ymax = b;
+            return null;
+        },
         xlabel(s) { fig.settings.xlabel = String(s); return null; },
         ylabel(s) { fig.settings.ylabel = String(s); return null; },
         title(s) { fig.settings.title = String(s); return null; },
@@ -481,6 +508,12 @@ function newFigure() {
     ['xlim', 'ylim', 'xlabel', 'ylabel', 'title', 'xscale', 'yscale'].forEach(n => { api[`set_${n}`] = api[n]; });
     // matplotlib calls take keyword arguments (each reads those it knows, ignores the rest)
     Object.values(api).forEach(f => { if (typeof f === 'function') f.__kw = true; });
+    // their parameters that can also be given by name
+    const NAMED = {
+        scatter: ['x', 'y'], errorbar: ['x', 'y', 'yerr', 'xerr', 'fmt'], fill_between: ['x', 'y1', 'y2'],
+        hist: ['x', 'bins'], bar: ['x', 'height', 'width'], axvline: ['x'], axhline: ['y'], text: ['x', 'y', 's'],
+    };
+    Object.entries(NAMED).forEach(([k, names]) => { if (api[k]) api[k].__named = names; });
     const FIGURE = { __name: 'figure', colorbar: api.colorbar, tight_layout: () => null, savefig: () => null, suptitle: api.title, add_subplot: () => api, gca: () => api, show: () => null };
     Object.values(FIGURE).forEach(f => { if (typeof f === 'function') f.__kw = true; });
     return { fig, api };
@@ -506,7 +539,7 @@ function tokenize(src) {
         const line = lines[ln];
         let pos = 0;
         if (depth === 0 && !continued) {
-            const body = line.replace(/#.*$/, '');
+            const body = withoutComment(line);
             if (!body.trim()) continue;
             const ind = line.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
             if (ind > indents[indents.length - 1]) { indents.push(ind); tokens.push({ t: 'INDENT', line: ln + 1 }); }
@@ -547,14 +580,14 @@ function tokenize(src) {
             if (numM) { tokens.push({ t: 'num', v: Number(numM[1].replace(/_/g, '')), line: ln + 1 }); pos += numM[0].length; continue; }
             const name = rest.match(/^[A-Za-z_][A-Za-z0-9_]*/);
             if (name) { tokens.push({ t: KEYWORDS.has(name[0]) ? 'kw' : 'name', v: name[0], line: ln + 1 }); pos += name[0].length; continue; }
-            const op = rest.match(/^(\*\*=|\/\/=|\*\*|\/\/|==|!=|<=|>=|\+=|-=|\*=|\/=|->|[-+*/%@()[\]{},:;.=<>&|~])/);
+            const op = rest.match(/^(\*\*=|\/\/=|\*\*|\/\/|==|!=|<=|>=|\+=|-=|\*=|\/=|%=|->|[-+*/%@()[\]{},:;.=<>&|~])/);
             if (!op) throw new ScriptError(`can't read “${rest.slice(0, 10)}”`, ln + 1);
             if ('([{'.includes(op[0])) depth++;
             if (')]}'.includes(op[0])) depth = Math.max(0, depth - 1);
             tokens.push({ t: 'op', v: op[0], line: ln + 1 });
             pos += op[0].length;
         }
-        continued = line.replace(/#.*$/, '').trimEnd().endsWith('\\');
+        continued = withoutComment(line).trimEnd().endsWith('\\');
         if (depth === 0 && !continued) tokens.push({ t: 'NL', line: ln + 1 });
         pendingLine = ln + 1;
         i++;
@@ -642,7 +675,7 @@ function parse(src) {
             targets.pop();
             return { s: 'assign', targets, value, line };
         }
-        const aug = peek().t === 'op' && ['+=', '-=', '*=', '/=', '**=', '//='].includes(peek().v) ? tokens[p++].v : null;
+        const aug = peek().t === 'op' && ['+=', '-=', '*=', '/=', '**=', '//=', '%='].includes(peek().v) ? tokens[p++].v : null;
         if (aug) return { s: 'aug', target: first, op: aug.slice(0, -1), value: expression(), line };
         return { s: 'expr', value: first, line };
     }
@@ -676,8 +709,15 @@ function parse(src) {
     function notTest() { if (isKw('not')) { p++; return { e: 'not', a: notTest() }; } return comparison(); }
     function comparison() {
         let a = bitOr();
+        let right = null; // 0 < x < 1 is 0 < x and x < 1, as in Python
         for (;;) {
-            if (peek().t === 'op' && ['<', '<=', '>', '>=', '==', '!='].includes(peek().v)) { const op = tokens[p++].v; a = { e: 'bin', op, a, b: bitOr() }; continue; }
+            if (peek().t === 'op' && ['<', '<=', '>', '>=', '==', '!='].includes(peek().v)) {
+                const op = tokens[p++].v;
+                const b = bitOr();
+                a = right ? { e: 'and', a, b: { e: 'bin', op, a: right, b } } : { e: 'bin', op, a, b };
+                right = b;
+                continue;
+            }
             if (isKw('in')) { p++; a = { e: 'in', a, b: bitOr() }; continue; }
             if (isKw('is')) { p++; const neg = isKw('not') ? (p++, true) : false; a = { e: 'is', a, b: bitOr(), neg }; continue; }
             if (isKw('not') && tokens[p + 1].t === 'kw' && tokens[p + 1].v === 'in') { p += 2; a = { e: 'not', a: { e: 'in', a, b: bitOr() } }; continue; }
@@ -811,20 +851,64 @@ function formatF(text, evalExpr) {
     });
 }
 
+/** A value as Python's str() writes it. */
+function show(v) {
+    if (typeof v === 'boolean') return v ? 'True' : 'False';
+    if (v === null || v === undefined) return 'None';
+    if (typeof v === 'number') {
+        if (Number.isNaN(v)) return 'nan';
+        if (!Number.isFinite(v)) return v > 0 ? 'inf' : '-inf';
+        return String(Number.isInteger(v) ? v : Number(v.toPrecision(12)));
+    }
+    if (Array.isArray(v)) return `[${v.map(x => (typeof x === 'string' ? `'${x}'` : show(x))).join(', ')}]`;
+    if (isArr(v)) return `[${Array.from(v.data, show).join(' ')}]`;
+    return String(v);
+}
+
 function formatSpec(v, spec) {
-    if (!spec) return isNum(v) ? String(Number.isInteger(Number(v)) ? Number(v) : Number(Number(v).toPrecision(12))) : String(v);
-    const m = spec.match(/^[<>^]?\+?(\d*)(?:\.(\d+))?([fegd%])?$/);
-    if (!m || !isNum(v)) return String(v);
-    const d = m[2] !== undefined ? Number(m[2]) : 6;
-    switch (m[3]) {
-        case 'f': return Number(v).toFixed(d);
-        case 'e': return Number(v).toExponential(d);
-        case 'g': return String(Number(Number(v).toPrecision(Math.max(1, d))));
-        case 'd': return String(Math.round(v));
-        case '%': return `${(Number(v) * 100).toFixed(d)}%`;
-        default: return String(v);
+    if (!spec) return show(v);
+    // Python's format mini-language: [[fill]align][sign][0][width][,|_][.precision][type]
+    const m = spec.match(/^(?:(.)?([<>^=]))?([+\- ])?(0)?(\d+)?([,_])?(?:\.(\d+))?([bcdeEfFgGnosxX%])?$/);
+    if (!m) return show(v);
+    const [, fillCh, align0, sign = '-', zero, width, group, prec, type] = m;
+    const fill = fillCh ?? (zero && !align0 ? '0' : ' ');
+    const align = align0 ?? (zero ? '=' : null);
+    let body;
+    let neg = false;
+    if (typeof v === 'boolean' && !type) body = v ? 'True' : 'False';
+    else if (isNum(v) && (type || typeof v === 'number')) {
+        const x = Number(v);
+        neg = x < 0 || Object.is(x, -0);
+        const a = Math.abs(x);
+        const d = prec !== undefined ? Number(prec) : 6;
+        switch (type) {
+            case 'f': case 'F': body = a.toFixed(d); break;
+            case 'e': case 'E': body = expNotation(a, d); if (type === 'E') body = body.toUpperCase(); break;
+            case 'g': case 'G': case 'n': body = prec !== undefined ? String(Number(a.toPrecision(Math.max(1, d)))) : show(a); break;
+            case 'd': body = String(Math.round(a)); break;
+            case 'x': body = Math.round(a).toString(16); break;
+            case 'X': body = Math.round(a).toString(16).toUpperCase(); break;
+            case 'o': body = Math.round(a).toString(8); break;
+            case 'b': body = Math.round(a).toString(2); break;
+            case '%': body = `${(a * 100).toFixed(d)}%`; break;
+            default: body = prec !== undefined ? String(Number(a.toPrecision(Math.max(1, d)))) : show(a);
+        }
+        if (group) body = body.replace(/^(\d+)/, (n) => n.replace(/\B(?=(\d{3})+(?!\d))/g, group));
+    } else body = prec !== undefined ? show(v).slice(0, Number(prec)) : show(v);
+    const signStr = neg ? '-' : (isNum(v) && typeof v !== 'boolean' ? (sign === '+' ? '+' : sign === ' ' ? ' ' : '') : '');
+    const w = width ? Number(width) : 0;
+    const len = signStr.length + body.length;
+    if (len >= w) return signStr + body;
+    const pad = fill.repeat(w - len);
+    switch (align ?? (isNum(v) && typeof v !== 'boolean' ? '>' : '<')) {
+        case '<': return signStr + body + pad;
+        case '^': { const l = pad.slice(0, Math.floor(pad.length / 2)); return l + signStr + body + pad.slice(l.length); }
+        case '=': return signStr + pad + body;
+        default: return pad + signStr + body;
     }
 }
+
+const emptySeq = (v, name) => { if ((isArr(v) ? v.size : v?.length) === 0) throw new ScriptError(`${name}() of an empty list`); };
 
 const BUILTINS = {
     range: (a, b, step = 1) => {
@@ -835,11 +919,11 @@ const BUILTINS = {
     },
     len: (v) => (isArr(v) ? v.shape[0] : v === null || v === undefined ? 0 : v.length),
     abs: (v) => elementwise([v], Math.abs),
-    min: (...a) => (a.length === 1 ? amin(a[0]) : Math.min(...a.map(Number))),
-    max: (...a) => (a.length === 1 ? amax(a[0]) : Math.max(...a.map(Number))),
+    min: (...a) => (a.length === 1 ? (emptySeq(a[0], 'min'), amin(a[0])) : Math.min(...a.map(Number))),
+    max: (...a) => (a.length === 1 ? (emptySeq(a[0], 'max'), amax(a[0])) : Math.max(...a.map(Number))),
     sum: (v) => sum(v),
-    round: (v, d = 0) => Math.round(Number(v) * 10 ** d) / 10 ** d,
-    float: (v) => Number(v), int: (v) => Math.trunc(Number(v)), str: (v) => (isNum(v) ? formatSpec(v) : String(v)), bool: (v) => Boolean(v),
+    round: (v, d = 0) => FUNCTIONS.round(Number(v), d),
+    float: (v) => Number(v), int: (v) => Math.trunc(Number(v)), str: (v) => show(v), bool: (v) => Boolean(v),
     list: (v) => (isArr(v) ? Array.from(v.data) : [...(v || [])]),
     tuple: (v) => { const t = isArr(v) ? Array.from(v.data) : [...(v || [])]; t.tuple = true; return t; },
     enumerate: (v) => plainIter(v).map((x, i) => { const t = [i, x]; t.tuple = true; return t; }),
@@ -912,13 +996,21 @@ function indexOf(obj, idx) {
     }
     if (!isArr(obj)) throw new ScriptError(`can't index ${typeName(obj)}`);
     // boolean mask
-    if (one !== null && (isArr(one) || Array.isArray(one)) && !one.slice) {
-        const mask = toArr(one).data;
-        if (mask.length === obj.size) return new NDArray(obj.data.filter((_, i) => mask[i]));
-        return new NDArray(Array.from(toArr(one).data, i => obj.data[i < 0 ? obj.size + i : i]));
+    if (one !== null && (isArr(one) || Array.isArray(one)) && !isSliceSpec(one)) {
+        const isMask = isArr(one) ? one.bool : one.length > 0 && one.every(v => typeof v === 'boolean');
+        if (isMask) {
+            const mask = toArr(one).data;
+            if (mask.length !== obj.size) throw new ScriptError(`a mask of ${mask.length} values for an array of ${obj.size}`);
+            return new NDArray(obj.data.filter((_, i) => mask[i]));
+        }
+        return new NDArray(Array.from(toArr(one).data, i => {
+            const k = i < 0 ? obj.size + i : i;
+            if (!(k >= 0 && k < obj.size)) throw new ScriptError('index out of range');
+            return obj.data[k];
+        }));
     }
     const axisIndex = (spec, n) => {
-        if (spec && spec.slice) {
+        if (isSliceSpec(spec)) {
             const [a, b, st] = spec.slice;
             const step = st ?? 1;
             const norm = (v, d) => (v === null || v === undefined ? d : v < 0 ? Math.max(0, n + v) : Math.min(n, v));
@@ -973,7 +1065,7 @@ export function runMatplotlib(code, vars) {
             case 'tuple': { const t = n.items.map(evalExpr); t.tuple = true; return t; }
             case 'list': return n.items.map(evalExpr);
             case 'neg': { const a = evalExpr(n.a); return isNum(a) ? -a : elementwise([a], v => -v); }
-            case 'not': { const a = evalExpr(n.a); return isArr(a) ? elementwise([a], v => (v ? 0 : 1)) : !truthy(a); }
+            case 'not': { const a = evalExpr(n.a); if (isArr(a)) { const r = elementwise([a], v => (v ? 0 : 1)); r.bool = true; return r; } return !truthy(a); }
             case 'and': { const a = evalExpr(n.a); return truthy(a) ? evalExpr(n.b) : a; }
             case 'or': { const a = evalExpr(n.a); return truthy(a) ? a : evalExpr(n.b); }
             case 'ifexp': return truthy(evalExpr(n.test)) ? evalExpr(n.a) : evalExpr(n.b);
@@ -988,7 +1080,21 @@ export function runMatplotlib(code, vars) {
                 const args = n.args.map(evalExpr);
                 if (n.kwargs.length) {
                     const kw = Object.fromEntries(n.kwargs.map(([k, v]) => [k, evalExpr(v)]));
-                    if (f.__params) {
+                    if (f.__named) {
+                        // parameters that can be given by position or by name (plt.axhline(y=0.5))
+                        Object.keys(kw).forEach(k => {
+                            const at = f.__named.indexOf(k);
+                            if (at < 0) return;
+                            while (args.length <= at) args.push(undefined);
+                            if (args[at] === undefined) args[at] = kw[k];
+                            delete kw[k];
+                        });
+                        // the other keywords come after every named parameter (never in their place)
+                        if (Object.keys(kw).length) while (args.length < f.__named.length) args.push(undefined);
+                    }
+                    if (!Object.keys(kw).length && f.__named) {
+                        // every keyword was a parameter
+                    } else if (f.__params) {
                         Object.entries(kw).forEach(([k, v]) => {
                             const at = f.__params.indexOf(k);
                             if (at < 0) throw new ScriptError(`${k}= isn't supported here`, n.line);

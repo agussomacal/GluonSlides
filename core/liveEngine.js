@@ -19,6 +19,11 @@
 
 // ---------- numbers ----------
 
+/** Exponent notation as Python writes it: 1.50e+03 (at least two exponent digits). */
+export function expNotation(v, digits) {
+    return v.toExponential(digits).replace(/e([+-])(\d)$/, 'e$10$2');
+}
+
 /** A value as text: a printf-style format (%.2f %.3e %.4g %d %.1%), else a short number. */
 export function formatValue(v, fmt) {
     // true / false (a checkbox): its words, "on|off", else true / false
@@ -36,7 +41,7 @@ export function formatValue(v, fmt) {
         const p = m[2] !== undefined ? Number(m[2]) : 2;
         switch (m[3]) {
             case 'f': s = v.toFixed(p); break;
-            case 'e': s = v.toExponential(p); break;
+            case 'e': s = expNotation(v, p); break;
             case 'g': s = String(Number(v.toPrecision(Math.max(1, p)))); break;
             case 'd': s = String(Math.round(v)); break;
             case '%': s = `${(v * 100).toFixed(p)}%`; break;
@@ -72,6 +77,20 @@ function gamma(z) {
     return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
 }
 
+/** round(x, n) as Python and numpy: n decimals, halves to the even neighbour (round(2.5) = 2). */
+export function roundHalfEven(x, n = 0) {
+    const m = 10 ** (Math.round(Number(n)) || 0);
+    const v = Number(x) * m;
+    const r = Math.abs(v % 1) === 0.5 ? 2 * Math.round(v / 2) : Math.round(v);
+    return r / m;
+}
+
+/** n!, exact for whole numbers (factorial(5) == 120), else Γ(n + 1). */
+function factorial(n) {
+    if (Number.isInteger(n) && n >= 0 && n <= 170) { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; }
+    return gamma(n + 1);
+}
+
 export const FUNCTIONS = {
     exp: Math.exp, log: (x, b) => (b === undefined ? Math.log(x) : Math.log(x) / Math.log(b)),
     ln: Math.log, log10: Math.log10, log2: Math.log2, log1p: Math.log1p, expm1: Math.expm1,
@@ -81,7 +100,7 @@ export const FUNCTIONS = {
     sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
     arcsinh: Math.asinh, arccosh: Math.acosh, arctanh: Math.atanh,
     sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
-    floor: Math.floor, ceil: Math.ceil, round: Math.round, trunc: Math.trunc, sign: Math.sign,
+    floor: Math.floor, ceil: Math.ceil, round: roundHalfEven, trunc: Math.trunc, sign: Math.sign,
     min: (...a) => Math.min(...spread(a)), max: (...a) => Math.max(...spread(a)), pow: Math.pow, power: Math.pow, hypot: Math.hypot,
     // lists and records (named tuples): their length, keys, values, sum, mean
     len: (v) => (Array.isArray(v) || typeof v === 'string' ? v.length : isRecord(v) ? Object.keys(v).length : 0),
@@ -91,7 +110,7 @@ export const FUNCTIONS = {
     mean: (...a) => { const v = spread(a); return v.length ? v.reduce((x, y) => x + Number(y), 0) / v.length : NaN; },
     sorted: (v) => (Array.isArray(v) ? v.slice().sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)) : isRecord(v) ? Object.values(v).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)) : []),
     str: (v) => formatValue(v),
-    erf, erfc: (x) => 1 - erf(x), gamma, factorial: (n) => gamma(n + 1),
+    erf, erfc: (x) => 1 - erf(x), gamma, factorial,
     clip: (x, a, b) => Math.min(Math.max(x, a), b),
     where: (c, a, b) => (c ? a : b),
     heaviside: (x, h0 = 0.5) => (x > 0 ? 1 : x < 0 ? 0 : h0),
@@ -484,10 +503,13 @@ function parsePythonExpr(tokens, line) {
     };
     const compare = () => {
         let a = sum();
+        let right = null; // the last compared term: 0 < x < 1 is 0 < x and x < 1, as in Python
         for (;;) {
             if (peek() && peek().k === 'op' && ['<', '<=', '>', '>=', '==', '!='].includes(peek().v)) {
                 const op = tokens[p++].v;
-                a = { t: 'op', op, a, b: sum() };
+                const b = sum();
+                a = right ? { t: 'and', a, b: { t: 'op', op, a: right, b } } : { t: 'op', op, a, b };
+                right = b;
             } else if (isOp('in')) {
                 p++;
                 a = { t: 'op', op: 'in', a, b: sum() };
@@ -592,12 +614,26 @@ function parsePythonExpr(tokens, line) {
 }
 
 /** Statements of lang:python: [{ name | null, tree }]. */
+/** A line without its # comment (a # inside quotes, '#dc2626', is text). */
+export function withoutComment(line) {
+    let quote = null;
+    for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (quote) {
+            if (c === '\\') i++;
+            else if (c === quote) quote = null;
+        } else if (c === "'" || c === '"') quote = c;
+        else if (c === '#') return line.slice(0, i);
+    }
+    return line;
+}
+
 function parsePython(code) {
     const statements = [];
     let pending = '';
     let pendingLine = 0;
     String(code || '').split('\n').forEach((raw, i) => {
-        const text = raw.replace(/#.*$/, '').trim();
+        const text = withoutComment(raw).trim();
         if (!text && !pending) return;
         if (!pending) pendingLine = i + 1;
         pending = pending ? `${pending} ${text}` : text;
@@ -1279,7 +1315,7 @@ function evalSecond(layer, first, vars, ext, xr, spec, frozen) {
             counts[Math.min(bins - 1, Math.floor((v - from) / width))] += 1;
         });
         const density = layer.density === 'yes';
-        const total = first.values.length;
+        const total = counts.reduce((a, c) => a + c, 0) || 1; // the samples in the range (area 1, as numpy)
         const heights = counts.map(c => (density ? c / (total * width) : c));
         heights.forEach(hh => grow(ext, 'y', hh));
         grow(ext, 'y', 0);
@@ -1778,12 +1814,22 @@ export function plotSvg(spec0, vars) {
                 body.push(`<path d="${polyline(r.pts || [])}" ${stroke(layer, c)}/>`);
                 break;
             case 'fill': {
-                const top = (r.pts || []).filter(([x, y]) => ok(x, y));
-                const bottom = (r.bottom || []).filter(([x, y]) => ok(x, y)).reverse();
-                if (top.length > 1) {
-                    const d = [...top, ...bottom].map(([x, y], k) => `${k ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(Math.max(Math.min(y, yr[1] + (yr[1] - yr[0])), yr[0] - (yr[1] - yr[0]))).toFixed(1)}`).join('') + 'Z';
-                    body.push(`<path d="${d}" fill="${esc(c)}" fill-opacity="${num(layer.opacity, 0.3)}" stroke="none"/>`);
-                }
+                // one region per run of points where both edges are defined
+                // (fill_between(where=…) leaves gaps as NaN rows)
+                const top = r.pts || [];
+                const bottom = r.bottom || [];
+                const clampY = (y) => Math.max(Math.min(y, yr[1] + (yr[1] - yr[0])), yr[0] - (yr[1] - yr[0]));
+                const regions = [];
+                let run = [];
+                top.forEach((p, k) => {
+                    const q = bottom[k];
+                    if (q && ok(p[0], p[1]) && ok(q[0], q[1])) run.push(k);
+                    else { if (run.length > 1) regions.push(run); run = []; }
+                });
+                if (run.length > 1) regions.push(run);
+                const d = regions.map(ks => [...ks.map(k => top[k]), ...ks.slice().reverse().map(k => bottom[k])]
+                    .map(([x, y], k) => `${k ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(clampY(y)).toFixed(1)}`).join('') + 'Z').join('');
+                if (d) body.push(`<path d="${d}" fill="${esc(c)}" fill-opacity="${num(layer.opacity, 0.3)}" stroke="none"/>`);
                 break;
             }
             case 'hist': {
@@ -2264,7 +2310,7 @@ function liveInputs(root, vars) {
 export function parseTracks(text) {
     const out = [];
     String(text || '').split('\n').forEach(raw => {
-        const line = raw.replace(/#.*$/, '').trim();
+        const line = withoutComment(raw).trim();
         if (!line) return;
         let m = line.match(/^([A-Za-z_]\w*)\s*:\s*(.+?)\s*(?:->|→)\s*(.+)$/);
         if (m) { out.push({ name: m[1], from: m[2], to: m[3] }); return; }

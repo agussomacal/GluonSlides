@@ -58,7 +58,7 @@ check('no code runs: alert(1) is an unknown function', String(engine.evil).inclu
 check('…nor constructor tricks', String(engine.evil2).startsWith('ERR'), String(engine.evil2));
 check('…nor __proto__', /unknown name|ERR/.test(engine.evil3) || engine.evil3 === 'NaN', engine.evil3);
 check('a syntax error says so', String(engine.syntax).startsWith('ERR'), String(engine.syntax));
-check('number formats', JSON.stringify(engine.fmt) === JSON.stringify(['0.12', '5.0%', '−1234.5', '1.23e+7']), JSON.stringify(engine.fmt));
+check('number formats', JSON.stringify(engine.fmt) === JSON.stringify(['0.12', '5.0%', '−1234.5', '1.23e+07']), JSON.stringify(engine.fmt));
 check('.curve lines', JSON.stringify(engine.curves) === JSON.stringify([['red', 'a b', '', 'y = x'], [undefined, undefined, 'dashed', 'x**2']]), JSON.stringify(engine.curves));
 
 // ---------- a project with variables, a plot and a slider ----------

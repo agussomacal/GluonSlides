@@ -43,7 +43,7 @@ const reader = await app(async (script) => {
         kinds: a.kinds, settings: a.settings,
         curveAt: a.layers[1].table.rows[200], same: JSON.stringify(a.layers[0].table.rows) === JSON.stringify(b.layers[0].table.rows),
         shift: meanOf(c) - meanOf(a), colours: [a.layers[1].color, a.layers[3].color, a.layers[2].color],
-        filled: a.layers[5].table.rows.length,
+        filled: a.layers[5].table.rows.filter(q => Number.isFinite(q[1])).length,
         grid: run('X, Y = np.meshgrid(np.linspace(-2, 2, 50), np.linspace(-1, 1, 30))\nZ = np.exp(-(X**2 + Y**2))\nplt.pcolormesh(X, Y, Z, cmap="magma")\nplt.colorbar()\nplt.contour(X, Y, Z, levels=[0.5])\nplt.quiver(X[::5, ::5], Y[::5, ::5], -Y[::5, ::5], X[::5, ::5])'),
         fillKw: run('plt.fill_between([1, 6], [0.2, 0.2], color="r", alpha=0.5)'),
         misc: run('d = [1, 2, 3]\nsq = [v**2 for v in d if v > 1]\nplt.bar(["A", "B"], sq, color="tab:orange")\nplt.scatter(np.arange(5), np.arange(5)**2, s=36, c="r")\nplt.errorbar([1, 2], [3, 4], yerr=[0.1, 0.2], fmt="o")\nplt.yscale("log"); plt.axis("off"); plt.grid(True)'),
@@ -68,6 +68,39 @@ check('unknown names, functions and calls are said with their line', e1 === 'lin
 check('a missing indentation is said', e4 === 'line 2: expected an indented block after “:”', e4);
 check('no way out: __import__, __class__, constructor, import os', e5.includes('unknown name: __import__') && e6.includes('.__class__ isn\'t available') && e7.includes('no .constructor') && e8.includes('only numpy, math and matplotlib.pyplot'), [e5, e6, e7, e8]);
 check('a wrong keyword argument, and while (not supported)', e9.includes('nums= isn\'t supported') && e10.includes('while isn\'t supported'), [e9, e10]);
+
+// ---------- Python details found by a scan ----------
+const py = await app(async () => {
+    const M = await import('/core/mplEngine.js');
+    const L = await import('/core/liveEngine.js');
+    const title = (expr) => { try { return M.runMatplotlib(`plt.title(${expr})`).settings.title; } catch (e) { return 'ERR ' + e.message; } };
+    const run = (code) => { try { return M.runMatplotlib(code); } catch (e) { return { error: e.message }; } };
+    const cases = {
+        'f"{7:03d}"': '007', 'f"{3.5:+.1f}"': '+3.5', 'f"{1500:.2e}"': '1.50e+03', 'f"{2:>5}"': '    2', 'f"{\'a\':*^5}"': '**a**',
+        'f"{1234567:,}"': '1,234,567', 'f"{-4:05d}"': '-0004', 'f"{True}"': 'True', 'str(True)': 'True', 'str(None)': 'None',
+        '"a # b")  # a comment\nplt.title("a # b"': 'a # b', 'str(1 < 2 < 3)': 'True', 'str(3 > 2 > 2.5)': 'False',
+        'str(round(2.5))': '2', 'str(round(3.14159, 2))': '3.14', 'str(math.factorial(5) == 120)': 'True',
+        'str(np.array([10, 20, 30])[[2, 0]])': '[30 10]', 'str(np.array([10, 20, 30])[np.array([1, 2, 3]) > 1])': '[20 30]',
+        'str(np.array([10, 20, 30])[[True, False, True]])': '[10 30]', 'str(3 * [0])': '[0, 0, 0]', 'str(0 == None)': 'False',
+    };
+    const got = Object.fromEntries(Object.keys(cases).map(k => [k, title(k)]));
+    const kw = run('plt.axhline(y=2)\nplt.bar(x=[1, 2], height=[3, 4])\nplt.ylim(bottom=0)\nplt.plot([1, 2], [1, 2], ls="none", marker="o")\nplt.errorbar([1, 2], [1, 2], [0.1, 0.2])\nk = 5\nk %= 3\nplt.xlabel(f"{k}")');
+    const hist = run('plt.hist([0.5, 1.5, 1.5, 2.5], bins=4, range=(0, 4), density=True)');
+    const svg = L.plotSvg({ type: 'plot', width: 600, height: 400, lang: 'matplotlib', script: 'x = np.linspace(0, 10, 200)\ny = np.sin(x)\nplt.fill_between(x, y, where=y > 0)' }, {});
+    const fill = svg.match(/<path d="([^"]*)" fill="[^"]*" fill-opacity/);
+    return {
+        cases, got, maxEmpty: title('str(max([]))'), exp: L.formatValue(1500, '%.2e'),
+        kw: kw.error || { kinds: kw.layers.map(l => l.kind), hline: kw.layers[0].y, bars: kw.layers[1].table.rows, ymin: kw.settings.ymin, ymax: kw.settings.ymax, line: kw.layers[2].kind, err: kw.layers[3].table.rows, k: kw.settings.xlabel },
+        hist: hist.error || hist.layers[0],
+        regions: fill ? fill[1].split('M').length - 1 : 0,
+    };
+});
+const wrong = Object.keys(py.cases).filter(k => py.got[k] !== py.cases[k]);
+check('Python: format specs, True/None, # in strings, chained comparisons, round, factorial, index lists and masks, 3*[0], 0 == None', !wrong.length, wrong.map(k => `${k} -> ${py.got[k]}`));
+check('max([]) is an error; %.2e has a two-digit exponent', py.maxEmpty.startsWith('ERR') && py.exp === '1.50e+03', [py.maxEmpty, py.exp]);
+check('keywords: axhline(y=), bar(x=, height=), ylim(bottom=) alone, ls="none", errorbar(x, y, yerr), %=', typeof py.kw === 'object' && py.kw.hline === 2 && JSON.stringify(py.kw.bars) === '[["1",3],["2",4]]' && py.kw.ymin === 0 && py.kw.ymax === undefined && py.kw.line === 'points' && py.kw.k === '2', py.kw);
+check('hist(range=, density=True) keeps its range', typeof py.hist === 'object' && py.hist.from === 0 && py.hist.to === 4 && py.hist.density === 'yes', py.hist);
+check('fill_between(where=) with two regions draws two, not the gap between', py.regions === 2, py.regions);
 
 // ---------- on the canvas ----------
 await app(async (code) => {
