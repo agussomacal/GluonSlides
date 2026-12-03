@@ -15,6 +15,7 @@
 import { state } from './state.js';
 import { exportElementMarkup } from './render.js';
 import { beginCitationPass } from './citations.js';
+import { protectCode, withoutCode } from './codeSpans.js';
 
 /** \printbibliography without a [range]: paginated automatically. */
 const AUTO_BIB_RE = /\\printbibliography(?!\s*\[)/;
@@ -27,11 +28,12 @@ export function clearBibPages() {
 let host = null;
 
 export function hasAutoBibliography(el) {
-    return Boolean(el && el.type === 'text' && typeof el.content === 'string' && AUTO_BIB_RE.test(el.content));
+    return Boolean(el && el.type === 'text' && typeof el.content === 'string' && AUTO_BIB_RE.test(withoutCode(el.content)));
 }
 
 function withRange(content, from, to) {
-    return content.replace(AUTO_BIB_RE, `\\printbibliography[${from}-${to}]`);
+    const code = protectCode(content); // the command in `code` is shown, not paginated
+    return code.restore(code.text.replace(AUTO_BIB_RE, `\\printbibliography[${from}-${to}]`));
 }
 
 function measuringHost() {

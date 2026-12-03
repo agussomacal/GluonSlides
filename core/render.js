@@ -12,6 +12,7 @@ import { ElementRegistry } from './registry.js';
 import { fontStack } from './fonts.js';
 import { forDrawing } from './defaults.js';
 import { applyTextCommands } from './textCommands.js';
+import { protectCode } from './codeSpans.js';
 
 // ---------- Markdown + KaTeX ----------
 
@@ -76,13 +77,15 @@ function resolveImages(root) {
 export function renderMarkdownAndKatex(element, rawText) {
     // Citations are resolved at render time only — the stored content
     // keeps the raw \cite{...} markers for round-trip fidelity.
+    // Code (`…`, ```…```) is shown as written: nothing is replaced inside it (core/codeSpans.js).
+    const code = protectCode(rawText);
     let processed;
     try {
         // Fields first (\slidenumber ...), variables (\var{x}), then citations.
-        processed = resolveCitations(resolveVars(resolveFields(rawText)));
+        processed = resolveCitations(resolveVars(resolveFields(code.text)));
     } catch (e) {
         console.error('Citation resolution error:', e);
-        processed = rawText;
+        processed = code.text;
     }
 
     const { text: withoutMath, pieces } = protectMath(processed || '');
@@ -93,6 +96,7 @@ export function renderMarkdownAndKatex(element, rawText) {
     } catch (e) {
         console.error('Text command error:', e);
     }
+    source = code.restore(source);
     let html = source;
     if (window.marked && typeof window.marked.parse === 'function') {
         try {

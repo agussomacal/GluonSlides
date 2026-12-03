@@ -15,6 +15,7 @@
 // ============================================================
 
 import { state } from './state.js';
+import { withoutCode } from './codeSpans.js';
 
 export const CITATION_STYLES = ['numeric', 'authoryear'];
 
@@ -257,11 +258,11 @@ function normalizeCiteText(raw) {
 /** Texts of an element and everything inside it (groups, macro instances). */
 function elementTexts(el, seenMacros, out) {
     if (!el) return out;
-    if (typeof el.content === 'string') out.push(el.content);
+    if (typeof el.content === 'string') out.push(withoutCode(el.content));
     (el.children || []).forEach(c => elementTexts(c, seenMacros, out));
     if (el.type === 'macro') {
         // Overridden bodies first, then the definition, then extra elements.
-        (el.overrides || []).forEach(o => { if (typeof o.body === 'string') out.push(o.body); });
+        (el.overrides || []).forEach(o => { if (typeof o.body === 'string') out.push(withoutCode(o.body)); });
         const def = state.macros && state.macros[el.ref];
         if (def && !seenMacros.has(el.ref)) {
             seenMacros.add(el.ref);

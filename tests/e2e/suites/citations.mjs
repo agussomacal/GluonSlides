@@ -234,6 +234,32 @@ await page.waitForTimeout(100);
 check('when it fits again, no continuation', await page.getAttribute('[data-element-id="5"]', 'data-bib-more') === null
     && await page.$$eval('[data-element-id="5"] li', ls => ls.length) === 2);
 
+// ---------- Code is shown as written: nothing is replaced inside `…` or ```…``` ----------
+{
+    const r = await page.evaluate(async () => {
+        const { state } = await import('/core/state.js');
+        const { beginCitationPass } = await import('/core/citations.js');
+        const { hasAutoBibliography } = await import('/core/bibPages.js');
+        const slide = state.slides[state.currentSlideIndex];
+        const keep = slide.elements;
+        slide.elements = [
+            { type: 'text', id: 20, x: 100, y: 100, width: 1600, height: 200, content: 'Type `\\printbibliography` or `\\cite{knuth1984}` or `\\slidenumber`; real one: \\cite{goedel1931}.\n\n```\n\\cite{vaswani2017}\n```' },
+        ];
+        beginCitationPass();
+        (await import('/editor/editor.js')).renderEditor();
+        await new Promise(r => setTimeout(r, 200));
+        const el = document.querySelector('[data-element-id="20"]');
+        const out = { text: el.textContent.replace(/\s+/g, ' ').trim(), codes: [...el.querySelectorAll('code')].map(c => c.textContent.trim()), lists: el.querySelectorAll('li').length,
+            order: (state._citationOrder || []).slice(), auto: hasAutoBibliography(slide.elements[0]) };
+        slide.elements = keep;
+        beginCitationPass();
+        (await import('/editor/editor.js')).renderEditor();
+        return out;
+    });
+    check('code spans keep commands as written: no list, no citation, no field', JSON.stringify(r.codes) === JSON.stringify(['\\printbibliography', '\\cite{knuth1984}', '\\slidenumber', '\\cite{vaswani2017}']) && r.lists === 0 && /real one: \[/.test(r.text), JSON.stringify(r));
+    check('…and they are not counted: only the key outside code is cited; no automatic list pages', r.order.includes('goedel1931') && !r.order.includes('knuth1984') && !r.order.includes('vaswani2017') && r.auto === false, JSON.stringify(r));
+}
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();
