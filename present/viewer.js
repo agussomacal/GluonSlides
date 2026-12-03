@@ -391,6 +391,13 @@
         hideHint();
     });
 
+    // In-page links (#gluon-try-drop in the tutorial: editing actions) do nothing here.
+    // In Present mode the slides are a srcdoc frame, where "#…" would load the app itself.
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (a) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
     if (!presenter) {
         document.addEventListener('click', (e) => {
             if (e.button === 0 && !e.target.closest('a, button')) next();

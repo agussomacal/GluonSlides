@@ -273,6 +273,21 @@ check('…Try it: the drop panel opens on the sample, as a real drop', /runs\.cs
 await page.keyboard.press('Escape');
 await page.waitForTimeout(100);
 
+// …while presenting the link does nothing (it is for editing; in the slide frame "#…" would load the app)
+{
+    await page.click('[data-action="present"]');
+    const fh = await page.waitForSelector('.present-frame', { timeout: 10000 });
+    const fr = await fh.contentFrame();
+    await fr.waitForFunction(() => window.GluonViewer);
+    const before = await fr.evaluate(() => window.GluonViewer.position());
+    await fr.evaluate(() => document.querySelector('.slide.active a[href="#gluon-try-drop"]').click());
+    await page.waitForTimeout(400);
+    const after = await fr.evaluate(() => ({ viewer: Boolean(window.GluonViewer), pos: window.GluonViewer && window.GluonViewer.position(), app: Boolean(document.querySelector('#welcome-view')) }));
+    check('…while presenting, the link does nothing: same slide, no app in the frame, no drop panel', after.viewer && !after.app && JSON.stringify(after.pos) === JSON.stringify(before) && !(await panelText()), { before, after });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+}
+
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));
 await browser.close();
