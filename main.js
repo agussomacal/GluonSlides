@@ -129,6 +129,17 @@ document.addEventListener('click', (e) => {
     if (!btn || !clickActions[btn.dataset.action]) return;
     clickActions[btn.dataset.action](btn.dataset.arg);
 });
+// The mouse wheel anywhere over the toolbar (or the project tabs) scrolls it
+// sideways when it doesn't fit, not only over its scrollbar.
+document.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.target.closest('.toolbar-menu, .select-menu')) return;
+    const bar = e.target.closest('.editor-toolbar, .project-tabs');
+    if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (!d) return;
+    bar.scrollLeft += e.deltaMode === 1 ? d * 16 : d;
+    e.preventDefault();
+}, { passive: false });
 document.addEventListener('input', runValueAction('input'));
 document.addEventListener('change', runValueAction('change'));
 

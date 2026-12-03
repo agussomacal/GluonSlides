@@ -26,13 +26,14 @@ import {
     activeElements,
     findElementPath,
     whenApiReady,
+    flashSaveIndicator,
 } from '../../core/state.js';
 import { looksLikeGl } from '../../core/gl/glformat.js';
 import { syncProjectChrome } from '../../core/render.js';
 import { hydrateFigures } from '../../elements/figure/figure.js';
 import { renderEditor } from '../editor.js';
 import { createGlCodeEditor } from './codeEditor.js';
-import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue } from './glNavigation.js';
+import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue, definitionRefAt } from './glNavigation.js';
 import {
     getSettings,
     loadSettings,
@@ -168,7 +169,12 @@ function buildDrawer() {
         hint: glHints,
         // variables coloured as such; Ctrl+click on one: its definition
         variables: () => variableNames,
-        onCtrlClickWord: (word) => variableNames.has(word) && goToVariable(word),
+        // a macro instance or drawing ({name}), a layout (layout:name) or an imported file: its definition
+        onCtrlClickWord: (word, at) => {
+            const ref = at && definitionRefAt(at.lineText, at.ch);
+            if (ref) { setTimeout(() => goToDefinition(ref)); return true; }
+            return Boolean(word) && variableNames.has(word) && goToVariable(word);
+        },
     });
     attachResizeHandle();
 
@@ -470,6 +476,39 @@ export function openMacroDefinition(name) {
         editor.jumpToLine(idx);
         setStatus(`Definition of ${name} — ${activeFile === 'project' ? 'project file' : activeFile}`);
     }
+}
+
+/** Ctrl+click on a name that is defined elsewhere (glNavigation.js definitionRefAt). */
+function goToDefinition(ref) {
+    if (ref.kind === 'file') { openLibraryFile(ref.name); return; }
+    if (ref.kind === 'macro') {
+        if (state.macros && state.macros[ref.name]) openMacroDefinition(ref.name);
+        else flashSaveIndicator(`No macro called ${ref.name} (is its file imported?)`);
+        return;
+    }
+    if (ref.kind === 'layout') openLayoutDefinition(ref.name);
+}
+
+/** Opens the inspector on the file defining layout `name`, at its .layout line (the app's own: shown in layouts.gl, as comments to copy). */
+export async function openLayoutDefinition(name) {
+    const { getLayout, USER_LAYOUTS } = await import('../../core/layouts.js');
+    const layout = getLayout(name);
+    if (!layout) { flashSaveIndicator(`No layout called ${name}`); return; }
+    const file = layout.source === 'builtin' ? 'layouts.gl' : layout.source === 'user' ? USER_LAYOUTS : layout.source;
+    if (file === 'project') {
+        if (!isOpen) openGlInspector({});
+        hasUnappliedDraft = false;
+        activeFile = 'project';
+        refreshFromState({ force: true });
+    } else {
+        await openLibraryFile(file);
+    }
+    const lines = editor.getValue().split('\n');
+    const idx = lines.findIndex(l => l.replace(/^# /, '').startsWith(`.layout {${name}}`));
+    if (idx >= 0) editor.jumpToLine(idx);
+    const where = layout.source === 'builtin' ? 'built into the app: copy it here (without the #) to change it'
+        : layout.source === 'user' ? 'My layouts (all projects)' : file === 'project' ? 'project file' : file;
+    setStatus(`Layout ${name} — ${where}`);
 }
 
 export function isGlInspectorOpen() {

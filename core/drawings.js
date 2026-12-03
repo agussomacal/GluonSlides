@@ -5,7 +5,7 @@
 // (drawings.gl, a macro library: core/macros.js), and the slide keeps one
 // line, an instance of it:
 //
-//   .element.macro {drawing-3} x:120 y:40 width:300 height:180
+//   .macro.drawing-3 x:120 y:40 width:300 height:180
 //
 // The same drawing used several times (on several slides, at other
 // sizes) is defined once. Done when a talk is imported, and on demand

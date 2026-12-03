@@ -98,3 +98,38 @@ export function formatTargetLabel(target = {}, lineIdx = -1) {
     const desc = parts.length ? ` (${parts.join(', ')})` : '';
     return lineIdx >= 0 ? `Line ${lineIdx + 1}${desc}` : 'Full file';
 }
+
+/**
+ * What a Ctrl+click at column `ch` of a .gl line names, when it is the
+ * name of something defined elsewhere: { kind: 'macro', name } (an
+ * instance, .macro.name: also drawings), { kind: 'layout',
+ * name } (a slide's layout:name, a master's layouts:a,b), or
+ * { kind: 'file', name } (.import {file}). Null otherwise.
+ */
+export function definitionRefAt(lineText, ch) {
+    const line = String(lineText ?? '');
+    const within = (start, end) => ch >= start && ch <= end;
+    let m = line.match(/^(\s*)\.macro\.([\w-]+)/);
+    if (m && within(m[1].length, m[0].length)) return { kind: 'macro', name: m[2] };
+    m = line.match(/^(\s*)\.import\s*\{([^}]*)\}/);
+    if (m && within(m[1].length, m[0].length)) return { kind: 'file', name: m[2].trim() };
+    if (/^\s*\.(slide|master)\b/.test(line)) {
+        for (const p of line.matchAll(/(?:^|\s)(layouts?):("[^"]*"|\{[^}]*\}|\S+)/g)) {
+            const start = p.index + p[0].indexOf(p[1]);
+            const end = start + p[1].length + 1 + p[2].length;
+            if (!within(start, end)) continue;
+            const value = p[2].replace(/^["{]|["}]$/g, '');
+            if (p[1] === 'layout') return value ? { kind: 'layout', name: value } : null;
+            // layouts:a,b,c: the one under the click (the first when on the key)
+            const valueStart = start + p[1].length + 1 + (/^["{]/.test(p[2]) ? 1 : 0);
+            let pos = valueStart;
+            const names = value.split(',');
+            for (const n of names) {
+                if (ch <= pos + n.length) return n.trim() ? { kind: 'layout', name: n.trim() } : null;
+                pos += n.length + 1;
+            }
+            return names[0].trim() ? { kind: 'layout', name: names[0].trim() } : null;
+        }
+    }
+    return null;
+}

@@ -146,6 +146,54 @@ check('…and from the table, "a slider" shows that slider', !(await page.isVisi
 // Ctrl+F is a changeable shortcut
 check('Find is in Keyboard shortcuts', await app(async () => (await import('/core/shortcuts.js')).COMMANDS.some(c => c.id === 'find' && c.keys.includes('Ctrl+F'))));
 
+// Ctrl+click on a macro instance, a layout or an import: their definitions
+const GL2 = `.project {Defs} version:2 width:1920 height:1080 grid:0 nextid:90
+.define {badge} width:400 height:160
+	.element.shape name:frame x:0 y:0 width:400 height:160 bg:#dbeafe
+.master {Main} id:80 layouts:section,title-content
+.slide {One} id:81 layout:title-content
+.macro.badge id:82 x:100 y:300 width:400 height:160
+`;
+const refs = await app(async (gl) => {
+    const N = await import('/editor/inspector/glNavigation.js');
+    const { applyProjectData, parseProjectContent } = await import('/core/state.js');
+    applyProjectData(parseProjectContent(gl));
+    (await import('/editor/editor.js')).selectSlide(0);
+    return [
+        N.definitionRefAt('.macro.drawing-3 id:5 x:0 y:0', 9),
+        N.definitionRefAt('.slide {One} id:81 layout:title-content', 30),
+        N.definitionRefAt('.master {Main} id:80 layouts:section,title-content', 36),
+        N.definitionRefAt('.master {Main} id:80 layouts:section,title-content', 45),
+        N.definitionRefAt('.import {macros.gl}', 10),
+        N.definitionRefAt('.element.text id:2 x:0', 5),
+    ];
+}, GL2);
+check('definitionRefAt: macro instance, layout:, layouts: item, .import, nothing on a text line',
+    JSON.stringify(refs) === JSON.stringify([{ kind: 'macro', name: 'drawing-3' }, { kind: 'layout', name: 'title-content' }, { kind: 'layout', name: 'section' }, { kind: 'layout', name: 'title-content' }, { kind: 'file', name: 'macros.gl' }, null]), refs);
+await app(async () => (await import('/editor/inspector/index.js')).openGlInspector({}));
+await page.waitForTimeout(300);
+const cursorLine = () => app(() => { const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror; return cm.getLine(cm.getCursor().line); });
+await page.locator('.gl-code-editor .CodeMirror-line', { hasText: '.macro.badge' }).click({ modifiers: ['Control'], position: { x: 30, y: 5 } });
+await page.waitForTimeout(300);
+check('Ctrl+click on a macro instance in the source view: its .define line', (await cursorLine()).startsWith('.define {badge}'), await cursorLine());
+await page.locator('.gl-code-editor .CodeMirror-line', { hasText: 'layout:title-content' }).locator('text=title-content').first().click({ modifiers: ['Control'] }).catch(() => {});
+await page.waitForTimeout(500);
+const lay = await app(async () => { const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror; return { line: cm.getLine(cm.getCursor().line), status: document.getElementById('gl-inspector-status').textContent }; });
+check('Ctrl+click on a built-in layout: layouts.gl, at its (commented) .layout line', lay.line === '# .layout {title-content} label:"Title and content"' && lay.status.includes('built into the app'), lay);
+await app(async () => (await import('/editor/inspector/index.js')).closeGlInspector());
+
+// The mouse wheel anywhere over the toolbar scrolls it sideways (when it doesn't fit)
+await page.setViewportSize({ width: 700, height: 900 });
+await page.waitForTimeout(200);
+const bar = await page.$('#editor-toolbar');
+const before = await bar.evaluate(b => ({ left: b.scrollLeft, fits: b.scrollWidth <= b.clientWidth }));
+const box = await (await page.$('#editor-toolbar .toolbar-btn')).boundingBox();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.wheel(0, 300);
+await page.waitForTimeout(200);
+const after = await bar.evaluate(b => b.scrollLeft);
+check('the wheel over a toolbar button scrolls the toolbar sideways', !before.fits && after > before.left, { before, after });
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

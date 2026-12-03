@@ -1,16 +1,18 @@
-## What's new in 0.4.0
+## What's new in 0.5.0
 
-**Your data, straight in.** Drop a CSV or JSON file of results on a slide: a panel asks whether it becomes a **table**, a **plot** or a **choice** (a JSON can also become variables). For a plot, pick lines, points, bars or a histogram, the x column and the columns to draw, or, for long-format data (`run, step, loss`), one line per run. *Let me choose while presenting* adds a dropdown under the plot to switch the column or the runs shown. Everything stays linked to the file: rerun your script and the slide updates.
+**Layouts and glue: slides that arrange themselves.** A **glue** is a box or a line that places the objects hanging from it: in a row, a column or a grid, packed or spread out, at their own size or fitted to it, so you drop things in and they line up. A **layout** is a set of glues (title and content, two columns, figure and text…): pick one for a slide and its objects take their places, no x / y needed. Eleven layouts come with the app; save your own for this project (`layouts.gl`) or for all your projects (*My layouts*), and masters offer the layouts that suit them first. Right-click an object to hang it on a glue or free it.
 
-- **Interactive plots**: plots of formulas (Python or LaTeX) and data, with layers for curves, areas, parametric curves, points with error bars, lines, bars, histograms (also sampled from a formula), heatmaps, contour lines and arrows, or written as a **matplotlib script**. They follow **sliders, checkboxes, number and text boxes, choices** (one or several, options written or from a file) and **animations**, in the editor, while presenting and in the exported HTML.
-- **Live numbers and variables**: `.err` in any text shows a value from a JSON or CSV file your script writes, an input or the project (`.results[pick].acc`: the one a choice picks). Variables are written `.alpha = 0.05`, `.res = {adam: 0.91, sgd: 0.85}`, or as computations, `.err_pct = err * 100`, recomputed whenever what they use changes. (`\var{err}` still works.)
-- **Import Keynote** (`.key`): slides, styled text, bullets, shapes, pictures, notes and the template's logos; Keynote's equations come over as editable LaTeX.
-- **Anything can follow a variable**: right-click → *Follow a variable…*; positions, sizes, opacity, visibility, **colours**, a plot layer's settings and axis ranges can be formulas (`=860 + 300*mu`, `=cmap(err, 0, 0.1)`), and dragging moves the formula's constant. Lines attached to moving shapes follow them, in the exported HTML too.
-- **Colour keys**: each run (or category) its colour, the same in every plot and object that uses it, with a legend you can click to show and hide runs while presenting.
-- **📊 Example: results that update** (start screen): a project with a small results file and the script that writes it; run the script and watch the slides change. The tutorial shows the new features too, with a sample file to drop.
-- **🗂 Project files**: every file of `figures/` and `data/`, what uses it, duplicates (merge) and unused files; removed files go to the project's trash and can be restored. The same file is no longer copied twice. Big data files are thinned to what draws the same picture.
-- **Find** (Ctrl+F) over the project's `.gl` text; Ctrl+click on a variable goes to where it is defined.
-- On the canvas, inputs work once selected (a first click selects, **Shift**+drag moves them).
+- **Drawings kept apart**: big paths (imported logos, outlines, long freehand strokes) go to the project's `drawings.gl`, and each slide keeps a one-line instance, so the slides stay short to read. A path can also be drawn from two columns of a CSV, and follows the file like a plot does. Keynote curves come over as exact Béziers.
+- **Colours from variables in text**: `\textcolor{.runcol.adam}{…}` (also `\color`, `\highlight`, `\colorbox`, in math too); the format bar shows the colour keys' colours.
+- **Ctrl+click to go to a definition** in the source view: a macro or drawing instance goes to its `.define`, a slide's `layout:` to its `.layout`, an `.import` to that file (as variables already did).
+- **Right-click a panel field → Follow a variable…** (and *Stop following*), for objects and plot layers; suggestions fit the field (numbers, colours, conditions, a record's keys).
+- **Plot scripts read Python as Python**: `#` inside strings, `1 < x < 3`, `round` to even, f-string formats (`{n:03d}`, `{x:+.2e}`), indexing with lists and masks, `fill_between(where=…)` with several regions, more keyword arguments (`axhline(y=…)`, `ylim(bottom=0)`, `bar(x=…, height=…)`).
+- **Code shows commands as written**: `` `\cite{key}` `` or a code block shows the command, without running it or counting it as cited.
+- New text boxes take the last alignment you chose (else the project's default, left).
+- **The tutorial** has new slides on layouts and glue, references and the bibliography, macros and the library files, and a *Try it* slide to drop a CSV on.
+- Import: *Cancel* discards what was being imported. 🗂 Project files: *Merge all* safe duplicates at once.
+- The mouse wheel anywhere over the toolbar scrolls it when the window is narrow.
+- Many smaller fixes (citations in columns, tables and masters; text that survives saving exactly; pasting objects hanging on glues).
 
 ## Download
 

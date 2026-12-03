@@ -159,7 +159,9 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
             const pos = ed.coordsChar({ left: e.clientX, top: e.clientY });
             const range = ed.findWordAt(pos);
             const word = ed.getRange(range.anchor, range.head);
-            if (/^[A-Za-z_]\w*$/.test(word) && onCtrlClickWord(word)) e.preventDefault();
+            // the whole line goes too: a {name} or layout:name around the click is a definition to go to
+            const at = { lineText: ed.getLine(pos.line), ch: pos.ch };
+            if (onCtrlClickWord(/^[A-Za-z_]\w*$/.test(word) ? word : '', at)) e.preventDefault();
         });
     }
 
