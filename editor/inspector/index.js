@@ -349,7 +349,7 @@ function renderTabs() {
     if (tabs.dataset.files !== key) {
         tabs.dataset.files = key;
         tabs.innerHTML = key === '' ? '' : files.map(f => `
-            <button type="button" role="tab" data-file="${f}">${f === 'project' ? 'Project' : f}</button>`).join('');
+            <button type="button" role="tab" data-file="${f}">${f === 'project' ? 'Project' : f === '~/layouts.gl' ? 'My layouts (all projects)' : f}</button>`).join('');
     }
     tabs.querySelectorAll('[data-file]').forEach(b => b.classList.toggle('active', b.dataset.file === activeFile));
 }
@@ -392,7 +392,7 @@ function refreshFromState({ force = false, jump = false } = {}) {
         syncedText = text;
         hasUnappliedDraft = false;
         setBadge('synced', 'Editor Sync');
-        setStatus(`${activeFile} — ${/layouts/.test(activeFile) ? 'slide layouts (.layout)' : /drawings/.test(activeFile) ? 'drawings (.define)' : 'library (.define, .layout)'}`);
+        setStatus(`${activeFile === '~/layouts.gl' ? 'My layouts, for every project (your settings folder)' : activeFile} — ${/layouts/.test(activeFile) ? 'slide layouts (.layout)' : /drawings/.test(activeFile) ? 'drawings (.define)' : 'library (.define, .layout)'}`);
         return;
     }
 
@@ -433,7 +433,10 @@ export function openGlInspector(target = {}) {
  * (with the built-in layouts written in it, for layouts.gl, to start from).
  */
 export async function openLibraryFile(file) {
-    if (!(state.imports || []).includes(file)) {
+    const { USER_LAYOUTS, defaultLayoutsText, getUserLayouts } = await import('../../core/layouts.js');
+    const isUser = file === USER_LAYOUTS;
+    if (isUser) state._userLayoutsOpen = true; // a tab for it from now on (not an import of the project)
+    else if (!(state.imports || []).includes(file)) {
         state.imports = [...(state.imports || []), file];
         await loadImportedLibraries();
         markDirty();
@@ -442,14 +445,15 @@ export async function openLibraryFile(file) {
     hasUnappliedDraft = false;
     activeFile = file;
     refreshFromState({ force: true });
-    if (file === 'layouts.gl' && !(state.layouts || []).some(l => l.source === file)) {
-        // empty: the built-in layouts as an example to copy from (comments, nothing applied)
-        const { BUILTIN_LAYOUTS } = await import('../../core/layouts.js');
-        const sample = BUILTIN_LAYOUTS.trim().split('\n').map(l => `# ${l}`).join('\n');
-        editor.setValue(`${editor.getValue().replace(/\s+$/, '')}\n\n# Your layouts go here. The built-in ones, to copy and change\n# (one with a built-in's name replaces it in this project):\n#\n${sample}\n`);
+    const empty = isUser ? !getUserLayouts().length : file === 'layouts.gl' && !(state.layouts || []).some(l => l.source === file);
+    if (empty && /layouts/.test(file)) {
+        // empty: the app's layouts as comments, to copy and change (one with the same name replaces it)
+        const sample = defaultLayoutsText().trim().split('\n').filter(l => !l.startsWith('#')).map(l => `# ${l}`).join('\n');
+        const where = isUser ? 'every project' : 'this project';
+        editor.setValue(`${editor.getValue().replace(/\s+$/, '')}\n\n# Your layouts for ${where} go here: .layout blocks of .glue lines\n# (docs/layouts.md). The app's own (layouts/default.gl), to copy and\n# change — one with the same name replaces it:\n#\n${sample}\n`);
         syncedText = editor.getValue();
     }
-    setStatus(`${file} — edit, then Apply`);
+    setStatus(`${isUser ? 'My layouts (all projects)' : file} — edit, then Apply`);
 }
 
 /** Opens the inspector on the file defining macro `name`, at its .define line. */

@@ -27,15 +27,17 @@ const GL = `.project {L} version:2 width:1920 height:1080
 .element.text id:5 x:1500 y:1000 width:300 height:50 content:"credit"
 
 .slide {Glues} id:6
-.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
+.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
 .element.shape id:21 on:row width:400 height:200
 .element.shape id:22 on:row width:200 height:200
-.element.glue id:30 name:col x:100 y:100 width:900 height:450 dir:down align:start gap:10
+.element.glue id:30 name:col x:100 y:100 width:900 height:450 dir:down align:start gap:10 fit:none
 .element.text id:31 on:col width:800 height:80 content:"Type **markdown**"
 .element.text id:32 on:col width:600 height:80 content:"Type more"
-.element.glue id:40 name:outer x:1000 y:100 width:800 height:400 dir:right gap:0
-.element.glue id:41 name:left on:outer width:400 height:400 dir:down align:start
-.element.glue id:42 name:right on:outer width:400 height:400 dir:down
+.element.glue id:40 name:outer x:1000 y:100 width:800 height:400 dir:right gap:0 fit:none
+.element.glue id:41 name:left on:outer width:400 height:400 dir:down align:start fit:none
+.element.glue id:42 name:right on:outer width:400 height:400 dir:down fit:none
+.element.glue id:60 name:plain x:100 y:950 width:1000 height:120
+.element.text id:61 on:plain width:300 height:40 content:"Constrained"
 .element.shape id:43 on:right width:100 height:100
 `;
 await app(async (gl) => {
@@ -55,6 +57,15 @@ const pick = async (name) => {
     await page.click(`[data-layout-pick="${name}"]`);
 };
 
+// ---------- the app's layouts: layouts/default.gl ----------
+const fromFile = await app(async () => {
+    const L = await import('/core/layouts.js');
+    const l = L.getLayout('text-figure');
+    const res = await fetch('/layouts/default.gl');
+    return { source: l && l.source, n: L.allLayouts().length, file: res.ok && (await res.text()).includes('.layout {text-figure}') };
+});
+check('the app\'s layouts are read from layouts/default.gl', fromFile.source === 'builtin' && fromFile.n === 11 && fromFile.file, fromFile);
+
 // ---------- a layout's glues ----------
 let e = await els();
 check('on:text — the text in the layout\'s text glue (5% / 21%, 40% wide: split:40)', e[3].x === 96 && e[3].y === 227 && e[3].w === 768, e[3]);
@@ -71,8 +82,9 @@ check('a row glue: side by side, from the left, 40 apart, centred across', e[21]
 check('a column glue, their own size: texts 800 and 600 wide, one under the other, left', e[31].w === 800 && e[32].w === 600 && e[31].x === 100 && e[32].x === 100 && e[31].y === 100 && e[32].y === 190, { a: e[31], b: e[32] });
 check('nested: the two column glues share the row glue, the shape in the right one', e[41].x === 1000 && e[42].x === 1400 && e[43].x === 1400 + 150 && e[43].y === 100, { l: e[41], r: e[42], s: e[43] });
 gl = await text();
-check('glues written: .element.glue … dir:right gap:40; a nested glue: its size, no x / y', /\.element\.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40/.test(gl) && /\.element\.glue id:41 name:left on:outer width:400 height:400 dir:down align:start/.test(gl), gl.split('\n').filter(l => /glue id:(20|41)/.test(l)));
-check('their own size: written (width / height), not x / y', /\.element\.text id:31 on:col width:800 height:80/.test(gl) && /\.element\.text id:32 on:col width:600 height:80/.test(gl), gl.split('\n').filter(l => /text id:3[12]/.test(l)));
+check('glues written: .element.glue … dir:right gap:40; a nested glue: its size, no x / y', /\.element\.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none/.test(gl) && /\.element\.glue id:41 name:left on:outer width:400 height:400 dir:down align:start fit:none/.test(gl), gl.split('\n').filter(l => /glue id:(20|41)/.test(l)));
+check('a glue says nothing: constrained (the default) — the text as wide as the glue, its size not written', e[61].w === 1000 && e[61].x === 100 && /\.element\.text id:61 on:plain\n/.test(gl), { e61: e[61], line: gl.split('\n').find(l => /id:61/.test(l)) });
+check('their own size (fit:none): written (width / height), not x / y', /\.element\.text id:31 on:col width:800 height:80/.test(gl) && /\.element\.text id:32 on:col width:600 height:80/.test(gl), gl.split('\n').filter(l => /text id:3[12]/.test(l)));
 const reread = await app(async (gl) => {
     const { parseProjectContent, applyProjectData, state, serializeProject } = await import('/core/state.js');
     applyProjectData(parseProjectContent(gl));
@@ -389,6 +401,29 @@ await page.click('[data-layout-op="save-new"]');
 await page.waitForTimeout(300);
 const mine = await app(async () => { const { getLayout } = await import('/core/layouts.js'); const l = getLayout('my-split'); return { l: l && l.glues.map(g => g.name), source: l && l.source, slide: (await import('/core/state.js')).state.slides[0].layout, pick: Boolean(document.querySelector('[data-layout-pick="my-split"]')) }; });
 check('Save as new (my-split): a layout of its own, the slide uses it, a picture for it', JSON.stringify(mine.l) === '["text","figure"]' && mine.source === 'layouts.gl' && mine.slide === 'my-split' && mine.pick, mine);
+// for all my projects: My layouts (the settings folder)
+await page.click('[data-layout-op="edit"]');
+await page.waitForTimeout(150);
+await page.fill('#layout-new-name', 'everywhere');
+await page.selectOption('#layout-save-where', 'user');
+await page.click('[data-layout-op="save-new"]');
+await page.waitForTimeout(300);
+const userL = await app(async () => {
+    const L = await import('/core/layouts.js');
+    await new Promise(r => setTimeout(r, 50));
+    document.querySelectorAll('details.layout-picker').forEach(d => { d.open = true; });
+    const card = document.querySelector('[data-layout-pick="everywhere"]');
+    return { origin: L.layoutOrigin(L.getLayout('everywhere')), mine: L.getUserLayouts().map(l => l.name), inProject: (await import('/core/state.js')).state.layouts.some(l => l.name === 'everywhere'), tag: card && card.querySelector('.layout-origin')?.textContent, text: (await import('/core/macros.js')).libraryText(L.USER_LAYOUTS) };
+});
+check('Save for all my projects: in My layouts (not the project), a card marked "mine"', userL.origin === 'user' && userL.mine.includes('everywhere') && !userL.inProject && userL.tag === 'mine' && userL.text.includes('.layout {everywhere}'), userL);
+await page.click('[data-layout-op="open-user-library"]');
+await page.waitForTimeout(300);
+const userTab = await app(() => document.querySelector('[data-file="~/layouts.gl"].active')?.textContent);
+check('✎ My layouts: the source editor on them (My layouts (all projects))', userTab === 'My layouts (all projects)', userTab);
+await app(async () => (await import('/editor/inspector/index.js')).closeGlInspector());
+await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].layout = 'my-split'; (await import('/editor/editor.js')).selectSlide(0); });
+await page.waitForTimeout(100);
+
 // Cancel gives up
 await page.click('[data-layout-op="edit"]');
 await page.waitForTimeout(150);

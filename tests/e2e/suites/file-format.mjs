@@ -36,22 +36,22 @@ const parse = (text) => page.evaluate(async (text) => {
     }
 }, text);
 
-// a macro library (macros.gl, drawings.gl…): definitions only, read and written as one
+// a library (macros.gl, drawings.gl, layouts.gl…): definitions only, read and written as one
 const parseLibrary = (text) => page.evaluate(async (text) => {
     const m = await import('/core/gl/glformat.js');
     try {
         const lib = m.parseGlLibrary(text);
         const s1 = m.serializeGlLibrary(lib);
         const s2 = m.serializeGlLibrary(m.parseGlLibrary(s1));
-        return { project: { slides: [] }, stable: s1 === s2, macros: lib.macros.length };
+        return { project: { slides: [] }, stable: s1 === s2, macros: lib.macros.length + (lib.layouts || []).length };
     } catch (e) {
         return { error: e.message };
     }
 }, text);
-const isLibrary = (text) => !/^\.slide\b/m.test(text) && /^\.define\b/m.test(text);
+const isLibrary = (text) => !/^\.slide\b/m.test(text) && /^\.(define|layout)\b/m.test(text);
 
 // Round-trip of every file
-const files = [...glFiles(FIXTURES_DIR), ...glFiles(join(REPO_DIR, 'Slides'))];
+const files = [...glFiles(FIXTURES_DIR), ...glFiles(join(REPO_DIR, 'Slides')), join(REPO_DIR, 'layouts', 'default.gl')]; // the app's layouts too
 for (const file of files) {
     const text = readFileSync(file, 'utf8');
     if (isLibrary(text)) {

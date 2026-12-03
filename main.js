@@ -11,6 +11,7 @@
 // ============================================================
 
 import { startAutosave, flushPendingSave, whenApiReady } from './core/state.js';
+import { loadLayoutLibraries } from './core/layouts.js';
 import {
     bindMarkDirtyAndRender, changeGridSize, changeSlideSizePreset, syncProjectChrome,
 } from './core/render.js';
@@ -163,8 +164,11 @@ loadPrefs(); // the interface's saved choices (core/prefs.js)
 initPanes(); // hidden side panes (remembered)
 initUpdateNotice(); // "a new version is available" (backend/updates.py)
 initHelpMenu(); // the ? menu: tour, tutorial, shortcuts, docs
+// Slide layouts: the app's (layouts/default.gl) now, the user's own when the backend is there (core/layouts.js)
+const layoutsLoaded = loadLayoutLibraries();
 whenApiReady(60000).then(async api => {
     if (!api) return;
+    layoutsLoaded.then(() => loadLayoutLibraries(api)).then(() => { if (document.getElementById('slide-canvas')) import('./editor/editor.js').then(m => m.renderEditor()).catch(() => {}); });
     loadSystemFonts(); // "This computer" section of the font list
     // Started by double-clicking a .gl file: open that project.
     if (typeof api.get_startup_file === 'function') {

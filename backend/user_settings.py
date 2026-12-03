@@ -15,6 +15,7 @@ from . import APP_DIR
 
 RECENTS_FILE = "recents.json"
 INSPECTOR_FILE = "gl_inspector_settings.json"
+USER_LAYOUTS_FILE = "layouts.gl"  # the user's slide layouts, for every project (core/layouts.js)
 PREFS_FILE = "ui_prefs.json"  # small choices of the interface (hidden panes, last folder...)
 MAX_RECENTS = 10
 
@@ -152,3 +153,23 @@ def default_project_parent():
 def remember_project_parent(folder):
     if folder and os.path.isdir(folder):
         set_ui_pref("lastParent", os.path.abspath(folder))
+
+
+def get_user_layouts():
+    """The user's own slide layouts (.layout blocks), for every project."""
+    path = config_dir() / USER_LAYOUTS_FILE
+    try:
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return {"success": True, "text": text, "path": str(path)}
+    except Exception as e:
+        return {"success": False, "error": str(e), "text": ""}
+
+
+def save_user_layouts(text):
+    path = config_dir() / USER_LAYOUTS_FILE
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(text or ""), encoding="utf-8")
+        return {"success": True, "path": str(path)}
+    except Exception as e:
+        return {"success": False, "error": str(e)}

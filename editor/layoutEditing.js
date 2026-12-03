@@ -19,10 +19,11 @@ import { escapeHtml } from '../core/render.js';
 import {
     getLayout, paramsFor, layoutBox, allLayouts, layoutsFor, gluesOf, layoutGlues, masterGlues, findGlue, glueRef,
     glueAt, membersOf, glueFor, canHang, accepts, masterShowsTitle, masterOf, GLUE_DEFAULTS,
+    USER_LAYOUTS, getUserLayouts, setUserLayouts, layoutOrigin,
 } from '../core/layouts.js';
 import { isEditingGroup } from './groupOps.js';
 import { createMaster, setSlideMaster } from '../core/masters.js';
-import { loadImportedLibraries, saveChangedLibraries } from '../core/macros.js';
+import { loadImportedLibraries, saveChangedLibraries, saveUserLayouts } from '../core/macros.js';
 
 let altHeld = false;
 window.addEventListener('keydown', (e) => { if (e.key === 'Alt') altHeld = true; }, true);
@@ -292,7 +293,11 @@ export function layoutPreview(layout, { showTitle = true } = {}) {
 export function slideLayoutField(slide, masterName) {
     if (state.editingMasterIndex !== null) return '';
     const { offered, others } = layoutsFor(masterName);
-    const card = (l) => `<button type="button" class="layout-card${l.name === slide.layout ? ' on' : ''}" data-layout-pick="${escapeHtml(l.name)}" title="${escapeHtml(l.label || l.name)}">${layoutPreview(l)}<span>${escapeHtml(l.label || l.name)}</span></button>`;
+    const ORIGIN = { builtin: '', user: 'mine', project: 'this project' };
+    const card = (l) => {
+        const o = ORIGIN[layoutOrigin(l)];
+        return `<button type="button" class="layout-card${l.name === slide.layout ? ' on' : ''}" data-layout-pick="${escapeHtml(l.name)}" title="${escapeHtml(l.label || l.name)} (${escapeHtml(l.name)}${o ? `, ${o}` : ', the app\'s'})">${layoutPreview(l)}<span>${escapeHtml(l.label || l.name)}${o ? ` <em class="layout-origin">${o}</em>` : ''}</span></button>`;
+    };
     const none = `<button type="button" class="layout-card${slide.layout ? '' : ' on'}" data-layout-pick="" title="No layout: everything placed by hand"><svg viewBox="0 0 160 90" class="layout-preview"><path d="M60 30L100 60M100 30L60 60" class="lp-arrow"/></svg><span>None</span></button>`;
     const grid = (list) => `<div class="layout-cards">${list.map(card).join('')}</div>`;
     const editing = slide._editingLayout;
@@ -302,6 +307,7 @@ export function slideLayoutField(slide, masterName) {
         <div class="prop-group layout-editing">
             <label>Editing the layout <strong>${escapeHtml((l && l.label) || editing.name)}</strong></label>
             <p class="prop-hint">Its glues are on this slide now: move and resize them, change them in their panel, draw more (the toolbar's Glue menu). Saving changes every slide using it.</p>
+            <select class="prop-control" id="layout-save-where" style="width: 100%; margin-bottom: 6px;" title="This project: its layouts.gl. All my projects: My layouts, in your settings folder"><option value="project">Save to this project</option><option value="user">Save for all my projects</option></select>
             <button class="btn btn-primary" data-layout-op="save-edit" style="width: 100%;">Save the layout ${escapeHtml(editing.name)}</button>
             <div class="prop-inline" style="margin-top: 6px;"><input type="text" class="prop-control" id="layout-new-name" placeholder="or a new name, e.g. my-columns" spellcheck="false"><button class="btn btn-secondary" data-layout-op="save-new">Save as new</button></div>
             <button class="btn btn-secondary" data-layout-op="cancel-edit" style="width: 100%; margin-top: 6px;">Cancel (keep the layout as it was)</button>
@@ -318,10 +324,13 @@ export function slideLayoutField(slide, masterName) {
         </div>`;
     const layout = slide.layout ? getLayout(slide.layout) : null;
     if (slide.layout && !layout) html += `<p class="prop-hint">The layout <strong>${escapeHtml(slide.layout)}</strong> isn't defined (layouts.gl?).</p>`;
-    const libraryButton = `<button class="btn btn-secondary" data-layout-op="open-library" style="width: 100%; margin-top: 6px;" title="Your layouts, written as text (the source editor)">✎ Open layouts.gl</button>`;
+    const libraryButton = `<div class="prop-inline" style="margin-top: 6px;">
+            <button class="btn btn-secondary" data-layout-op="open-library" style="flex: 1;" title="This project's layouts (its layouts.gl), as text in the source editor">✎ This project's layouts</button>
+            <button class="btn btn-secondary" data-layout-op="open-user-library" style="flex: 1;" title="Your layouts for every project (layouts.gl in your settings folder), as text">✎ My layouts</button></div>`;
     if (!layout) {
         if ((slide.elements || []).some(el => el.type === 'glue')) {
             html += `<p class="prop-hint">This slide's glues can become a layout, for other slides to use.</p>
+            <select class="prop-control" id="layout-save-where" style="width: 100%; margin-bottom: 6px;" title="This project: its layouts.gl. All my projects: My layouts, in your settings folder"><option value="project">Save to this project</option><option value="user">Save for all my projects</option></select>
             <div class="prop-inline"><input type="text" class="prop-control" id="layout-new-name" placeholder="layout name, e.g. my-columns" spellcheck="false"><button class="btn btn-secondary" data-layout-op="save-new">Save as a layout</button></div>
             <div class="prop-error" id="layout-save-error"></div>`;
         }
@@ -447,7 +456,7 @@ function makeOwn(slide, { editing = false } = {}) {
 const LAYOUT_NAME_RE = /^[A-Za-z][\w-]*$/;
 
 /** The slide's glue elements saved as layout `name` in layouts.gl; the slide then uses it. Returns an error or ''. */
-export async function saveAsLayout(slide, name, label = '') {
+export async function saveAsLayout(slide, name, label = '', { where = 'project' } = {}) {
     name = String(name || '').trim();
     if (!LAYOUT_NAME_RE.test(name)) return 'A layout name: letters, digits, - or _ (starting with a letter).';
     const glueEls = (slide.elements || []).filter(el => el.type === 'glue');
@@ -476,14 +485,21 @@ export async function saveAsLayout(slide, name, label = '') {
         if (g.gap !== undefined && g.gap !== '') spec.gap = Math.round(Number(g.gap) / scale);
         return spec;
     });
-    if (!(state.imports || []).includes('layouts.gl')) {
-        state.imports = [...(state.imports || []), 'layouts.gl'];
-        await loadImportedLibraries(); // what layouts.gl already holds, before adding to it
-    }
     const prev = getLayout(name);
-    const layout = { name, label: label || (prev && prev.label) || name, params: prev ? { ...(prev.params || {}) } : {}, glues, source: 'layouts.gl' };
+    const layout = { name, label: label || (prev && prev.label) || name, params: prev ? { ...(prev.params || {}) } : {}, glues, source: where === 'user' ? 'user' : 'layouts.gl' };
     if (prev && prev.title === 'own') layout.title = 'own';
-    state.layouts = [...(state.layouts || []).filter(l => l.name !== name), layout];
+    if (where === 'user') {
+        // for every project: the user's layouts (their settings folder); the project's own of that name goes, or it would win
+        setUserLayouts([...getUserLayouts().filter(l => l.name !== name), layout]);
+        state.layouts = (state.layouts || []).filter(l => l.name !== name);
+        await saveUserLayouts();
+    } else {
+        if (!(state.imports || []).includes('layouts.gl')) {
+            state.imports = [...(state.imports || []), 'layouts.gl'];
+            await loadImportedLibraries(); // what layouts.gl already holds, before adding to it
+        }
+        state.layouts = [...(state.layouts || []).filter(l => l.name !== name), layout];
+    }
     const editing = slide._editingLayout;
     slide.elements = slide.elements.filter(el => !glueEls.includes(el));
     slide.layout = name;
@@ -562,9 +578,11 @@ export function onLayoutPanel(e, el) {
     if (op === 'edit') { makeOwn(slide, { editing: true }); return true; }
     if (op === 'cancel-edit') { cancelLayoutEdit(slide); return true; }
     if (op === 'open-library') { import('./inspector/index.js').then(m => m.openLibraryFile('layouts.gl')); return false; }
+    if (op === 'open-user-library') { import('./inspector/index.js').then(m => m.openLibraryFile(USER_LAYOUTS)); return false; }
     if (op === 'save-edit' || op === 'save-new') {
         const name = op === 'save-edit' ? slide._editingLayout.name : (document.getElementById('layout-new-name') || {}).value;
-        saveAsLayout(slide, name).then(err => {
+        const where = (document.getElementById('layout-save-where') || {}).value || 'project';
+        saveAsLayout(slide, name, '', { where }).then(err => {
             if (err) { const box = document.getElementById('layout-save-error'); if (box) box.textContent = err; return; }
             rerender();
         });

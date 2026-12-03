@@ -1,0 +1,64 @@
+# ============================================================
+# layouts/default.gl — The slide layouts that come with GluonSlides.
+#
+# A layout is a set of glues: boxes that arrange the objects hanging
+# from them (on:name), one after the other in their direction.
+# Read by the app when it starts (core/layouts.js); see docs/layouts.md.
+#
+#   .layout {name} label:"Shown in the app" title:own  param:default …
+#   	.glue {name} x y width height (percent of the slide, or formulas
+#   	      of the layout's parameters: "=5 + split")  dir align pack
+#   	      gap (pixels of a 1920-wide slide) fit wrap accepts on
+#
+# Glues are constrained by default (fit:fill: the objects take the glue's
+# width going down, its height going right); fit:none keeps their own
+# size. The slide's title comes from its master (a text showing
+# \slidetitle), so these leave the top 21% to it — except title:own
+# layouts (a title slide).
+#
+# To change these for every project, don't edit this file (an update of
+# the app replaces it): put a layout of the same name in "My layouts"
+# (your settings folder's layouts.gl, opened from the slide panel or
+# Project files). For one project: its own layouts.gl.
+# ============================================================
+
+.layout {title} label:"Title slide" title:own
+	.glue {main} x:10 y:22 width:80 height:56 dir:down align:center pack:center gap:40 accepts:any
+
+.layout {section} label:"Section" title:own
+	.glue {main} x:10 y:30 width:80 height:40 dir:down align:center pack:center accepts:any
+
+.layout {title-content} label:"Title and content"
+	.glue {body} x:5 y:21 width:90 height:72 dir:down align:start accepts:any
+
+.layout {text-figure} label:"Text, figure on the right" split:45 space:3
+	.glue {text} x:5 y:21 width:"=split" height:72 dir:down align:start accepts:text,table,input
+	.glue {figure} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:center pack:center accepts:media
+
+.layout {figure-text} label:"Figure on the left, text" split:55 space:3
+	.glue {figure} x:5 y:21 width:"=split" height:72 dir:down align:center pack:center accepts:media
+	.glue {text} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:start accepts:text,table,input
+
+.layout {two-columns} label:"Two columns" split:50 space:3
+	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:start accepts:any
+	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:start accepts:any
+
+.layout {comparison} label:"Comparison: two columns, text over figure" split:50 space:3
+	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:center accepts:any
+	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:center accepts:any
+
+.layout {figure} label:"One big figure" caption:12
+	.glue {figure} x:5 y:21 width:90 height:"=70 - caption" dir:down align:center pack:center accepts:media
+	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:down align:center accepts:text
+
+.layout {two-figures} label:"Two figures side by side" caption:10
+	.glue {figures} x:5 y:21 width:90 height:"=70 - caption" dir:right align:center pack:spread gap:48 accepts:media
+	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:right align:start pack:spread gap:48 accepts:text
+
+.layout {grid} label:"A grid of figures"
+	.glue {figures} x:5 y:21 width:90 height:66 dir:right align:center pack:center wrap:yes accepts:media
+	.glue {notes} x:5 y:89 width:90 height:7 dir:right align:center accepts:text
+
+.layout {rows} label:"Two rows of objects"
+	.glue {top} x:5 y:21 width:90 height:34 dir:right align:center pack:spread accepts:any
+	.glue {bottom} x:5 y:59 width:90 height:34 dir:right align:center pack:spread accepts:any

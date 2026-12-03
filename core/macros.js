@@ -20,6 +20,7 @@
 import { state, pyApi, allocateId, currentSlide } from './state.js';
 import { ElementRegistry } from './registry.js';
 import { parseGlLibrary, serializeGlLibrary } from './gl/glformat.js';
+import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
 
 export const DEFAULT_LIBRARY = 'macros.gl';
 export const MACRO_NAME_RE = /^[A-Za-z][\w-]*$/;
@@ -311,8 +312,18 @@ export function stripSessionKeys(elements) {
 
 // ---------- Library files ----------
 
+/** Writes the user's layouts (for every project) to their settings folder. */
+export async function saveUserLayouts() {
+    const api = pyApi();
+    if (!api || !api.save_user_layouts) return;
+    const res = await api.save_user_layouts(libraryText(USER_LAYOUTS));
+    if (!res || !res.success) console.error('Could not save your layouts:', res && res.error);
+}
+
 /** Text of a library file from the macros whose source is `file`. */
 export function libraryText(file) {
+    // the user's layouts, for every project (their settings folder)
+    if (file === USER_LAYOUTS) return serializeGlLibrary({ layouts: getUserLayouts() });
     const macros = Object.values(state.macros || {})
         .filter(m => m.source === file)
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -324,6 +335,7 @@ export function libraryText(file) {
 /** Library files in use: the project's imports plus any file holding macros. */
 export function libraryFiles() {
     const files = new Set(state.imports || []);
+    if (getUserLayouts().length || state._userLayoutsOpen) files.add(USER_LAYOUTS);
     Object.values(state.macros || {}).forEach(m => { if (m.source && m.source !== 'project') files.add(m.source); });
     (state.layouts || []).forEach(l => { if (l.source && l.source !== 'project' && l.source !== 'builtin') files.add(l.source); });
     return [...files];
@@ -335,6 +347,13 @@ export function libraryFiles() {
  */
 export function applyLibraryText(file, text) {
     const lib = parseGlLibrary(text, file);
+    if (file === USER_LAYOUTS) {
+        // only layouts there; kept in the user's settings folder
+        if (lib.macros.length || lib.imports.length) throw new Error('My layouts holds only .layout blocks.');
+        setUserLayouts(lib.layouts);
+        saveUserLayouts();
+        return lib;
+    }
     // its layouts (core/layouts.js): replace those it had; the project file's win by name
     const projectLayouts = new Set((state.layouts || []).filter(l => l.source === 'project').map(l => l.name));
     state.layouts = [...(state.layouts || []).filter(l => l.source !== file), ...(lib.layouts || []).filter(l => !projectLayouts.has(l.name)).map(l => ({ ...l, source: file }))];

@@ -44,58 +44,15 @@ const KIND_GROUPS = {
     any: null,
 };
 
-export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap: 24, fit: 'none', wrap: 'no' };
+export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap: 24, fit: 'fill', wrap: 'no' };
 
-/** Does glue `g` size what hangs from it (fit:fill; the old fit:shrink too)? */
-export const sizesMembers = (g) => Boolean(g) && (g.fit === 'fill' || g.fit === 'shrink');
+/** Does glue `g` size what hangs from it (constrained: the default; fit:none keeps their own size)? */
+export const sizesMembers = (g) => Boolean(g) && g.fit !== 'none';
 
-/**
- * The layouts that come with the app. Glue boxes are in percent of the
- * slide; `gap` in pixels (of a 1920-wide slide). The slide's title comes
- * from its master (a text with \slidetitle), except title:own layouts.
- */
-export const BUILTIN_LAYOUTS = `
-.layout {title} label:"Title slide" title:own
-	.glue {main} x:10 y:22 width:80 height:56 dir:down align:center pack:center gap:40 fit:fill accepts:any
-
-.layout {section} label:"Section" title:own
-	.glue {main} x:10 y:30 width:80 height:40 dir:down align:center pack:center fit:fill accepts:any
-
-.layout {title-content} label:"Title and content"
-	.glue {body} x:5 y:21 width:90 height:72 dir:down align:start fit:fill accepts:any
-
-.layout {text-figure} label:"Text, figure on the right" split:45 space:3
-	.glue {text} x:5 y:21 width:"=split" height:72 dir:down align:start fit:fill accepts:text,table,input
-	.glue {figure} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:center pack:center fit:fill accepts:media
-
-.layout {figure-text} label:"Figure on the left, text" split:55 space:3
-	.glue {figure} x:5 y:21 width:"=split" height:72 dir:down align:center pack:center fit:fill accepts:media
-	.glue {text} x:"=5 + split + space" y:21 width:"=90 - split - space" height:72 dir:down align:start fit:fill accepts:text,table,input
-
-.layout {two-columns} label:"Two columns" split:50 space:3
-	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:start fit:fill accepts:any
-	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:start fit:fill accepts:any
-
-.layout {comparison} label:"Comparison: two columns, text over figure" split:50 space:3
-	.glue {left} x:5 y:21 width:"=split - space / 2" height:72 dir:down align:center fit:fill accepts:any
-	.glue {right} x:"=5 + split + space / 2" y:21 width:"=90 - split - space / 2" height:72 dir:down align:center fit:fill accepts:any
-
-.layout {figure} label:"One big figure" caption:12
-	.glue {figure} x:5 y:21 width:90 height:"=70 - caption" dir:down align:center pack:center fit:fill accepts:media
-	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:down align:center fit:fill accepts:text
-
-.layout {two-figures} label:"Two figures side by side" caption:10
-	.glue {figures} x:5 y:21 width:90 height:"=70 - caption" dir:right align:center pack:spread gap:48 fit:fill accepts:media
-	.glue {caption} x:5 y:"=93 - caption" width:90 height:"=caption" dir:right align:start pack:spread gap:48 fit:fill accepts:text
-
-.layout {grid} label:"A grid of figures"
-	.glue {figures} x:5 y:21 width:90 height:66 dir:right align:center pack:center fit:fill wrap:yes accepts:media
-	.glue {notes} x:5 y:89 width:90 height:7 dir:right align:center fit:fill accepts:text
-
-.layout {rows} label:"Two rows of objects"
-	.glue {top} x:5 y:21 width:90 height:34 dir:right align:center pack:spread fit:fill accepts:any
-	.glue {bottom} x:5 y:59 width:90 height:34 dir:right align:center pack:spread fit:fill accepts:any
-`;
+/** The app's own layouts: a file shipped with it, read at start (loadDefaultLayouts). */
+export const DEFAULT_LAYOUTS_FILE = 'layouts/default.gl';
+/** The user's layouts, for every project: layouts.gl in their settings folder (backend/user_settings.py). */
+export const USER_LAYOUTS = '~/layouts.gl';
 
 // ---------- reading and writing layouts ----------
 
@@ -150,18 +107,56 @@ export function serializeLayout(layout, encode) {
 
 // ---------- the layouts known ----------
 
-let builtins = null;
-/** Sets the parser (from core/gl/glformat.js: no import cycle) and reads the built-in layouts. */
+let parser = null;
+let builtins = [];     // layouts/default.gl
+let defaultText = '';  // its text (to copy from)
+let userLayouts = [];  // ~/layouts.gl: the user's, for every project
+
+/** Sets the line parser (from core/gl/glformat.js: no import cycle). */
 export function initLayouts(parseLine) {
-    builtins = parseLayouts(BUILTIN_LAYOUTS, 'builtin', parseLine);
+    parser = parseLine;
 }
 
-/** Every layout: the built-in ones, then the project's (layouts.gl, the project file), which win by name. */
+/** Reads the app's layouts (layouts/default.gl) and the user's (their settings folder). */
+export async function loadLayoutLibraries(api = null) {
+    try {
+        const res = await fetch(DEFAULT_LAYOUTS_FILE, { cache: 'no-store' });
+        if (res.ok) {
+            defaultText = await res.text();
+            builtins = parseLayouts(defaultText, 'builtin', parser);
+        }
+    } catch (e) {
+        console.error(`Could not read ${DEFAULT_LAYOUTS_FILE}:`, e);
+    }
+    if (api && api.get_user_layouts) {
+        try {
+            const r = await api.get_user_layouts();
+            if (r && r.success) userLayouts = parseLayouts(r.text || '', 'user', parser);
+        } catch (e) {
+            console.error('Could not read your layouts:', e);
+        }
+    }
+}
+
+/** The text of layouts/default.gl (as shipped). */
+export const defaultLayoutsText = () => defaultText;
+
+/** The user's layouts (for every project). */
+export const getUserLayouts = () => userLayouts;
+export function setUserLayouts(list) {
+    userLayouts = (list || []).map(l => ({ ...l, source: 'user' }));
+}
+
+/** Every layout: the app's, then the user's, then the project's (layouts.gl, the project file); later ones win by name. */
 export function allLayouts() {
-    const byName = new Map((builtins || []).map(l => [l.name, l]));
+    const byName = new Map(builtins.map(l => [l.name, l]));
+    userLayouts.forEach(l => byName.set(l.name, l));
     (state.layouts || []).forEach(l => byName.set(l.name, l));
     return [...byName.values()];
 }
+
+/** Where a layout comes from: 'builtin' (the app), 'user' (all my projects), or the project's file. */
+export const layoutOrigin = (l) => (!l ? null : l.source === 'builtin' ? 'builtin' : l.source === 'user' ? 'user' : 'project');
 
 export function getLayout(name) {
     return allLayouts().find(l => l.name === name) || null;

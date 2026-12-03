@@ -97,6 +97,13 @@ class Api:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
+    def get_user_layouts(self):
+        """The user's slide layouts for every project (layouts.gl in their settings folder)."""
+        return user_settings.get_user_layouts()
+
+    def save_user_layouts(self, text):
+        return user_settings.save_user_layouts(text)
+
     def get_ui_prefs(self):
         """The interface's saved choices, and where new projects go by default."""
         return {"success": True, "prefs": user_settings.get_ui_prefs(),

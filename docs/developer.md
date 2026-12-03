@@ -9,6 +9,8 @@ app.py              launcher: snap env fix, library download, the window, --self
 main.js             entry point: wires index.html controls (data-action) to the modules
 index.html, style.css, text-styles.css
 
+layouts/default.gl  the slide layouts that come with the app (read at start by core/layouts.js)
+
 core/               the model and what works on it (no editor UI)
   state.js          app state, undo/redo, autosave, the .gl <-> state boundary
   registry.js       element plugin registry + contract validation

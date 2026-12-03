@@ -465,6 +465,24 @@ class UserSettingsTest(TempDirTest):
             user_settings.set_ui_pref("hiddenPanes", ["slides"])
             self.assertEqual(user_settings.get_ui_prefs()["hiddenPanes"], ["slides"])
 
+    def test_user_layouts(self):
+        """The user's slide layouts for every project: layouts.gl in the config folder."""
+        self.assertEqual(user_settings.get_user_layouts()["text"], "")  # none yet
+        text = ".layout {quote} margin:10\n\t.glue {quote} x:10 y:30 width:80 height:50\n"
+        self.assertTrue(user_settings.save_user_layouts(text)["success"])
+        got = user_settings.get_user_layouts()
+        self.assertEqual(got["text"], text)
+        self.assertTrue(got["path"].endswith("layouts.gl"))
+
+    def test_default_layouts_shipped(self):
+        """The app's layouts are a file next to the app (and packaged with it)."""
+        from backend import APP_DIR as app_dir
+        default = Path(app_dir) / "layouts" / "default.gl"
+        self.assertTrue(default.is_file())
+        self.assertIn(".layout {text-figure}", default.read_text(encoding="utf-8"))
+        spec = (Path(app_dir) / "packaging" / "gluonslides.spec").read_text(encoding="utf-8")
+        self.assertIn('"layouts"', spec)
+
     def setUp(self):
         super().setUp()
         env = mock.patch.dict(os.environ, {"GLUONSLIDES_CONFIG_DIR": os.path.join(self.tmp, "config")})

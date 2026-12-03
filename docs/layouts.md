@@ -1,6 +1,6 @@
 # Glue and layouts
 
-A **glue** is a box that arranges the objects hanging from it: one after the other in its direction, aligned across it. Objects keep their own size, or the glue sizes them (*constrained to the glue*). A **layout** is a named set of glues that slides use, so their objects need no positions of their own.
+A **glue** is a box that arranges the objects hanging from it: one after the other in its direction, aligned across it. By default it sizes them (*constrained to the glue*); set to *their own size*, it only places them. A **layout** is a named set of glues that slides use, so their objects need no positions of their own.
 
 An object either **hangs** from a glue (its position is the glue's, and its `x` / `y` aren't written in the file) or is **free** (placed by hand, its `x` / `y` written). One drag, or one right-click, goes from one to the other.
 
@@ -41,7 +41,7 @@ A glue is an element (`.element.glue`) like any other: on a slide, on a master, 
 | `align` | `start` · **`center`** · `end` | across: left / centre / right going down; top / middle / bottom going right |
 | `pack` | **`start`** · `center` · `end` · `spread` | along: from the start, centred, at the end, or spread out over its length |
 | `gap` | pixels (**24**) | between objects |
-| `fit` | **`none`** · `fill` | none — *their own size*: each object keeps its size (its `width` / `height` are written); the glue only orders and places them. fill — *constrained to the glue*: they take the glue's width (going down) or height (going right), figures keeping their proportions, and shrink together when too many; their size isn't written |
+| `fit` | **`fill`** · `none` | fill — *constrained to the glue*: they take the glue's width (going down) or height (going right), figures keeping their proportions, and shrink together when too many; their size isn't written. none — *their own size*: each object keeps its size (its `width` / `height` are written); the glue only orders and places them |
 | `wrap` | **`no`** · `yes` | yes: a grid — rows and columns of equal cells |
 | `accepts` | `text`, `media`, `input`, `figure`, `plot`, `table`, `any`, or element types | what new objects go to it first |
 
@@ -57,10 +57,10 @@ A glue is an element (`.element.glue`) like any other: on a slide, on a master, 
 
 ### How objects are sized
 
-**Their own size** (`fit:none`, the default): each object keeps the size it has, and it is written in the file, so a file read again looks the same. Two texts of 800 and 960 pixels hanging from the same column stay 800 and 960 wide:
+**Their own size** (`fit:none`): each object keeps the size it has, and it is written in the file, so a file read again looks the same. Two texts of 800 and 960 pixels hanging from the same column stay 800 and 960 wide:
 
 ```
-.element.glue id:219 x:200 y:100 width:1000 height:680 dir:down align:start
+.element.glue id:219 x:200 y:100 width:1000 height:680 dir:down align:start fit:none
 .element.text id:216 on:219 width:800 height:90
 	Type **markdown** or math like $x^2 + y^2 = r^2$
 .element.text id:215 on:219 width:960 height:90
@@ -69,7 +69,7 @@ A glue is an element (`.element.glue`) like any other: on a slide, on a master, 
 
 (An object with no size of its own written takes the glue's.)
 
-**Constrained to the glue** (`fit:fill`): the glue sizes them, and their size isn't written —
+**Constrained to the glue** (`fit:fill`, the default): the glue sizes them, and their size isn't written —
 
 - a **text** (and columns, a table) going down takes the glue's width and as much height as its words need; going right, an equal share of the length the others leave;
 - a **figure** (a plot, a shape, a group…) keeps its proportions (written as `ratio:`), as big as fits across;
@@ -90,7 +90,15 @@ A layout is a named set of glues, in **percent of the slide**; their sizes can b
 - `.layout {name}`: its name (what slides write in `layout:`), a `label`, `title:own` if it holds its own title (a title slide), and its parameters with their defaults (`margin:10`).
 - `.glue {name}`: one per line, indented, with the glue's settings; `on:` hangs it from another glue of the layout. Its `gap` is in pixels of a 1920-wide slide.
 
-Layouts are written in `layouts.gl` in the project folder (imported with `.import {layouts.gl}`) or in the project file. One with the name of a built-in layout replaces it in that project.
+### Where layouts live
+
+| File | What | Applies to |
+|---|---|---|
+| `layouts/default.gl` in the app's folder | the layouts that come with the app (below) | every project; an update of the app replaces it |
+| **My layouts**: `layouts.gl` in your settings folder (`~/.config/gluonslides/` on Linux) | your own, or your versions of the app's | every project you open |
+| `layouts.gl` in the project folder (imported with `.import {layouts.gl}`), or the project file | the project's | that project |
+
+Later ones win by name: a layout in *My layouts* named `text-figure` replaces the app's everywhere; one in a project's `layouts.gl` replaces both for that project. So to change a layout of the app for all your talks, put your version in *My layouts* — don't edit `layouts/default.gl`, which the app replaces when it updates (it is the place to change them in the app's own code). The layout pictures in the slide panel say where each comes from (*mine*, *this project*; nothing for the app's).
 
 A slide uses a layout **by reference**: its glues aren't copied onto the slide, so changing the layout (or its parameters' defaults) changes every slide using it. A slide that needs something different can **make the layout its own**: the glues are copied onto it, as glue elements, and the slide no longer uses the layout.
 
@@ -98,10 +106,10 @@ A slide uses a layout **by reference**: its glues aren't copied onto the slide, 
 
 - **✎ Edit this layout** (the slide panel): its glues come onto the slide, to move, resize, change in their panel or add to (the toolbar's **Glue** menu). Then **Save the layout** — every slide using it changes — or **Save as new** under another name, or **Cancel**. A glue left where it was keeps its formula (`width:"=split"`, so the slide's split still works); one moved or resized is written in percent.
 - **A slide's own glues** (drawn, or made its own from a layout) can be saved as a layout: **Save as a layout** with a name.
-- Either way it goes to `layouts.gl` (imported by the project from then on). Saving one with a built-in layout's name replaces it in this project.
-- **✎ Open layouts.gl** (the slide panel, or **Project files › Libraries**) opens it in the source editor, to write layouts as text; the first time, the built-in layouts are there as comments to copy from. The same row opens `drawings.gl` and `macros.gl`.
+- Either way you choose where it goes: **Save to this project** (its `layouts.gl`, imported by the project from then on) or **Save for all my projects** (*My layouts*). Saving one with an app layout's name replaces it there.
+- **✎ This project's layouts** and **✎ My layouts** (the slide panel, under the layout; also **Project files › Libraries**) open them in the source editor, to write layouts as text; empty, they start with the app's layouts as comments to copy from. The same Libraries row opens `drawings.gl` and `macros.gl`.
 
-### The layouts that come with the app
+### The layouts that come with the app (`layouts/default.gl`)
 
 | Name | What it is | Glues | Parameters |
 |---|---|---|---|

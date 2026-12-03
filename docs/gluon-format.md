@@ -254,7 +254,7 @@ On a slide with a layout, an element with `on:` hangs from one of the layout's g
 
 ### `.layout`
 
-A slide layout: named glues, in percent of the slide, which the slides using it hang their objects from. Usually in `layouts.gl`; the app has eleven built in (`title`, `section`, `title-content`, `text-figure`, `figure-text`, `two-columns`, `comparison`, `figure`, `two-figures`, `grid`, `rows`). See [layouts.md](layouts.md) for the whole reference.
+A slide layout: named glues, in percent of the slide, which the slides using it hang their objects from. In a project's `layouts.gl`, your own *My layouts* (for every project), or the app's `layouts/default.gl`, which has eleven (`title`, `section`, `title-content`, `text-figure`, `figure-text`, `two-columns`, `comparison`, `figure`, `two-figures`, `grid`, `rows`). See [layouts.md](layouts.md) for the whole reference.
 
 ```
 .layout {quote} label:"A big quote" margin:10
@@ -736,7 +736,7 @@ Use it with `colors:runcol` on a plot layer with `group:` (each value its colour
 A box that arranges the objects hanging from it (`on:`), in order: see [layouts.md](layouts.md). Seen only while editing.
 
 ```gl
-.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
+.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
 .element.shape id:21 on:row width:400 height:200
 .element.shape id:22 on:row width:200 height:200
 ```
@@ -747,7 +747,7 @@ A box that arranges the objects hanging from it (`on:`), in order: see [layouts.
 | `align` | `start` / `center` (default) / `end` | across it |
 | `pack` | `start` (default) / `center` / `end` / `spread` | along it |
 | `gap` | pixels (24) | between objects |
-| `fit` | `none` (default) / `fill` | none: objects keep their own size (written); fill: constrained to the glue — its width (height), shrunk together when too many; their size not written |
+| `fit` | `fill` (default) / `none` | fill: constrained to the glue — its width (height), shrunk together when too many; their size not written. none: objects keep their own size (written) |
 | `wrap` | `no` / `yes` | yes: a grid |
 | `accepts` | `text`, `media`, `input`, `any`, element types | what new objects go to it first |
 
