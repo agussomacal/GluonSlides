@@ -57,7 +57,8 @@ export async function makeMacroFromSelection(name) {
         const width = Math.max(1, Math.max(...picked.map(e => e.x + e.width)) - left);
         const height = Math.max(1, Math.max(...picked.map(e => e.y + e.height)) - top);
         box = { x: left, y: top, width, height };
-        children = picked.map(e => ({ ...structuredClone(e), x: e.x - left, y: e.y - top }));
+        // inside the macro they are placed by it: no longer hanging from a glue
+        children = picked.map(e => { const c = { ...structuredClone(e), x: e.x - left, y: e.y - top }; delete c.on; delete c.ratio; return c; });
         state.macros[name] = { name, width, height, children, source: DEFAULT_LIBRARY };
     }
     // Definition elements are addressed by name, not by project id.

@@ -252,6 +252,31 @@ export function initKeyboardShortcuts() {
     initImagePaste();
 }
 
+/**
+ * Pasted objects hanging from a glue pasted with them hang from the copy:
+ * an id (on:20) becomes the copy's id; a named glue pasted where its
+ * name is taken gets a new name, and its pasted members follow.
+ */
+function remapGlueRefs(copies, idMap, existing = []) {
+    const byOld = new Map([...idMap].map(([o, n]) => [String(o), n]));
+    const taken = new Set(existing.filter(e => e.type === 'glue' && e.name).map(e => e.name));
+    const renamed = new Map();
+    copies.forEach(c => {
+        if (c.type !== 'glue' || !c.name || !taken.has(c.name)) return;
+        let n = 2;
+        while (taken.has(`${c.name}${n}`) || copies.some(x => x.name === `${c.name}${n}`)) n++;
+        renamed.set(c.name, `${c.name}${n}`);
+        taken.add(`${c.name}${n}`);
+        c.name = `${c.name}${n}`;
+    });
+    copies.forEach(c => {
+        if (c.on === undefined || c.on === null) return;
+        const key = String(c.on);
+        if (byOld.has(key)) c.on = String(byOld.get(key));
+        else if (renamed.has(key)) c.on = renamed.get(key);
+    });
+}
+
 /** Pastes the objects or slides copied in the app (Ctrl+V without an image). */
 async function pasteInternal(onMaster, slide) {
     if (Array.isArray(state.elementClipboard) && state.elementClipboard.length > 0 && slide) {
@@ -266,6 +291,7 @@ async function pasteInternal(onMaster, slide) {
         const idMap = new Map();
         copies.forEach(newEl => reassignIdsDeep(newEl, idMap));
         remapConnectors(copies, idMap, other ? [] : activeElements());
+        remapGlueRefs(copies, idMap, activeElements());
         copies.forEach(newEl => {
             if (!other) {
                 newEl.x += PASTE_OFFSET_PX;
@@ -299,6 +325,7 @@ async function pasteInternal(onMaster, slide) {
             const idMap = new Map();
             newSlide.elements = (newSlide.elements || []).map(el => reassignIdsDeep(el, idMap));
             remapConnectors(newSlide.elements, idMap, []);
+            remapGlueRefs(newSlide.elements, idMap);
             const targetIdx = insertAfter + 1 + offset;
             state.slides.splice(targetIdx, 0, newSlide);
             pastedSlideIndices.push(targetIdx);

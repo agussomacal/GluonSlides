@@ -438,7 +438,15 @@ export function setLayout(slide, name) {
  */
 function makeOwn(slide, { editing = false } = {}) {
     const layout = getLayout(slide.layout);
-    if (editing && layout) slide._editingLayout = { name: layout.name, params: slide.layoutParams ? { ...slide.layoutParams } : null };
+    // editing: the layout's name, its parameters (a "Save as new" starts from them), the slide's
+    // values, and the slide's own glues (not part of the layout: left out of it, and kept by Cancel)
+    if (editing && layout) {
+        slide._editingLayout = {
+            name: layout.name, layoutParams: { ...(layout.params || {}) },
+            params: slide.layoutParams ? { ...slide.layoutParams } : null,
+            ownGlues: (slide.elements || []).filter(el => el.type === 'glue').map(el => el.id),
+        };
+    }
     const glues = layoutGlues(slide);
     const made = glues.map((g, i) => {
         const el = { type: 'glue', id: allocateId(), name: g.name, x: Math.round(g.x), y: Math.round(g.y), width: Math.round(g.width), height: Math.round(g.height) };
@@ -459,7 +467,9 @@ const LAYOUT_NAME_RE = /^[A-Za-z][\w-]*$/;
 export async function saveAsLayout(slide, name, label = '', { where = 'project' } = {}) {
     name = String(name || '').trim();
     if (!LAYOUT_NAME_RE.test(name)) return 'A layout name: letters, digits, - or _ (starting with a letter).';
-    const glueEls = (slide.elements || []).filter(el => el.type === 'glue');
+    const editing = slide._editingLayout;
+    // editing a layout: its glues (copied, or drawn meanwhile), not the slide's own from before
+    const glueEls = (slide.elements || []).filter(el => el.type === 'glue' && !(editing && (editing.ownGlues || []).includes(el.id)));
     if (!glueEls.length) return 'Draw some glues first (the toolbar\'s Glue menu).';
     // every glue named (what hangs from it by id now names it)
     glueEls.forEach((g, i) => {
@@ -486,7 +496,9 @@ export async function saveAsLayout(slide, name, label = '', { where = 'project' 
         return spec;
     });
     const prev = getLayout(name);
-    const layout = { name, label: label || (prev && prev.label) || name, params: prev ? { ...(prev.params || {}) } : {}, glues, source: where === 'user' ? 'user' : 'layouts.gl' };
+    // its parameters: the layout's of that name, else (saved as new) those of the layout being edited
+    const params = prev ? { ...(prev.params || {}) } : editing && editing.layoutParams ? { ...editing.layoutParams } : {};
+    const layout = { name, label: label || (prev && prev.label) || name, params, glues, source: where === 'user' ? 'user' : 'layouts.gl' };
     if (prev && prev.title === 'own') layout.title = 'own';
     if (where === 'user') {
         // for every project: the user's layouts (their settings folder); the project's own of that name goes, or it would win
@@ -500,10 +512,9 @@ export async function saveAsLayout(slide, name, label = '', { where = 'project' 
         }
         state.layouts = [...(state.layouts || []).filter(l => l.name !== name), layout];
     }
-    const editing = slide._editingLayout;
     slide.elements = slide.elements.filter(el => !glueEls.includes(el));
     slide.layout = name;
-    if (editing && editing.name === name && editing.params) slide.layoutParams = editing.params;
+    if (editing && editing.params) slide.layoutParams = editing.params; // the slide's values (same parameters)
     else delete slide.layoutParams;
     delete slide._editingLayout;
     markDirty();
@@ -515,7 +526,9 @@ export async function saveAsLayout(slide, name, label = '', { where = 'project' 
 function cancelLayoutEdit(slide) {
     const editing = slide._editingLayout;
     if (!editing) return;
-    slide.elements = slide.elements.filter(el => !(el.type === 'glue' && el._spec));
+    // the glues copied from the layout or drawn meanwhile go; the slide's own from before stay
+    const own = new Set(editing.ownGlues || []);
+    slide.elements = slide.elements.filter(el => !(el.type === 'glue' && (el._spec || (editing.ownGlues && !own.has(el.id)))));
     slide.layout = editing.name;
     if (editing.params) slide.layoutParams = editing.params;
     delete slide._editingLayout;

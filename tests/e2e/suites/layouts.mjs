@@ -443,6 +443,82 @@ const html = await app(async () => (await import('/export/html.js')).getExportHt
 check('the export: hanging objects at their places', /data-glid="90" style="position: absolute; left:384px; top:\d+px;width:1152px;/.test(html), html.match(/data-glid="90"[^>]{0,120}/)?.[0]);
 check('…glues not shown', /data-glid="20"[^>]*display:none/.test(html), html.match(/data-glid="20"[^>]{0,300}/)?.[0]);
 
+// ---------- Fixed: losses and mix-ups found by a scan ----------
+const load = (gl) => app(async (gl) => {
+    await (await import('/ui/project.js')).createProject('Scan');
+    const { state, parseProjectContent, applyProjectData } = await import('/core/state.js');
+    applyProjectData(parseProjectContent(gl));
+    const ed = await import('/editor/editor.js');
+    ed.selectSlide(0);
+    ed.renderEditor();
+}, gl);
+const glNow = () => app(async () => (await import('/core/state.js')).serializeProject());
+const slideNow = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0], (k, v) => (k.startsWith('_') ? undefined : v))));
+
+// a layout that isn't loaded keeps what hangs from it (and shows it)
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:notloaded\n.element.text id:3 on:text content:"hello"\n`);
+let sl = await slideNow();
+const kept = await glNow();
+check('a layout not loaded: its objects keep on: (saved), shown in a column meanwhile', /\.element\.text id:3 on:text/.test(kept) && sl.elements[0].x > 0 && sl.elements[0].width > 100, { line: kept.split('\n').find(l => l.includes('id:3')), el: sl.elements[0] });
+
+// grouping hanging objects: the group places them (their positions are saved)
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1\n.element.glue id:20 name:col x:100 y:100 width:800 height:600\n.element.text id:21 on:col content:"one"\n.element.text id:22 on:col content:"two"\n`);
+await app(async () => {
+    const { setSelectedElementIndices } = await import('/core/state.js');
+    setSelectedElementIndices([1, 2], 2);
+    (await import('/editor/editor.js')).groupSelected();
+});
+const grouped = await glNow();
+check('grouping hanging objects: freed, their positions written in the group', !/^\t\.element\.text[^\n]*on:col/m.test(grouped) && /^\t\.element\.text id:21 x:\d/m.test(grouped), grouped.split('\n').filter(l => l.includes('id:2')).join(' | '));
+
+// Edit this layout → Save as new: the new layout has the parameters its formulas use
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:text-figure split:40\n.element.text id:3 on:text content:"words words words"\n.element.shape id:4 on:figure ratio:1.5\n`);
+await app(async () => document.querySelector('[data-layout-op="edit"]').click());
+await page.waitForTimeout(150);
+const asNew = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const err = await (await import('/editor/layoutEditing.js')).saveAsLayout(state.slides[0], 'mine');
+    (await import('/editor/editor.js')).renderEditor();
+    const { getLayout } = await import('/core/layouts.js');
+    const s = state.slides[0];
+    return { err, params: getLayout('mine')?.params, layout: s.layout, split: s.layoutParams?.split, text: s.elements.find(e => e.id === 3).width, fig: s.elements.find(e => e.id === 4).width };
+});
+check('Save as new: the new layout keeps the parameters (split, space) and the slide its values', !asNew.err && asNew.params && asNew.params.split !== undefined && asNew.params.space !== undefined && asNew.layout === 'mine' && Number(asNew.split) === 40 && asNew.text > 500 && asNew.fig > 500, asNew);
+
+// the slide's own glues stay its own: not saved into the layout; Cancel removes only glues drawn meanwhile
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:title-content\n.element.glue id:30 name:extra x:1500 y:900 width:300 height:100\n.element.text id:31 on:body content:"body"\n`);
+await app(async () => document.querySelector('[data-layout-op="edit"]').click());
+await page.waitForTimeout(150);
+await app(async () => {
+    const { state, allocateElementId } = await import('/core/state.js');
+    state.slides[0].elements.push({ type: 'glue', id: allocateElementId(), name: 'drawn', x: 100, y: 900, width: 300, height: 100 });
+    (await import('/editor/editor.js')).renderEditor();
+});
+await app(async () => document.querySelector('[data-layout-op="cancel-edit"]').click());
+await page.waitForTimeout(150);
+sl = await slideNow();
+check('Cancel: the glue drawn meanwhile goes, the slide\'s own glue stays', sl.layout === 'title-content' && JSON.stringify(sl.elements.filter(e => e.type === 'glue').map(e => e.name)) === '["extra"]', sl.elements.map(e => e.name || e.id));
+await app(async () => document.querySelector('[data-layout-op="edit"]').click());
+await page.waitForTimeout(150);
+const savedTC = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const err = await (await import('/editor/layoutEditing.js')).saveAsLayout(state.slides[0], 'title-content');
+    const { getLayout } = await import('/core/layouts.js');
+    return { err, glues: getLayout('title-content').glues.map(g => g.name), own: state.slides[0].elements.filter(e => e.type === 'glue').map(e => e.name) };
+});
+check('Save: the layout gets its own glues, not the slide\'s (which stays on the slide)', !savedTC.err && JSON.stringify(savedTC.glues) === '["body"]' && JSON.stringify(savedTC.own) === '["extra"]', savedTC);
+
+// pasting glues with what hangs from them: the copies hang from the pasted glues
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1\n.element.glue id:20 x:100 y:100 width:800 height:300\n.element.text id:21 on:20 content:"a"\n.element.glue id:22 name:row x:100 y:500 width:800 height:300 dir:right\n.element.text id:23 on:row content:"b"\n`);
+await app(async () => { const { setSelectedElementIndices } = await import('/core/state.js'); setSelectedElementIndices([0, 1, 2, 3], 3); document.activeElement?.blur?.(); });
+await page.keyboard.press('Control+c');
+await page.keyboard.press('Control+v');
+await page.waitForTimeout(300);
+sl = await slideNow();
+const pasted = sl.elements.slice(4);
+const pg = pasted.filter(e => e.type === 'glue'), pt = pasted.filter(e => e.type === 'text');
+check('paste: the copies hang from the pasted glues (id remapped, a taken name renamed)', pasted.length === 4 && pt[0].on === String(pg[0].id) && pg[1].name === 'row2' && pt[1].on === 'row2' && sl.elements[1].on === '20' && sl.elements[3].on === 'row', pasted.map(e => `${e.type}:${e.id}:${e.name || ''}:${e.on || ''}`));
+
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));
 printed = true;

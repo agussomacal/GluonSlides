@@ -420,12 +420,21 @@ export function layoutSlide(slide) {
     // the layout's nested glues, then the slide's objects, in order
     const fromLayout = glues.filter(g => g.layout);
     fromLayout.filter(g => g.on).forEach(g => { const p = findGlue(fromLayout, g.on); if (p && p !== g) members.get(p).push(g); });
+    // A layout that isn't loaded (a typo in layouts.gl, My layouts of another computer,
+    // loaded later): its objects keep their on: and are shown in a plain column for now.
+    const missingLayout = Boolean(slide.layout) && !getLayout(slide.layout);
+    const waiting = [];
     els.forEach(el => {
         if (!el.on) return;
         const p = findGlue(glues, el.on);
-        if (!p || p === el) { delete el.on; return; }
-        members.get(p).push(el);
+        if (p && p !== el) { members.get(p).push(el); return; }
+        if (missingLayout && p !== el) { waiting.push(el); return; }
+        delete el.on; // its glue is gone: free, where it is
     });
+    if (waiting.length) {
+        const W = state.slideWidth || 1920, H = state.slideHeight || 1080;
+        arrange({ x: 0.05 * W, y: 0.21 * H, width: 0.9 * W, height: 0.72 * H, dir: 'down', align: 'start' }, waiting);
+    }
     // roots first (glues hanging from nothing), then down the tree
     const hanging = new Set([...members.values()].flat());
     const done = new Set();

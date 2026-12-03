@@ -44,7 +44,8 @@ export function groupSelection() {
         x: left, y: top, width, height,
         frameWidth: width, frameHeight: height,
         bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid',
-        children: picked.map(e => ({ ...e, x: e.x - left, y: e.y - top })),
+        // inside a group its objects are placed by the group: no longer hanging from a glue
+        children: picked.map(({ on, ratio, ...e }) => ({ ...e, x: e.x - left, y: e.y - top })),
     };
 
     // The group takes the stacking position of the topmost picked element.
