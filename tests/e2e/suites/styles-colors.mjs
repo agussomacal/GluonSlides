@@ -105,7 +105,7 @@ check('↺ returns to the style', (await page.$$eval('#slide-canvas .element-tex
 
 // File format + round-trip
 st = await S();
-check('.gl: style definition + use', /^\.style\.text \{title\} fontSize:64 fontColor:@primary$/m.test(st.gl) && /^\.element\.text id:\d+ style:title x:/m.test(st.gl), st.gl.split('\n').filter(l => /^\.style|style:/.test(l)).join(' | '));
+check('.gl: style definition + use', /^\.style\.text \{title\} fontSize:64 (textAlign:left )?fontColor:@primary$/m.test(st.gl) && /^\.element\.text id:\d+ style:title x:/m.test(st.gl), st.gl.split('\n').filter(l => /^\.style|style:/.test(l)).join(' | '));
 const rt = await page.evaluate(async (gl) => { const f = await import('/core/gl/glformat.js'); const p = f.parseGl(gl); return f.serializeGl({ ...p, projectName: p.name }) === gl; }, st.gl);
 check('round-trip stable', rt);
 

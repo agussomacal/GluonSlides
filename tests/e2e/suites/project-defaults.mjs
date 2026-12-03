@@ -147,6 +147,31 @@ await page.waitForTimeout(120);
 const hints = await page.$$eval('.CodeMirror-hint', ns => ns.map(n => n.textContent));
 check('autocomplete: .defaults.shape params', hints.join(',') === 'borderCol,borderWidth,borderStyle', hints.join(','));
 
+// New texts: the alignment last chosen for a text, else the project default, else left
+{
+    await page.evaluate(async () => {
+        const cm = document.querySelector('.CodeMirror'); if (cm) document.querySelector('[data-action="toggle-inspector"]')?.click();
+        (await import('/ui/project.js')).createProject('Align');
+    });
+    await page.waitForTimeout(300);
+    const newText = async () => {
+        await page.evaluate(() => { document.activeElement?.blur?.(); });
+        await page.click('[data-type="text"]');
+        return page.evaluate(async () => {
+            const m = await import('/core/state.js');
+            const els = m.state.slides[m.state.currentSlideIndex].elements;
+            const raw = els[els.length - 1];
+            const t = document.querySelectorAll('#slide-canvas .element-text');
+            return { own: raw.textAlign, drawn: getComputedStyle(t[t.length - 1]).textAlign };
+        });
+    };
+    let a = await newText();
+    check('align: a new text starts left (no project default)', a.own === 'left' && a.drawn === 'left', JSON.stringify(a));
+    await page.selectOption('[data-prop="textAlign"]', 'right');
+    a = await newText();
+    check('align: the next text takes the last alignment chosen', a.own === 'right' && a.drawn === 'right', JSON.stringify(a));
+}
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

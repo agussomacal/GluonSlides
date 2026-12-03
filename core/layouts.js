@@ -34,6 +34,9 @@
 import { state } from './state.js';
 import { compileFormula } from './liveEngine.js';
 import { ElementRegistry } from './registry.js';
+import { renderMarkdownAndKatex } from './render.js';
+import { inheritedValue } from './defaults.js';
+import { fontStack } from './fonts.js';
 
 // what a glue's `accepts` names: element types, or groups of them
 const KIND_GROUPS = {
@@ -254,13 +257,48 @@ export function accepts(g, el) {
 const FLOW = new Set(['text', 'columns', 'table']); // as tall as their words, as wide as they are given
 const KEEPS_RATIO = new Set(['figure', 'plot', 'shape', 'path', 'macro', 'group']);
 
-/** About how tall a text is in a box this wide (its words, its font size). */
+/** How tall a text is in a box this wide: measured as drawn (Markdown, math, its font), else estimated. */
 function textHeight(el, width) {
-    const fs = Number(el.fontSize) || 32;
+    const fs = Number(el.fontSize) || Number(inheritedValue(el, 'fontSize')) || 32;
+    if (el.type === 'text') {
+        const h = measuredHeight(el, width, fs);
+        if (h) return h;
+    }
     const text = String(el.content || el.text || '').replace(/[*_`#>$\\{}]/g, '');
     const perLine = Math.max(8, Math.floor(width / (fs * 0.52)));
     const lines = text.split('\n').reduce((n, p) => n + Math.max(1, Math.ceil(p.length / perLine)), 0);
     return Math.ceil(lines * fs * 1.35 + fs * 0.6);
+}
+
+// Texts measured off-screen, drawn like the canvas draws them (text-styles.css), by
+// what changes their height; kept, since slides are laid out on every redraw.
+const measured = new Map();
+let measureBox = null;
+function measuredHeight(el, width, fs) {
+    if (typeof document === 'undefined' || !document.body) return 0;
+    const family = inheritedValue(el, 'fontFamily') || 'sans-serif';
+    const key = `${Math.round(width)}|${fs}|${family}|${el.content || ''}`;
+    if (measured.has(key)) return measured.get(key);
+    try {
+        if (!measureBox) {
+            measureBox = document.createElement('div');
+            measureBox.setAttribute('aria-hidden', 'true');
+            measureBox.style.cssText = 'position:absolute; left:-10000px; top:0; visibility:hidden; pointer-events:none;';
+            document.body.appendChild(measureBox);
+        }
+        const div = document.createElement('div');
+        div.className = 'element-text align-left';
+        div.style.cssText = `box-sizing:border-box; width:${Math.max(20, width)}px; font-size:${fs}px; font-family:${fontStack(family)};`;
+        measureBox.appendChild(div);
+        renderMarkdownAndKatex(div, el.content || '');
+        const h = Math.ceil(div.scrollHeight) + 4;
+        div.remove();
+        if (measured.size > 2000) measured.clear();
+        measured.set(key, h);
+        return h;
+    } catch {
+        return 0;
+    }
 }
 
 /** Its proportions (width ÷ height), as it was last drawn. */

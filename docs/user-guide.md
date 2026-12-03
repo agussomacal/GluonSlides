@@ -115,6 +115,8 @@ The [Gluon format reference](gluon-format.md) describes everything the file can 
 
 ## Text
 
+**Alignment of new text boxes.** A new text box starts with the horizontal alignment you last chose for a text box; before you choose one, it follows the project's default text alignment (Project settings → Defaults), and with none set it is left-aligned.
+
 ### Fonts
 
 The font list of a text box (searchable, each name shown in its own font) has:

@@ -353,8 +353,10 @@ function newFigure() {
             if (f.line && !/^o$/.test(kw.fmt || '')) add({ kind: 'line', table: { header: null, rows: rows(xs, ys) }, color, width: width(kw, 2), dash: f.dash || '' });
             return add({ kind: 'points', table: { header: null, rows: rows(xs, ys, err) }, yerr: 3, color, size: kw.ms ?? kw.markersize ?? 5, label: label(kw) });
         },
-        fill_between(x, y1, y2 = 0, ...rest) {
-            const kw = popKw(rest);
+        fill_between(...args) {
+            // keyword arguments first: fill_between(x, y1, color=…) has no y2
+            const kw = popKw(args);
+            const [x, y1, y2 = kw.y2 ?? 0] = args;
             const xs = plainList(x);
             const a = isNum(y1) ? xs.map(() => Number(y1)) : plainList(y1);
             const b = isNum(y2) ? xs.map(() => Number(y2)) : plainList(y2);

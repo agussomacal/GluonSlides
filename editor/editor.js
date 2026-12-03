@@ -56,7 +56,7 @@ import { resetWorkingElement } from '../core/macros.js';
 import { colorField } from '../ui/colorPicker.js';
 import {
     withDefaults, forDrawing, withoutStyle, isStyleKey, inheritsKey, inheritedFrom,
-    STYLE_KEYS, styleNames, getStyle, createStyle,
+    STYLE_KEYS, styleNames, getStyle, createStyle, projectStyle,
 } from '../core/defaults.js';
 import { createGroupFrame, groupScale } from '../elements/group/group.js';
 import { enterGroup, exitGroup, groupSelection, ungroupSelection, isEditingGroup } from './groupOps.js';
@@ -123,6 +123,13 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
         ...(variant && variant.placed ? Object.fromEntries(Object.entries(props).filter(([k]) => k !== 'x' && k !== 'y')) : props),
         id: allocateElementId(), // stable, monotonic, never reused
     };
+    // A new text takes the alignment last chosen for a text, else the
+    // project's default, else left (the built-in 'center' is kept only
+    // for texts of older files that don't write theirs).
+    if (def.type === 'text' && el.textAlign === undefined) {
+        if (lastTextAlign) el.textAlign = lastTextAlign;
+        else if (projectStyle('text').textAlign === undefined) el.textAlign = 'left';
+    }
 
     const elements = activeElements();
     let at = elements.length;
@@ -143,10 +150,15 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
     renderEditor();
 }
 
+/** The alignment last chosen for a text (new texts start with it). */
+let lastTextAlign = null;
+
 function updateProp(propName, value) {
     const elements = activeElements();
     const indices = getSelectedElementIndices();
     if (indices.length === 0) return;
+    if (propName === 'textAlign' && ['left', 'center', 'right'].includes(value)
+        && indices.some(i => elements[i] && elements[i].type === 'text')) lastTextAlign = value;
 
     // "=…": a formula of the variables (core/bindings.js); "visible" is always a condition.
     const text = typeof value === 'string' ? value.trim() : '';

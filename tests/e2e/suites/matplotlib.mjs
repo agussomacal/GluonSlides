@@ -45,6 +45,7 @@ const reader = await app(async (script) => {
         shift: meanOf(c) - meanOf(a), colours: [a.layers[1].color, a.layers[3].color, a.layers[2].color],
         filled: a.layers[5].table.rows.length,
         grid: run('X, Y = np.meshgrid(np.linspace(-2, 2, 50), np.linspace(-1, 1, 30))\nZ = np.exp(-(X**2 + Y**2))\nplt.pcolormesh(X, Y, Z, cmap="magma")\nplt.colorbar()\nplt.contour(X, Y, Z, levels=[0.5])\nplt.quiver(X[::5, ::5], Y[::5, ::5], -Y[::5, ::5], X[::5, ::5])'),
+        fillKw: run('plt.fill_between([1, 6], [0.2, 0.2], color="r", alpha=0.5)'),
         misc: run('d = [1, 2, 3]\nsq = [v**2 for v in d if v > 1]\nplt.bar(["A", "B"], sq, color="tab:orange")\nplt.scatter(np.arange(5), np.arange(5)**2, s=36, c="r")\nplt.errorbar([1, 2], [3, 4], yerr=[0.1, 0.2], fmt="o")\nplt.yscale("log"); plt.axis("off"); plt.grid(True)'),
         errors: [
             run('plt.plot(x)'), run('y = np.foo(3)'), run('plt.twinx()'), run('for i in range(3):\nplt.plot([1, 2])'),
@@ -59,6 +60,7 @@ check('numpy element-wise: the Gaussian at x = 0.0125', Math.abs(reader.curveAt[
 check('the same draws every time; mu shifts them by exactly mu', reader.same && Math.abs(reader.shift - 1) < 1e-9, reader.shift);
 check('colours: C0, the cycle, k', reader.colours[0] === '#1f77b4' && reader.colours[1] === '#ff7f0e' && reader.colours[2] === '#000000', reader.colours);
 check('fill_between where=: only |x| < 1', reader.filled === 80, reader.filled);
+check('fill_between(x, y1, color=…): the bottom is 0 and the keywords are kept', !reader.fillKw.error && JSON.stringify(reader.fillKw.layers[0].table.rows) === '[[1,0.2,0],[6,0.2,0]]' && reader.fillKw.layers[0].opacity === 0.5 && reader.fillKw.layers[0].color === '#d62728', reader.fillKw.error || reader.fillKw.layers);
 check('2D: pcolormesh (+ colorbar), contour at a level, quiver of slices', JSON.stringify(reader.grid.kinds) === '["heatmap","contour","quiver"]' && reader.grid.layers[0].colorbar === 'yes' && reader.grid.layers[0].colormap === 'magma' && reader.grid.layers[1].at === '0.5' && reader.grid.layers[2].arrowsData.length === 60, reader.grid.error || reader.grid.kinds);
 check('lists, comprehensions, bar, scatter, errorbar, log, axis off, grid', JSON.stringify(reader.misc.kinds) === '["bar","points","points"]' && reader.misc.settings.yscale === 'log' && reader.misc.settings.axes === 'none' && reader.misc.settings.grid === 'yes', reader.misc.error || reader.misc);
 const [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10] = reader.errors;

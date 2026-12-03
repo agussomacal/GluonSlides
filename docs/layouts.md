@@ -71,7 +71,7 @@ A glue is an element (`.element.glue`) like any other: on a slide, on a master, 
 
 **Constrained to the glue** (`fit:fill`, the default): the glue sizes them, and their size isn't written —
 
-- a **text** (and columns, a table) going down takes the glue's width and as much height as its words need; going right, an equal share of the length the others leave;
+- a **text** (and columns, a table) going down takes the glue's width and as much height as its words need (a text is measured as drawn, its math included); going right, an equal share of the length the others leave;
 - a **figure** (a plot, a shape, a group…) keeps its proportions (written as `ratio:`), as big as fits across;
 - other objects (sliders, colour keys…) keep their length and take the glue's width (height);
 - too long for the glue, they all shrink together.
