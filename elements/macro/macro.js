@@ -86,9 +86,11 @@ const MacroElement = {
         serializeBody(el) {
             const lines = [];
             for (const o of el.overrides || []) {
-                const params = formatGlParams(o.props || {});
+                let params = formatGlParams(o.props || {});
+                // a text emptied in this instance: body:"" (no body lines would mean "not overridden")
+                if (o.body === '') params = `${params ? params + ' ' : ''}body:""`;
                 lines.push(`::${o.target}${params ? ' ' + params : ''}`);
-                if (o.body !== undefined) lines.push(indentGlBody(o.body));
+                if (o.body !== undefined && o.body !== '') lines.push(indentGlBody(o.body));
             }
             lines.push(...serializeGlElements(el.extras || []));
             return lines.length ? indentGlBlock(lines) : null;
@@ -123,6 +125,8 @@ const MacroElement = {
                 while (bodyLines.length && bodyLines[bodyLines.length - 1] === '') bodyLines.pop();
                 const o = { target, props };
                 if (bodyLines.length) o.body = bodyLines.join('\n');
+                else if (props.body === '') o.body = ''; // emptied (body:"")
+                delete props.body;
                 return o;
             });
             el.extras = i < lines.length ? parseGlElements(lines.slice(i).join('\n'), lineOffset + i) : [];

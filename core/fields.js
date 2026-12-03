@@ -83,9 +83,9 @@ function currentContext() {
     return contextForSlide(Math.max(0, state.currentSlideIndex || 0));
 }
 
-/** Markdown-safe text (field values are plain text). */
+/** Markdown-safe text (field values are plain text: a $ is a dollar, not math). */
 function plain(s) {
-    return String(s ?? '').replace(/([\\`*_[\]<>#|])/g, '\\$1');
+    return String(s ?? '').replace(/([\\`*_[\]<>#|$])/g, '\\$1');
 }
 
 export function sectionOf(index) {

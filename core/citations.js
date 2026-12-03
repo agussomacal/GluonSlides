@@ -259,6 +259,9 @@ function normalizeCiteText(raw) {
 function elementTexts(el, seenMacros, out) {
     if (!el) return out;
     if (typeof el.content === 'string') out.push(withoutCode(el.content));
+    // columns and table cells are text too
+    if (Array.isArray(el.columns)) el.columns.forEach(c => { if (c && typeof c.content === 'string') out.push(withoutCode(c.content)); });
+    if (Array.isArray(el.rows)) el.rows.forEach(r => (Array.isArray(r) ? r : []).forEach(cell => { if (typeof cell === 'string') out.push(withoutCode(cell)); }));
     (el.children || []).forEach(c => elementTexts(c, seenMacros, out));
     if (el.type === 'macro') {
         // Overridden bodies first, then the definition, then extra elements.
@@ -278,7 +281,8 @@ function elementTexts(el, seenMacros, out) {
 export function collectCitationKeys() {
     const keys = [];
     const seen = new Set();
-    (state.slides || []).forEach(slide => {
+    // masters first (drawn under every slide), then the slides
+    [...(state.masters || []), ...(state.slides || [])].forEach(slide => {
         (slide.elements || []).forEach(el => {
             elementTexts(el, new Set(), []).forEach(text => {
                 const re = new RegExp(KEYS_SOURCE, 'g');

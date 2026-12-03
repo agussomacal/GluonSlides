@@ -260,6 +260,25 @@ check('when it fits again, no continuation', await page.getAttribute('[data-elem
     check('…and they are not counted: only the key outside code is cited; no automatic list pages', r.order.includes('goedel1931') && !r.order.includes('knuth1984') && !r.order.includes('vaswani2017') && r.auto === false, JSON.stringify(r));
 }
 
+// ---------- Citations in columns, table cells and masters count too ----------
+{
+    const r = await page.evaluate(async () => {
+        const { state } = await import('/core/state.js');
+        const { collectCitationKeys } = await import('/core/citations.js');
+        const slide = state.slides[state.currentSlideIndex];
+        const keep = slide.elements, keepMasters = state.masters;
+        slide.elements = [
+            { type: 'columns', id: 30, x: 0, y: 0, width: 800, height: 100, columns: [{ width: 50, content: 'See \\cite{colkey}' }, { width: 50, content: '' }] },
+            { type: 'table', id: 31, x: 0, y: 200, width: 800, height: 100, rows: [['a', '\\citet{cellkey}']] },
+        ];
+        state.masters = [{ name: 'M', id: 99, elements: [{ type: 'text', id: 98, x: 0, y: 0, width: 10, height: 10, content: '\\cite{masterkey}' }] }];
+        const keys = collectCitationKeys();
+        slide.elements = keep; state.masters = keepMasters;
+        return keys;
+    });
+    check('citations in columns, table cells and masters are collected', ['colkey', 'cellkey', 'masterkey'].every(k => r.includes(k)), JSON.stringify(r));
+}
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

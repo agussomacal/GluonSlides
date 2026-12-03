@@ -128,7 +128,8 @@ export function unindentGlBodyLine(line) {
 }
 
 function indentBodyLine(line) {
-    const escaped = line.startsWith('.') ? '\\' + line : line;
+    // a line starting with '.' (a directive otherwise) or with \. (\\.…) gets one more backslash
+    const escaped = /^\\*\./.test(line) ? '\\' + line : line;
     if (escaped.length === 0) return '';
     return BODY_INDENT + escaped;
 }
@@ -142,7 +143,7 @@ function unindentBodyLine(line) {
     } else if (s.startsWith(' ')) {
         s = s.replace(/^ +/, '');
     }
-    return s.startsWith('\\.') ? s.slice(1) : s;
+    return /^\\+\./.test(s) ? s.slice(1) : s;
 }
 
 function normalizeUniqueIds(project) {
@@ -709,8 +710,12 @@ function parseBlock(rawLines, lineOffset, onDirective) {
         if (def && !/^\s/.test(line)) {
             flushBody(currentElement, bodyLines, bodyStartLine);
             let expr = def[2];
-            while (i + 1 < rawLines.length && /^\t/.test(rawLines[i + 1]) && rawLines[i + 1].trim()) {
-                i += 1;
+            for (;;) {
+                // blank lines inside it are kept when an indented line follows them
+                let j = i + 1;
+                while (j < rawLines.length && !rawLines[j].trim()) j++;
+                if (!(j < rawLines.length && /^\t/.test(rawLines[j]))) break;
+                for (i += 1; i < j; i++) expr += '\n';
                 expr += `\n${rawLines[i].replace(/^\t/, '').replace(/\s+$/, '')}`;
             }
             onDirective({ kind: 'definition', subtype: def[1], braceArg: { value: expr.trim(), rawLength: 0 }, params: {}, lineNo });

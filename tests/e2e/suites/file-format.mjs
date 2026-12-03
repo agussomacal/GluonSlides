@@ -102,6 +102,56 @@ check('legacy: saved with indentation', legacy.saved.includes('\tBody text writt
 const bad = await parse('.project {X}\n.element.text id:1 x:0 y:0 width:1 height:1\n');
 check('error for element before any slide', /before any \.slide/.test(bad.error || ''), bad.error);
 
+// ---------- Fixed: round-trip losses and text found by a scan ----------
+{
+    const r = await page.evaluate(async () => {
+        await (await import('/ui/project.js')).createProject('Scan');
+        const { state, serializeProject, parseProjectContent, applyProjectData } = await import('/core/state.js');
+        const slide = state.slides[0];
+        slide.notes = '\\.delta note\n.plain dot line';
+        slide.elements = [
+            { type: 'text', id: 5, x: 0, y: 0, width: 800, height: 100, content: '\\.alpha is the rate\n.beta starts here\n\\\\.two backslashes' },
+            { type: 'columns', id: 6, x: 0, y: 200, width: 800, height: 100, columns: [{ width: 50, content: '\\.gamma here\n.column looks like one\n\\.column escaped' }, { width: 50, content: 'b' }] },
+        ];
+        const text = serializeProject();
+        const back = parseProjectContent(text);
+        const s2 = back.slides[0];
+        const defs = parseProjectContent('.project {D} version:2\n.m = {\n\ta: 1,\n\n\tb: 2}\n.slide {A} id:1\n');
+        return {
+            text: s2.elements[0].content, col: s2.elements[1].columns[0].content, notes: s2.notes,
+            again: (() => { applyProjectData(back); const n = (t) => t.replace(/ nextid:\d+/, ''); return n(serializeProject()) === n(text); })(),
+            defs: defs.vars || defs.definitions || null, defsOk: Boolean(defs.slides && defs.slides.length === 1),
+        };
+    });
+    check('\\. lines keep their backslash (text, columns, notes) and round-trip', r.text === '\\.alpha is the rate\n.beta starts here\n\\\\.two backslashes' && r.col === '\\.gamma here\n.column looks like one\n\\.column escaped' && r.notes === '\\.delta note\n.plain dot line' && r.again, JSON.stringify(r));
+    check('a blank line inside a multi-line .name = … definition: still read', r.defsOk, JSON.stringify(r.defs));
+
+    const html = await page.evaluate(async () => {
+        const R = await import('/core/render.js');
+        const { state } = await import('/core/state.js');
+        state.slides[0].title = 'Budget: $5 and $10';
+        const out = {
+            md: R.renderMarkdownAndKatexToString({ content: '1986\\. A great year.' }),
+            title: R.renderMarkdownAndKatexToString({ content: '\\slidetitle' }),
+        };
+        return out;
+    });
+    check('Markdown\'s \\. (1986\\. ) is not a list', !/<ol/.test(html.md) && /1986\. A great year/.test(html.md), html.md);
+    check('a $ in a field value (the slide title) is a dollar, not math', !/katex/.test(html.title) && /\$5 and \$10/.test(html.title.replace(/<[^>]+>/g, '')), html.title);
+
+    const macro = await page.evaluate(async () => {
+        const { parseProjectContent, applyProjectData, serializeProject } = await import('/core/state.js');
+        const gl = '.project {M} version:2\n.define {card} width:400 height:200\n\t.element.text name:title x:0 y:0 width:400 height:200\n\t\tDefault title\n.slide {A} id:1\n.macro.card id:2 x:0 y:0 width:400 height:200\n';
+        const p = parseProjectContent(gl);
+        p.slides[0].elements[0].overrides = [{ target: 'title', props: {}, body: '' }];
+        applyProjectData(p);
+        const text = serializeProject();
+        const back = parseProjectContent(text);
+        return { line: text.split('\n').find(l => l.includes('::title')), body: back.slides[0].elements[0].overrides[0]?.body };
+    });
+    check('a text emptied in a macro instance stays empty (body:"")', macro.body === '' && /::title body:""/.test(macro.line || ''), JSON.stringify(macro));
+}
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

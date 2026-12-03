@@ -280,7 +280,12 @@ export function replaceDotVariables(text, replace) {
         if (dot < 0) { out += src.slice(i); break; }
         const before = dot === 0 ? '' : src[dot - 1];
         const okBefore = dot === 0 || /[\s([{>=,;+\-*/|"'«]/.test(before);
-        if (before === '\\') { out += src.slice(i, dot - 1) + '.'; i = dot + 1; continue; } // \.name: as written
+        if (before === '\\') {
+            // \.name: .name as written; any other \. (Markdown's 1986\. ) is left for Markdown
+            out += src.slice(i, dot - 1) + (/[A-Za-z_]/.test(src[dot + 1] || '') ? '.' : '\\.');
+            i = dot + 1;
+            continue;
+        }
         const m = okBefore ? /^[A-Za-z_]\w*/.exec(src.slice(dot + 1)) : null;
         if (!m) { out += src.slice(i, dot + 1); i = dot + 1; continue; }
         let name = m[0];

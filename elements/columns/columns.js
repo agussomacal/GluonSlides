@@ -172,8 +172,8 @@ const ColumnsElement = {
                 String(c.content || '').split('\n').forEach(line => {
                     if (line === '') lines.push('');
                     // text starting with ".column" gets one more escape than other dot lines
-                    else if (/^\.column\b/.test(line)) lines.push(`\t\\\\${line}`);
-                    else lines.push(`\t${line.startsWith('.') ? '\\' : ''}${line}`);
+                    else if (/^\\*\.column\b/.test(line)) lines.push(`\t\\\\${line}`);
+                    else lines.push(`\t${/^\\*\./.test(line) ? '\\' : ''}${line}`);
                 });
             });
             return lines.join('\n');
@@ -199,7 +199,8 @@ const ColumnsElement = {
                     current = { width: 0, content: '', _lines: [] };
                     cols.push(current);
                 }
-                current._lines.push(line.replace(/^\\\\(\.column\b)/, '$1'));
+                // the file reader took one backslash off; the other was this escape (writer above)
+                current._lines.push(line.replace(/^\\(\\*\.column\b)/, '$1'));
             });
             cols.forEach(c => {
                 c.content = c._lines.join('\n').replace(/^\n+|\n+$/g, '');
