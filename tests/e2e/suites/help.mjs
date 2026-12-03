@@ -34,7 +34,7 @@ const tut = await app(async () => {
     };
 });
 check('the tutorial opens in the editor', tut.editor && tut.name === 'GluonSlides tutorial', JSON.stringify(tut.name));
-check('…its slides', tut.slides.length === 12 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Things that follow') && tut.slides[11] === 'Next steps', JSON.stringify(tut.slides));
+check('…its slides', tut.slides.length === 13 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Try it: drop a file') && tut.slides.includes('Things that follow') && tut.slides[12] === 'Next steps', JSON.stringify(tut.slides));
 check('…not saved anywhere', !tut.path);
 check('…a master, notes, and every kind of object', tut.masters === 1 && tut.notes.includes('Speaker notes') && tut.types === 'checkbox,colorkey,columns,figure,group,path,plot,shape,slider,table,text', tut.types);
 check('…the connector attached by name', tut.connector && tut.connector.from === '{Data}@right' && tut.connector.to === '{Model}@left' && tut.connector.width > 300, JSON.stringify(tut.connector));
@@ -53,10 +53,10 @@ const tutData = await app(async () => {
     await new Promise(r => setTimeout(r, 200));
     const lines = [...document.querySelectorAll('#slide-canvas .element-plot svg path[stroke-linejoin]')].map(p => p.getAttribute('stroke'));
     const swatches = [...document.querySelectorAll('#slide-canvas .element-colorkey .gl-key-swatch')].map(sw => sw.style.background);
-    const link = document.querySelector('#slide-canvas a[href="#gluon-try-drop"]');
-    return { lines, keys: swatches.length, link: Boolean(link) };
+    const next = /Next slide:/.test(document.querySelector('#slide-canvas').textContent);
+    return { lines, keys: swatches.length, next };
 });
-check('"Your data": a line per run in the colour key\'s colours, a Try it link', tutData.lines.length === 3 && new Set(tutData.lines).size === 3 && tutData.keys === 3 && tutData.link, JSON.stringify(tutData));
+check('"Your data": a line per run in the colour key\'s colours, pointing to the Try it slide', tutData.lines.length === 3 && new Set(tutData.lines).size === 3 && tutData.keys === 3 && tutData.next, JSON.stringify(tutData));
 const tutFollow = await app(async () => {
     const { state } = await import('/core/state.js');
     (await import('/editor/editor.js')).selectSlide(state.slides.findIndex(s => s.title === 'Things that follow'));

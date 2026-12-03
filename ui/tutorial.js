@@ -4,8 +4,9 @@
 // that teaches by doing — each slide says what to try on itself. It is
 // written in the .gl format, so it is also an example of it (Ctrl+E
 // shows it). It opens in a tab of its own and is not saved anywhere; in
-// the app it gets a scratch folder with a sample CSV, so "Try it: drop a
-// sample file" opens the drop panel (ui/dataDrop.js) as a real drop would.
+// the app it gets a temporary folder with a sample CSV (runs.csv), which
+// the "Try it" slide names (SAMPLE_FOLDER, filled in by ui/project.js) so
+// it can be dropped on the slide.
 // ============================================================
 
 export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
@@ -159,7 +160,19 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 
 	The legend is a **colour key**: click it, then click a run to hide it. Each run keeps its colour in every plot.
 
-	**▶ [Try it: drop a sample file](#gluon-try-drop)** (in the app).
+	**Next slide:** try it with a file.
+
+.slide {Try it: drop a file} id:115
+.element.text id:116 style:title x:100 y:60 width:1700 height:120
+	Try it: drop a CSV file here
+.element.text id:117 style:hint x:100 y:220 width:1600 height:400
+	Drag a **CSV** file onto this slide and see what it can become: a table, a plot, a choice.
+
+	No file at hand? The tutorial made one for you, **runs.csv** (the losses of three runs), in:
+
+	SAMPLE_FOLDER
+
+	Open that folder in your file manager and drag the file here.
 
 .slide {Things that follow} id:120
 .element.text id:121 style:title x:100 y:60 width:1700 height:120
@@ -226,7 +239,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	- **Help (?)**, top right: the quick tour again, and the keyboard shortcuts (Ctrl+/), which you can change.
 `;
 
-// a sample of results in long format (run, step, loss), for "Try it: drop a sample file"
+// a sample of results in long format (run, step, loss), for the "Try it" slide
 export const TUTORIAL_SAMPLE = `run,step,loss
 ${['adam', 'sgd', 'ngd'].map((r, k) => Array.from({ length: 15 }, (_, i) => `${r},${i + 1},${((1 + k * 0.2) * Math.exp(-(0.35 - k * 0.1) * (i + 1)) + 0.05).toFixed(4)}`).join('\n')).join('\n')}
 `;

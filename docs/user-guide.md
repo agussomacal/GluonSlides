@@ -485,7 +485,7 @@ Opening, creating or importing a project while one is open puts it in a **tab** 
 The **?** button at the right end of the toolbar opens **Help**:
 
 - **Quick tour**: spotlights the parts of the window one after the other (the toolbar, the slides, the canvas, the properties, the source). It starts by itself the first time the editor opens.
-- **Tutorial presentation**: a short presentation that teaches by doing: each slide explains something and has objects to try it on. It opens in a new tab and is not saved (it's a scratch project; nothing to clean up). The start screen has a **🎓 Tutorial** button for it too.
+- **Tutorial presentation**: a short presentation that teaches by doing: each slide explains something and has objects to try it on. It opens in a new tab and is not saved (it's a scratch project). In the app it comes with a sample CSV, `runs.csv`, in a temporary folder that its *Try it* slide names: drop the file on that slide to see what it can become. The start screen has a **🎓 Tutorial** button for it too.
 - **Keyboard shortcuts** (**Ctrl+/** or **F1**): every shortcut, and the keys of every command can be changed there: click a shortcut, press the new keys; ↺ goes back to the default. Your choices are kept between runs. A combination already used by another command is pointed out.
 - **The .gl file of this project** (**Ctrl+E**): the source view.
 - **Gluon format reference**: opens [the reference of the `.gl` format](gluon-format.md) on GitHub.

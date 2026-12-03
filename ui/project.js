@@ -318,7 +318,7 @@ export async function openExampleProject(parent = null) {
 export async function openTutorialProject() {
     await prepareTabFor();
     clearFigureCache();
-    // in the app: a scratch folder with a sample CSV ("Try it: drop a sample file"); still not saved (no project file)
+    // in the app: a temporary folder with a sample CSV, named on the "Try it" slide; still not saved (no project file)
     let folder = null;
     const api = pyApi();
     if (api && typeof api.scratch_folder === 'function') {
@@ -326,21 +326,12 @@ export async function openTutorialProject() {
         if (res && res.success) folder = res.folder;
     }
     resetProjectState({ name: 'GluonSlides tutorial', folder });
-    applyProjectData(parseProjectContent(TUTORIAL_GL));
+    const where = folder
+        ? `\`${folder}\``
+        : '*(in the app: the tutorial opened in the desktop app makes this folder)*';
+    applyProjectData(parseProjectContent(TUTORIAL_GL.replace('SAMPLE_FOLDER', () => where)));
     enterEditor();
 }
-
-// "Try it: drop a sample file" (a link #gluon-try-drop in the tutorial): the drop panel, as for a real drop
-document.addEventListener('click', (e) => {
-    const link = e.target.closest && e.target.closest('a[href="#gluon-try-drop"]');
-    if (!link) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (!state.projectFolder) { flashSaveIndicator('Try it in the app: it needs a folder for the file'); return; }
-    Promise.all([import('./dataDrop.js'), import('../editor/editor.js')]).then(([dd, ed]) => {
-        dd.openDataDrop({ name: 'runs.csv', path: `${state.projectFolder}/runs.csv` }, null, null, (type, props) => ed.insertElement(type, props));
-    });
-}, true);
 
 export async function goToHome() {
     await flushPendingSave();

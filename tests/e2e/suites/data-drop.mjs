@@ -257,33 +257,32 @@ const afterDelete = await app(() => ({ deleted: window.__deleted, left: [...docu
 check('…then only the ticked file is deleted, the list looked at again', JSON.stringify(afterDelete) === '{"deleted":["data/data_test_1.csv"],"left":["figures/old.png"]}', afterDelete);
 await app(async () => document.querySelector('[data-settings-action="close"]')?.click());
 
-// ---------- the tutorial: "Try it: drop a sample file" ----------
+// ---------- the tutorial: the "Try it" slide names the folder with the sample ----------
 await app(async () => (await import('/ui/project.js')).openTutorialProject());
 await page.waitForTimeout(300);
 const tutFolder = await app(async () => ({ folder: (await import('/core/state.js')).state.projectFolder, path: (await import('/core/state.js')).state.projectPath, files: window.__scratch }));
-check('the tutorial in the app: a scratch folder with the sample (still no project file)', tutFolder.folder === '/tmp/gluon-tutorial-x' && !tutFolder.path && JSON.stringify(tutFolder.files) === '["runs.csv"]', tutFolder);
-await app(async () => {
+check('the tutorial in the app: a temporary folder with the sample (still no project file)', tutFolder.folder === '/tmp/gluon-tutorial-x' && !tutFolder.path && JSON.stringify(tutFolder.files) === '["runs.csv"]', tutFolder);
+const tryIt = await app(async () => {
     const { state } = await import('/core/state.js');
-    (await import('/editor/editor.js')).selectSlide(state.slides.findIndex(s => s.title === 'Your data'));
+    (await import('/editor/editor.js')).selectSlide(state.slides.findIndex(s => s.title === 'Try it: drop a file'));
+    await new Promise(r => setTimeout(r, 200));
+    return { text: document.querySelector('#slide-canvas').textContent.replace(/\s+/g, ' '), links: document.querySelectorAll('#slide-canvas a[href^="#"]').length };
 });
-await page.waitForTimeout(250);
-await app(() => document.querySelector('#slide-canvas a[href="#gluon-try-drop"]').click());
-await page.waitForTimeout(300);
-check('…Try it: the drop panel opens on the sample, as a real drop', /runs\.csv · 2 rows · 3 columns/.test(await panelText()), await panelText());
-await page.keyboard.press('Escape');
-await page.waitForTimeout(100);
+check('…its "Try it" slide says to drop a CSV and where runs.csv is; no link', /drop a CSV file here/.test(tryIt.text) && tryIt.text.includes('runs.csv') && tryIt.text.includes('/tmp/gluon-tutorial-x') && !tryIt.text.includes('SAMPLE_FOLDER') && tryIt.links === 0, tryIt);
 
-// …while presenting the link does nothing (it is for editing; in the slide frame "#…" would load the app)
+// …while presenting, an in-page link on a slide does nothing (in the slide frame "#…" would load the app)
 {
+    await app(async () => (await import('/editor/editor.js')).insertElement('text', { x: 100, y: 900, width: 600, height: 80, content: '[somewhere](#somewhere)' }));
+    await page.waitForTimeout(200);
     await page.click('[data-action="present"]');
     const fh = await page.waitForSelector('.present-frame', { timeout: 10000 });
     const fr = await fh.contentFrame();
     await fr.waitForFunction(() => window.GluonViewer);
     const before = await fr.evaluate(() => window.GluonViewer.position());
-    await fr.evaluate(() => document.querySelector('.slide.active a[href="#gluon-try-drop"]').click());
+    await fr.evaluate(() => document.querySelector('.slide.active a[href="#somewhere"]').click());
     await page.waitForTimeout(400);
     const after = await fr.evaluate(() => ({ viewer: Boolean(window.GluonViewer), pos: window.GluonViewer && window.GluonViewer.position(), app: Boolean(document.querySelector('#welcome-view')) }));
-    check('…while presenting, the link does nothing: same slide, no app in the frame, no drop panel', after.viewer && !after.app && JSON.stringify(after.pos) === JSON.stringify(before) && !(await panelText()), { before, after });
+    check('…while presenting, an in-page link does nothing: same slide, no app in the frame', after.viewer && !after.app && JSON.stringify(after.pos) === JSON.stringify(before), { before, after });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
 }
