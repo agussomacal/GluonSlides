@@ -19,7 +19,7 @@ import { renderEditor } from '../editor/editor.js';
 import { loadImportedLibraries } from '../core/macros.js';
 import { loadProjectFonts } from '../core/fonts.js';
 import { tourOnFirstUse } from './tour.js';
-import { TUTORIAL_GL, TUTORIAL_SAMPLE } from './tutorial.js';
+import { TUTORIAL_GL, TUTORIAL_SAMPLE, TUTORIAL_BIB } from './tutorial.js';
 
 /** Macro definitions shaped like slides, so their figures load too. */
 function macroSlides() {
@@ -330,6 +330,7 @@ export async function openTutorialProject() {
         ? `\`${folder}\``
         : '*(in the app: the tutorial opened in the desktop app makes this folder)*';
     applyProjectData(parseProjectContent(TUTORIAL_GL.replace('SAMPLE_FOLDER', () => where)));
+    setBibSource(TUTORIAL_BIB);
     enterEditor();
 }
 

@@ -14,6 +14,11 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left verticalAlign:center
 .style.text {hint} fontSize:30 fontColor:@muted textAlign:left verticalAlign:top
 
+.define {badge} width:400 height:160
+	.element.shape name:frame x:0 y:0 width:400 height:160 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
+	.element.text name:label x:0 y:0 width:400 height:160 fontSize:44 textAlign:center verticalAlign:center
+		Badge
+
 .master {Tutorial} id:1
 .element.shape id:2 x:0 y:1040 width:1920 height:40 bg:@light
 .element.text id:3 x:1500 y:1040 width:380 height:40 fontSize:22 fontColor:@muted textAlign:right verticalAlign:center
@@ -210,9 +215,69 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .element.text id:72 x:100 y:240 width:1700 height:560 fontSize:34 textAlign:left verticalAlign:top
 	The bar at the bottom, with the slide number, is on a **master slide**: every slide shows it. With nothing selected, the panel on the right has **Master slide → ✎ Edit**.
 
-	The number is a **field**: a command replaced by its value, here \slidenumber of \totalslides. Others give the slide's title, its section, the presentation's title, the author, the date, a table of contents. **Fields** in the toolbar adds them where they usually go; typing \ in a text lists them.
+	The number is a **field**: a command replaced by its value, here \slidenumber of \totalslides (**double-click this paragraph** to see the commands). Others give the slide's title, its section, the presentation's title, the author, the date, a table of contents. **Fields** in the toolbar adds them where they usually go; typing \ in a text lists them.
 
 	The slides here are grouped in a **section**: see the slide's panel.
+
+.slide {Layouts} id:130 layout:text-figure split:45
+.element.text id:131 style:title x:100 y:60 width:1700 height:120
+	Layouts: objects that place themselves
+.element.text id:132 on:text fontSize:32 textAlign:left verticalAlign:top
+	This slide uses a **layout**, *Text, figure on the right*: two **glues** (the faint dashed boxes) place what hangs from them, so nothing here has a position of its own.
+.element.text id:133 on:text fontSize:28 fontColor:@muted textAlign:left verticalAlign:top
+	- **Drag this text** under the plot: it hangs there. Dropped outside both glues it is free again (the note brings it back).
+	- With nothing selected, the panel on the right shows the **layouts**: pick another, or change *split* to widen the text.
+	- **＋ Text** in the toolbar adds a text just under the selected one.
+.element.plot id:134 on:figure ratio:1.3 lang:python xmin:0 xmax:6.3 ymin:-1.2 ymax:1.2 legend:no fontSize:24
+	.curve color:@primary width:5
+	y = sin(x)
+
+.slide {Your own glue} id:140
+.element.text id:141 style:title x:100 y:60 width:1700 height:120
+	Glue: a box that arranges what hangs from it
+.element.glue id:142 name:row x:100 y:240 width:1720 height:320 dir:right pack:spread fit:none
+.element.shape id:143 on:row width:320 height:220 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
+.element.shape id:144 on:row width:220 height:220 kind:ellipse bg:#fef3c7 borderCol:@accent borderWidth:3
+.element.shape id:145 on:row width:420 height:160 radius:8 bg:#dcfce7 borderCol:#16a34a borderWidth:3
+.element.text id:146 style:hint x:100 y:620 width:1720 height:380
+	The dashed box is a **glue** (it shows only while editing): its three shapes hang from it, side by side, spread out. Layouts are made of glues like this one.
+
+	- **Drag a shape between two others**: the order changes. Drag it out of the box: it is free.
+	- **Click an empty part of the box** to select the glue: in its panel, *Along it* (spread, centred…), *Align across*, the *Gap*, and *Objects' size* (their own, or constrained to the glue).
+	- **Right-click a shape**: *Hang from …* / *Free it*. Draw your own glues from **Glue** in the toolbar: a column or a row.
+
+.slide {References} id:150
+.element.text id:151 style:title x:100 y:60 width:1700 height:120
+	References: citations and a bibliography
+.element.text id:152 x:100 y:230 width:1100 height:230 fontSize:34 textAlign:left verticalAlign:top
+	Gradient descent goes back to Cauchy \cite{cauchy1847}; natural gradients to Amari \cite{amari1998}, and the Adam optimiser to \citet{kingma2015}.
+.element.text id:153 x:100 y:500 width:1100 height:460 fontSize:24 textAlign:left verticalAlign:top bg:@light
+	\printbibliography
+.element.text id:154 style:hint x:1260 y:230 width:580 height:760
+	**📚 Bibliography (.bib)** (bottom left) holds the BibTeX entries: paste them from Zotero, Google Scholar, a journal… In a project they are saved as bibliography.bib, next to the .gl file.
+
+	In a text, typing ${'`'}\cite{${'`'} lists the entries. The grey box holds the command that lists what the slides cite (double-click it to see it); a long list continues on the next slides by itself.
+
+	Numbered or author–year: the selector next to the Bibliography button.
+
+.slide {Reusable pieces} id:160
+.element.text id:161 style:title x:100 y:60 width:1700 height:120
+	Reusable pieces and libraries
+.macro.badge id:162 x:100 y:230 width:400 height:160
+.macro.badge id:163 x:560 y:230 width:400 height:160
+	::label
+		Mine
+	::frame bg:#fef3c7 borderCol:@accent
+.element.text id:164 style:hint x:100 y:440 width:1720 height:560
+	The two badges are **instances of a macro**: select one, and *Edit definition (all instances)* in its panel changes both; **double-click** one to change it alone (the yellow one has its own colour and text). **Make Macro** in the panel turns any selection into a macro, and **Macros ▾** in the toolbar inserts more.
+
+	Macros, drawings and layouts live in **libraries**: .gl files that the project imports, shared by its slides.
+
+	- **macros.gl**: the macros you make.
+	- **drawings.gl**: big drawings (long freehand strokes, imported logos and outlines): each slide keeps a one-line instance, so the slides stay short to read.
+	- **layouts.gl**: the project's own layouts; *My layouts* holds yours for every project.
+
+	**🗂 Project files → Libraries** (bottom left) opens them, as text.
 
 .section {The file underneath}
 
@@ -237,6 +302,34 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	- **Share it**: HTML and PDF export, bottom left.
 	- **Make it yours**: *Project settings* for fonts, theme colours and styles.
 	- **Help (?)**, top right: the quick tour again, and the keyboard shortcuts (Ctrl+/), which you can change.
+`;
+
+// the tutorial's bibliography (the References slide)
+export const TUTORIAL_BIB = `@article{cauchy1847,
+  author = {Cauchy, Augustin-Louis},
+  title = {Méthode générale pour la résolution des systèmes d'équations simultanées},
+  journal = {Comptes rendus de l'Académie des sciences},
+  volume = {25},
+  pages = {536--538},
+  year = {1847}
+}
+
+@article{amari1998,
+  author = {Amari, Shun-ichi},
+  title = {Natural Gradient Works Efficiently in Learning},
+  journal = {Neural Computation},
+  volume = {10},
+  number = {2},
+  pages = {251--276},
+  year = {1998}
+}
+
+@inproceedings{kingma2015,
+  author = {Kingma, Diederik P. and Ba, Jimmy},
+  title = {Adam: A Method for Stochastic Optimization},
+  booktitle = {International Conference on Learning Representations},
+  year = {2015}
+}
 `;
 
 // a sample of results in long format (run, step, loss), for the "Try it" slide

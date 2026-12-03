@@ -34,9 +34,9 @@ const tut = await app(async () => {
     };
 });
 check('the tutorial opens in the editor', tut.editor && tut.name === 'GluonSlides tutorial', JSON.stringify(tut.name));
-check('…its slides', tut.slides.length === 13 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Try it: drop a file') && tut.slides.includes('Things that follow') && tut.slides[12] === 'Next steps', JSON.stringify(tut.slides));
+check('…its slides', tut.slides.length === 17 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Try it: drop a file') && tut.slides.includes('Things that follow') && ['Layouts', 'Your own glue', 'References', 'Reusable pieces'].every(t => tut.slides.includes(t)) && tut.slides[16] === 'Next steps', JSON.stringify(tut.slides));
 check('…not saved anywhere', !tut.path);
-check('…a master, notes, and every kind of object', tut.masters === 1 && tut.notes.includes('Speaker notes') && tut.types === 'checkbox,colorkey,columns,figure,group,path,plot,shape,slider,table,text', tut.types);
+check('…a master, notes, and every kind of object', tut.masters === 1 && tut.notes.includes('Speaker notes') && tut.types === 'checkbox,colorkey,columns,figure,glue,group,macro,path,plot,shape,slider,table,text', tut.types);
 check('…the connector attached by name', tut.connector && tut.connector.from === '{Data}@right' && tut.connector.to === '{Model}@left' && tut.connector.width > 300, JSON.stringify(tut.connector));
 check('…blank lines between paragraphs kept', /highlights\.\n\nTyping/.test(tut.hint || ''), JSON.stringify(tut.hint));
 const tutPlot = await app(async () => {
@@ -66,6 +66,26 @@ const tutFollow = await app(async () => {
     return { x: box.x, bg: box.bg, arrowX: arrow.x, errors: box._formulaErrors || null };
 });
 check('"Things that follow": the box placed and coloured by t (0.3), the arrow attached', tutFollow.x === 345 && /^#[0-9a-f]{6}$/.test(tutFollow.bg) && !tutFollow.errors && Math.abs(tutFollow.arrowX - 585) < 2, JSON.stringify(tutFollow));
+const tutMore = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const ed = await import('/editor/editor.js');
+    const go = async (t) => { ed.selectSlide(state.slides.findIndex(s => s.title === t)); await new Promise(r => setTimeout(r, 250)); };
+    const canvas = () => document.querySelector('#slide-canvas').textContent.replace(/\s+/g, ' ');
+    await go('Layouts');
+    const lay = state.slides[state.currentSlideIndex];
+    const hung = lay.elements.filter(e => e.on).map(e => `${e.on}:${e.x > 900 ? 'right' : 'left'}`);
+    await go('Your own glue');
+    const row = state.slides[state.currentSlideIndex].elements.filter(e => e.on === 'row').map(e => e.x);
+    await go('References');
+    const refs = canvas();
+    await go('Reusable pieces');
+    const badges = [...document.querySelectorAll('#slide-canvas .element-macro')].map(m => m.textContent.trim());
+    return { layout: lay.layout, hung, row, refs, badges };
+});
+check('"Layouts": a layout, the text in its left glue and the plot in its right one', tutMore.layout === 'text-figure' && JSON.stringify(tutMore.hung) === '["text:left","text:left","figure:right"]', JSON.stringify(tutMore));
+check('"Your own glue": three shapes spread along the row, in order', tutMore.row.length === 3 && tutMore.row[0] === 100 && tutMore.row[0] < tutMore.row[1] && tutMore.row[1] < tutMore.row[2], JSON.stringify(tutMore.row));
+check('"References": the citations resolve from the tutorial\'s bibliography', /Cauchy \[1\]/.test(tutMore.refs) && /Kingma & Ba \[3\]/.test(tutMore.refs) && /Natural Gradient Works Efficiently/.test(tutMore.refs) && !/\[\?/.test(tutMore.refs), tutMore.refs.slice(0, 300));
+check('"Reusable pieces": two instances of a macro, one with its own text', JSON.stringify(tutMore.badges) === '["Badge","Mine"]', JSON.stringify(tutMore.badges));
 await app(async () => (await import('/editor/editor.js')).selectSlide(0));
 check('no tour by itself in a browser', !(await page.$('.tour-layer')));
 await shot('tutorial');
