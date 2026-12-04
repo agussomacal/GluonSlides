@@ -14,14 +14,9 @@
 
 import { ElementRegistry } from '../../core/registry.js';
 import { buildStaticElement, exportElementMarkup, escapeHtml } from '../../core/render.js';
-import {
-    formatGlParams, parseGlParams, indentGlBody, unindentGlBodyLine,
-    serializeGlElements, parseGlElements, indentGlBlock,
-} from '../../core/gl/glformat.js';
+import { MacroLang } from './macro.lang.js';
 import { getMacro, macroNames, resolveInstance, withinMacro } from '../../core/macros.js';
 import { createGroupFrame } from '../group/group.js';
-
-const OVERRIDE_RE = /^::([A-Za-z][\w-]*)\s*(.*)$/;
 
 /**
  * A small picture of macro `name` (its definition drawn scaled into a
@@ -55,8 +50,9 @@ function frameFor(el, macro) {
     });
 }
 
+// Drawing and editing; what it is in a .gl file: macro.lang.js.
 const MacroElement = {
-    type: 'macro',
+    lang: MacroLang,
     label: 'Macro',
     icon: '🧩',
     className: 'element-macro',
@@ -75,66 +71,6 @@ const MacroElement = {
                 return { ref: name, width: m.width, height: m.height, overrides: [], extras: [] };
             },
         }));
-    },
-
-    gl: {
-        props: ['x', 'y', 'width', 'height'],
-        numericProps: ['x', 'y', 'width', 'height'],
-        body: 'overrides',
-        directive: (el) => `macro.${el.ref}`,
-
-        serializeBody(el) {
-            const lines = [];
-            for (const o of el.overrides || []) {
-                let params = formatGlParams(o.props || {});
-                // a text emptied in this instance: body:"" (no body lines would mean "not overridden")
-                if (o.body === '') params = `${params ? params + ' ' : ''}body:""`;
-                lines.push(`::${o.target}${params ? ' ' + params : ''}`);
-                if (o.body !== undefined && o.body !== '') lines.push(indentGlBody(o.body));
-            }
-            lines.push(...serializeGlElements(el.extras || []));
-            return lines.length ? indentGlBlock(lines) : null;
-        },
-
-        parseBody(text, el, { lineOffset = 0 } = {}) {
-            const lines = String(text).split('\n');
-            const overrides = [];
-            let current = null;
-            let i = 0;
-            for (; i < lines.length; i++) {
-                const line = lines[i];
-                const m = line.match(OVERRIDE_RE);
-                if (m) {
-                    current = { target: m[1], props: parseGlParams(m[2]), bodyLines: [] };
-                    overrides.push(current);
-                    continue;
-                }
-                if (line.startsWith('.')) break; // extra elements follow
-                if (line.trim() === '') {
-                    if (current) current.bodyLines.push('');
-                    continue;
-                }
-                if (/^[ \t]/.test(line)) {
-                    if (!current) throw new Error(`Line ${lineOffset + i + 1}: indented text before any ::override`);
-                    current.bodyLines.push(unindentGlBodyLine(line));
-                    continue;
-                }
-                throw new Error(`Line ${lineOffset + i + 1}: expected ::name or an element inside .macro.${el.ref}`);
-            }
-            el.overrides = overrides.map(({ target, props, bodyLines }) => {
-                while (bodyLines.length && bodyLines[bodyLines.length - 1] === '') bodyLines.pop();
-                const o = { target, props };
-                if (bodyLines.length) o.body = bodyLines.join('\n');
-                else if (props.body === '') o.body = ''; // emptied (body:"")
-                delete props.body;
-                return o;
-            });
-            el.extras = i < lines.length ? parseGlElements(lines.slice(i).join('\n'), lineOffset + i) : [];
-        },
-    },
-
-    defaults() {
-        return { type: 'macro', ref: '', x: 0, y: 0, width: 100, height: 100, overrides: [], extras: [] };
     },
 
     typeLabel(el) {
