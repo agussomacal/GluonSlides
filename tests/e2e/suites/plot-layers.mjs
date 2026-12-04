@@ -70,9 +70,9 @@ const draw = (code, props = {}) => app(async ({ code, props }) => {
     const texts = [...svg.querySelectorAll('text')].map(t => t.textContent);
     return {
         errors: [...svg.querySelectorAll('g[fill="#dc2626"] text')].map(t => t.textContent),
-        paths: [...svg.querySelectorAll('g[clip-path] path')].map(p => p.getAttribute('d')),
-        rects: svg.querySelectorAll('g[clip-path] rect').length,
-        circles: [...svg.querySelectorAll('g[clip-path] circle')].map(c => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]),
+        paths: [...svg.querySelectorAll('svg.gl-plot-area path')].map(p => p.getAttribute('d')),
+        rects: svg.querySelectorAll('svg.gl-plot-area rect').length,
+        circles: [...svg.querySelectorAll('svg.gl-plot-area circle')].map(c => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]),
         images: [...svg.querySelectorAll('image')].map(i => (i.getAttribute('href') || '').slice(0, 22)),
         texts, html: svg.outerHTML,
     };
@@ -113,7 +113,7 @@ const fillBox = (d) => { const xs = [...d.matchAll(/[ML]([\d.]+) /g)].map(m => N
 const fill0 = fillBox(r.paths[0]);
 await setMu(2);
 await page.waitForTimeout(80);
-const fill2 = await app(() => document.querySelector('#slide-canvas [data-element-id="3"] svg g[clip-path] path').getAttribute('d'));
+const fill2 = await app(() => document.querySelector('#slide-canvas [data-element-id="3"] svg svg.gl-plot-area path').getAttribute('d'));
 check('fill: a closed area from mu−1 to mu+1, moving with mu', r.paths[0].endsWith('Z') && fillBox(fill2)[0] > fill0[0] + 100, JSON.stringify([fill0, fillBox(fill2)]));
 await setMu(0);
 
@@ -158,7 +158,7 @@ const densityArea = await app(async () => {
     // heights back from the rects: area = Σ h·w in data units
     const L = E.plotLayout(spec);
     let a = 0;
-    div.querySelectorAll('g[clip-path] rect').forEach(rc => { a += (Number(rc.getAttribute('height')) / L.h * 0.6) * (Number(rc.getAttribute('width')) / L.w * 10); });
+    div.querySelectorAll('svg.gl-plot-area rect').forEach(rc => { a += (Number(rc.getAttribute('height')) / L.h * 0.6) * (Number(rc.getAttribute('width')) / L.w * 10); });
     return a;
 });
 check('…density: area 1', Math.abs(densityArea - 1) < 0.02, densityArea.toFixed(3));
@@ -177,7 +177,7 @@ check('bars by category: one bar each, the names on the axis', r.rects === 3 && 
 
 // heatmap with a colour bar
 r = await draw('.heatmap colormap:magma\nz = sin(x) * cos(y)', { ymin: -3, ymax: 3 });
-check('heatmap: an image of the values, with a colour bar', r.images[0] === 'data:image/png;base64,' && r.html.includes('linearGradient') && r.texts.some(t => t === '0.5' || t === '0.50'), r.texts.slice(-6).join(' '));
+check('heatmap: an image of the values, with a colour bar', r.images[0] === 'data:image/png;base64,' && /<rect[^>]*fill="rgb\(/.test(r.html) && r.texts.some(t => t === '0.5' || t === '0.50'), r.texts.slice(-6).join(' '));
 
 // contour lines of x² + y² at level 1 lie on the unit circle
 const contour = await app(async () => {
@@ -186,7 +186,7 @@ const contour = await app(async () => {
     const L = E.plotLayout(spec);
     const div = document.createElement('div');
     div.innerHTML = E.plotSvg(spec, {});
-    const d = div.querySelector('g[clip-path] path').getAttribute('d');
+    const d = div.querySelector('svg.gl-plot-area path').getAttribute('d');
     const pts = [...d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [(Number(m[1]) - L.left) / L.w * 4 - 2, 2 - (Number(m[2]) - L.top) / L.h * 4]);
     return { n: pts.length, worst: Math.max(...pts.map(([x, y]) => Math.abs(Math.hypot(x, y) - 1))) };
 });
@@ -231,7 +231,7 @@ r = await draw('.points data:{data/run.csv} x:step y:loss yerr:std', { xmin: '',
 check('…drawn', !r.errors.length && r.circles.length === 4, `${r.circles.length} ${r.errors}`);
 await app(() => { window.__run = { mtime: 2, rows: [...window.__run.rows, ['5', '0.1', '0.01'], ['6', '0.05', '0.01']] }; window.dispatchEvent(new Event('focus')); });
 await page.waitForTimeout(400);
-const after = await app(() => document.querySelectorAll('#slide-canvas [data-element-id="3"] svg g[clip-path] circle').length);
+const after = await app(() => document.querySelectorAll('#slide-canvas [data-element-id="3"] svg svg.gl-plot-area circle').length);
 check('…and redrawn when the file changes', after === 6, String(after));
 r = await draw('.points data:{data/missing.csv}');
 await page.waitForTimeout(150);

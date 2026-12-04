@@ -120,7 +120,7 @@ const canvas = await app(() => {
     const p = document.querySelector('#slide-canvas [data-element-id="3"]');
     const svg = p.querySelector('svg.gl-plot-svg');
     return {
-        rects: svg.querySelectorAll('g[clip-path] rect').length, paths: svg.querySelectorAll('g[clip-path] path').length,
+        rects: svg.querySelectorAll('svg.gl-plot-area rect').length, paths: svg.querySelectorAll('svg.gl-plot-area path').length,
         errors: [...svg.querySelectorAll('g[fill="#dc2626"] text')].map(t => t.textContent),
         title: p.querySelector('.gl-plot-title')?.textContent, legend: p.querySelector('.gl-plot-legend')?.textContent || '',
         xlabel: !!p.querySelector('.gl-plot-label .katex'),
@@ -129,10 +129,10 @@ const canvas = await app(() => {
 check('drawn: histogram bars, lines, area; no error', canvas.rects >= 20 && canvas.paths >= 5 && !canvas.errors.length, canvas);
 check('…title, legend (legend() called) and the x label', canvas.title.trim() === 'mu = 0.50' && canvas.legend.includes('samples') && canvas.legend.includes('k = 1') && canvas.xlabel, canvas);
 await page.screenshot({ path: 'tests/e2e/output/matplotlib-editor.png' });
-const before = await app(() => document.querySelector('#slide-canvas [data-element-id="3"] svg g[clip-path]').innerHTML);
+const before = await app(() => document.querySelector('#slide-canvas [data-element-id="3"] svg svg.gl-plot-area').innerHTML);
 await app(() => { const i = document.querySelector('#slide-canvas [data-element-id="2"] input'); i.value = '-1'; i.dispatchEvent(new Event('input', { bubbles: true })); });
 await page.waitForTimeout(150);
-check('a slider re-reads the script', before !== await app(() => document.querySelector('#slide-canvas [data-element-id="3"] svg g[clip-path]').innerHTML));
+check('a slider re-reads the script', before !== await app(() => document.querySelector('#slide-canvas [data-element-id="3"] svg svg.gl-plot-area').innerHTML));
 
 // ---------- the panel ----------
 const panel = await app(() => ({
@@ -196,7 +196,7 @@ await exp.goto(`${BASE_URL}/index.html`);
 await exp.setContent(html);
 await exp.waitForTimeout(300);
 const moved = await exp.evaluate(() => {
-    const g = () => document.querySelector('.slide.active [data-gl-plot] svg g[clip-path]').innerHTML;
+    const g = () => document.querySelector('.slide.active [data-gl-plot] svg svg.gl-plot-area').innerHTML;
     const before = g();
     const input = document.querySelector('.slide.active input[data-glslider="mu"]');
     input.value = '2';

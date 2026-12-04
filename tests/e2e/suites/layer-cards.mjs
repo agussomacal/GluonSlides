@@ -57,7 +57,7 @@ await app(async (code) => {
 }, CODE);
 await page.waitForTimeout(200);
 const code = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].code);
-const drawnRects = () => app(() => document.querySelectorAll('#slide-canvas [data-element-id="3"] svg g[clip-path] rect').length);
+const drawnRects = () => app(() => document.querySelectorAll('#slide-canvas [data-element-id="3"] svg svg.gl-plot-area rect').length);
 
 const cards = await app(() => [...document.querySelectorAll('[data-layer-card]')].map(c => ({ icon: c.querySelector('.plot-layer-icon').textContent, name: c.querySelector('.plot-layer-name').textContent.trim().slice(0, 12), open: c.classList.contains('open'), math: !!c.querySelector('.katex') })));
 check('a card per layer, its name (math rendered), all closed', cards.length === 3 && cards[0].name === 'samples' && cards[1].math && cards.every(c => !c.open), cards);

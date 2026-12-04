@@ -1775,10 +1775,6 @@ export function plotSvg(spec0, vars) {
     const layers = ev.layers; // number settings worked out
     const colourOf = (layer, i) => layer.color || PALETTE[i % PALETTE.length];
     const parts = [];
-    // named after its rectangle: the same every time (an export is repeatable), and two plots
-    // sharing a name share the rectangle too, so either clip is right for both
-    const clip = `glc-${[L.left, L.top, L.w, L.h].map(v => Math.round(v * 10)).join('-')}`;
-    parts.push(`<defs><clipPath id="${clip}"><rect x="${L.left}" y="${L.top}" width="${L.w}" height="${L.h}"/></clipPath></defs>`);
     const xt = categories ? categories.map((c, i) => ({ v: i, text: c })) : axisTicks(xr, Math.max(2, Math.round(L.w / (L.fs * 5))), xlog ? 'log' : spec.xticks === 'pi' ? 'pi' : '');
     const yt = axisTicks(yr, Math.max(2, Math.round(L.h / (L.fs * 3))), ylog ? 'log' : spec.yticks === 'pi' ? 'pi' : '');
     if (spec.grid !== 'no' && spec.axes !== 'none') {
@@ -1890,10 +1886,11 @@ export function plotSvg(spec0, vars) {
                 if (layer.colorbar !== 'no' && L.bar) {
                     const bx = L.left + L.w + L.fs * 0.9;
                     const bw = L.fs * 0.8;
-                    const gid = `${clip}g${i}`;
-                    const stops = Array.from({ length: 11 }, (_, k) => `<stop offset="${k / 10}" stop-color="rgb(${colormap(layer.colormap, 1 - k / 10).join(',')})"/>`).join('');
-                    parts.push(`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient></defs>`);
-                    over.push(`<rect x="${bx}" y="${L.top}" width="${bw}" height="${L.h}" fill="url(#${gid})" stroke="${esc(colour)}" stroke-opacity="0.4"/>`);
+                    // bands, not a gradient: a gradient is found by an id, and the same id twice on a
+                    // page (a plot and its thumbnail) shows the first one's, hidden or not
+                    const n = 48;
+                    const bands = Array.from({ length: n }, (_, k) => `<rect x="${bx}" y="${(L.top + k * L.h / n).toFixed(2)}" width="${bw}" height="${(L.h / n + 0.5).toFixed(2)}" fill="rgb(${colormap(layer.colormap, 1 - (k + 0.5) / n).join(',')})"/>`).join('');
+                    over.push(`<g>${bands}</g><rect x="${bx}" y="${L.top}" width="${bw}" height="${L.h}" fill="none" stroke="${esc(colour)}" stroke-opacity="0.4"/>`);
                     axisTicks(r.zr, 5, '').forEach(t => {
                         if (t.v < r.zr[0] || t.v > r.zr[1]) return;
                         const yy = L.top + (1 - (t.v - r.zr[0]) / (r.zr[1] - r.zr[0])) * L.h;
@@ -1962,7 +1959,10 @@ export function plotSvg(spec0, vars) {
                 errors.push(`unknown layer: .${layer.kind}`);
         }
     });
-    parts.push(`<g clip-path="url(#${clip})">${body.join('')}</g>`);
+    // kept inside the rectangle by an <svg> of its own, not a clip-path: a clip-path is found
+    // by an id, and a plot's thumbnail (or any copy) on the same page has the same ids; the
+    // browser takes the first, which in a hidden copy clips nothing
+    parts.push(`<svg class="gl-plot-area" x="${L.left}" y="${L.top}" width="${L.w}" height="${L.h}" viewBox="${L.left} ${L.top} ${L.w} ${L.h}" overflow="hidden">${body.join('')}</svg>`);
     // axes (zero lines when inside), ticks
     const labels = [];
     if (spec.axes === 'zero') {

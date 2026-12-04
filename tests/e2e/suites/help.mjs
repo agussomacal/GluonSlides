@@ -44,7 +44,7 @@ const tutPlot = await app(async () => {
     (await import('/tests/e2e/editor-api.js')).selectSlide(state.slides.findIndex(s => s.title === 'Interactive'));
     await new Promise(r => setTimeout(r, 150));
     const svg = document.querySelector('#slide-canvas .element-plot svg.gl-plot-svg');
-    return svg ? { errors: [...svg.querySelectorAll('g[fill="#dc2626"] text')].map(t => t.textContent), bars: svg.querySelectorAll('g[clip-path] rect').length } : null;
+    return svg ? { errors: [...svg.querySelectorAll('g[fill="#dc2626"] text')].map(t => t.textContent), bars: svg.querySelectorAll('svg.gl-plot-area rect').length } : null;
 });
 check('…its plot draws (histogram and curves), no error', tutPlot && !tutPlot.errors.length && tutPlot.bars > 20, JSON.stringify(tutPlot));
 const tutData = await app(async () => {
