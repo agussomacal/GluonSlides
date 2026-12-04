@@ -1,5 +1,5 @@
 // ============================================================
-// editor/inspector/tokenizer.js — Pure syntax tokenizer for Gluon (.gl)
+// code-editor/tokenizer.js — Pure syntax tokenizer for Gluon (.gl)
 // text. Produces `{ type, value }` tokens for comments,
 // structural/function directives, element directives, brace args,
 // key:value parameters, and indented body content (including

@@ -123,7 +123,7 @@ const source = await app(async () => {
     const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror;
     const line = cm.getValue().split('\n').findIndex(l => l.startsWith('.element.shape id:3'));
     const vars = cm.getLineTokens(line).filter(t => (t.type || '').includes('gl-var')).map(t => t.string);
-    const { glHints } = await import('/editor/inspector/completions.js');
+    const { glHints } = await import('/code-editor/providers.js');
     const doc = ['.project {P}', '.slide {S} id:1', '.element.shape id:9 x:"=100 + m', '.element.shape id:9 x:"=100 + '];
     const r = glHints({ getCursor: () => ({ line: 2, ch: doc[2].length }), getLine: (i) => doc[i], lineCount: () => 4 });
     const r2 = glHints({ getCursor: () => ({ line: 3, ch: doc[3].length }), getLine: (i) => doc[i], lineCount: () => 4 });

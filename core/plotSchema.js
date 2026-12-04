@@ -1,7 +1,7 @@
 // ============================================================
 // core/plotSchema.js — What each plot layer is and takes: the one
 // description the layer cards (elements/plot), the suggestions in the
-// source view (editor/inspector/completions.js) and the checks for
+// source view (editor/inspector/providers/plot.js) and the checks for
 // unknown settings all read. The drawing itself is core/liveEngine.js.
 //
 // A setting: { key, type, label, help, def?, options? }

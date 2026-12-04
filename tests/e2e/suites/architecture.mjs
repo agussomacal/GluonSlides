@@ -17,7 +17,7 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 const PURE = [ // no global state, no DOM: they will move into packages as they are
     'core/liveEngine.js', 'core/mplEngine.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
     'core/arrange.js', 'core/steps.js', 'core/registry.js', 'core/shortcuts.js', 'core/gl/glformat.js',
-    'editor/inspector/tokenizer.js', 'editor/inspector/glNavigation.js',
+    'code-editor/tokenizer.js', 'code-editor/params.js', 'code-editor/providers.js', 'editor/inspector/glNavigation.js',
     'core/gl/doctypes.js', 'core/gl/glue.js', 'core/gl/elements.js', 'core/draw.js', 'types/slides/lang.js', 'elements/lang.js',
 ];
 // an element's language and its drawing: elements/<type>/<type>.lang.js, .render.js
@@ -29,7 +29,7 @@ const RULES = [
     { name: 'elements/ do not import the interface or the editor', from: /^elements\//, not: [/^ui\//, /^editor\//] },
     { name: 'export/ uses core/ only', from: /^export\//, not: [/^editor\//, /^ui\//, /^elements\//] },
     { name: 'present/ (the viewer) imports nothing of the app', from: /^present\//, not: [/^(core|editor|ui|elements|export)\//] },
-    { name: 'the code editor (codeEditor.js, tokenizer.js) stands alone', from: /^editor\/inspector\/(codeEditor|tokenizer)\.js$/, not: [/^(?!editor\/inspector\/(codeEditor|tokenizer)\.js$)/] },
+    { name: 'the code editor (code-editor/) stands alone: what it knows comes from providers', from: /^code-editor\//, not: [/^(?!code-editor\/)/], transitive: true },
     { name: 'an element\'s language (*.lang.js) uses core/gl/ only', from: LANG, not: [/^(?!core\/gl\/)/], transitive: true },
     { name: 'an element\'s drawing (*.render.js) uses no editor, interface or global state', from: RENDER, not: [/^(editor|ui)\//, /^core\/state\.js$/], transitive: true },
     // the build's page (compile.html): the model, the elements' drawing and the export, no editor
@@ -44,7 +44,7 @@ const KNOWN = readFileSync(join(REPO_DIR, 'tests', 'e2e', 'architecture-known.tx
     .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
 
 // ---------- the import graph ----------
-const FOLDERS = ['core', 'editor', 'elements', 'export', 'ui', 'present', 'types'];
+const FOLDERS = ['core', 'editor', 'elements', 'export', 'ui', 'present', 'types', 'code-editor'];
 const files = [];
 const walk = (dir) => readdirSync(join(REPO_DIR, dir)).forEach(f => {
     const rel = join(dir, f);

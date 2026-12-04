@@ -2,8 +2,8 @@
 // editor/inspector/index.js — The .gl inspector drawer: an editable,
 // bidirectionally synced view of the project's Gluon source.
 //
-//   codeEditor.js   CodeMirror wrapper + .gl syntax mode
-//   tokenizer.js    pure .gl tokenizer (used by the mode)
+//   code-editor/    the CodeMirror wrapper, .gl syntax mode and tokenizer,
+//                   asking providers (providers/: what it knows of the project)
 //   glNavigation.js line <-> {slideId, elementId} mapping
 //   settings.js     settings persistence + popover
 //   contextMenu.js  right-click "Go to Gluon file"
@@ -32,10 +32,11 @@ import { looksLikeGl } from '../../core/gl/glformat.js';
 import { syncProjectChrome } from '../../core/render.js';
 import { hydrateFigures } from '../../elements/figure/figure.js';
 import { renderEditor } from '../editor.js';
-import { createGlCodeEditor } from './codeEditor.js';
-import { setDocumentDirectives } from './tokenizer.js';
+import { createGlCodeEditor } from '../../code-editor/codeEditor.js';
+import { setDocumentDirectives } from '../../code-editor/tokenizer.js';
+import './providers/index.js'; // what the code editor knows of the project
 import { docTypeDirectives, docTypeBodyDirectives } from '../../core/gl/doctypes.js';
-import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue, definitionRefAt } from './glNavigation.js';
+import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue } from './glNavigation.js';
 import {
     getSettings,
     loadSettings,
@@ -47,8 +48,6 @@ import {
     MIN_DRAWER_HEIGHT,
 } from './settings.js';
 import { initContextMenu } from './contextMenu.js';
-import { glHints } from './completions.js';
-import { allVariables } from '../../core/variables.js';
 import { goToVariable } from '../../ui/goToVariable.js';
 import { libraryFiles, libraryText, applyLibraryText, loadImportedLibraries } from '../../core/macros.js';
 
@@ -170,14 +169,11 @@ function buildDrawer() {
     editor = createGlCodeEditor(drawer.querySelector('.gl-code-editor'), {
         tabSize: getSettings().tabSize,
         onApplyShortcut: () => applyNow({ silentOnError: false }),
-        hint: glHints,
-        // variables coloured as such; Ctrl+click on one: its definition
-        variables: () => variableNames,
-        // a macro instance or drawing ({name}), a layout (layout:name) or an imported file: its definition
-        onCtrlClickWord: (word, at) => {
-            const ref = at && definitionRefAt(at.lineText, at.ch);
-            if (ref) { setTimeout(() => goToDefinition(ref)); return true; }
-            return Boolean(word) && variableNames.has(word) && goToVariable(word);
+        // Ctrl+click (the providers say on what): a variable, a macro, a layout or an imported file: its definition
+        onDefinition: (ref) => {
+            if (ref.kind === 'variable') return goToVariable(ref.name);
+            setTimeout(() => goToDefinition(ref));
+            return true;
         },
     });
     attachResizeHandle();
@@ -381,17 +377,8 @@ function switchFile(file) {
  * Re-serializes the project into the editor. Skipped while the user is
  * typing or has a draft, unless `force` is set.
  */
-// The project's variable names, for the colours (refreshed with the text).
-let variableNames = new Set();
-function refreshVariableNames() {
-    const next = new Set(Object.keys(allVariables()));
-    if (next.size === variableNames.size && [...next].every(n => variableNames.has(n))) return;
-    variableNames = next;
-    if (editor && editor.recolour) editor.recolour();
-}
-
 function refreshFromState({ force = false, jump = false } = {}) {
-    refreshVariableNames();
+    if (editor) editor.refreshVariables(); // the variables' colours (refreshed with the text)
     if (!isOpen || isApplying || isNavigating) return;
     if (!force && (isFocused || hasUnappliedDraft)) return;
 

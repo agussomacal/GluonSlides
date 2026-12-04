@@ -167,8 +167,8 @@ check('＋ Layer: the new layer\'s card is open', added.open && added.name.start
 
 // ---------- the source view (Ctrl+E): suggestions and colours in a plot's body ----------
 const source = await app(async () => {
-    const { glHints } = await import('/editor/inspector/completions.js');
-    const { scanGlLine } = await import('/editor/inspector/tokenizer.js');
+    const { glHints } = await import('/code-editor/providers.js');
+    const { scanGlLine } = await import('/code-editor/tokenizer.js');
     const doc = ['.project {P}', '.slide {S} id:1', '.element.plot id:3 x:0 y:0 width:10 height:10', '\t.hi', '\t.hist bi', '\t.heatmap colormap:ma', '\t.curve', '\ty = ex', '\t.vline x:m'];
     const at = (line) => {
         const cm = { getCursor: () => ({ line, ch: doc[line].length }), getLine: (i) => doc[i], lineCount: () => doc.length };

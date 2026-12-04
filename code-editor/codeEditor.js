@@ -1,13 +1,16 @@
 // ============================================================
-// editor/inspector/codeEditor.js — CodeMirror 5 wrapper for .gl
-// text: the "gluon" syntax mode (driven by tokenizer.js) and a small
-// adapter API. Knows nothing about slides or app state.
+// code-editor/codeEditor.js — CodeMirror 5 wrapper for .gl text: the
+// "gluon" syntax mode (driven by tokenizer.js) and a small adapter API.
+// Knows nothing about slides or app state: what it suggests, which names
+// are variables and what a Ctrl+click goes to come from the providers
+// registered with providers.js.
 //
 // CodeMirror itself is loaded globally from libs/codemirror (see
 // dependencies.yaml / index.html).
 // ============================================================
 
 import { scanGlLine } from './tokenizer.js';
+import { glHints, contextAt, definitionAt, variableNames } from './providers.js';
 
 const ACTIVE_LINE_CLASS = 'gl-active-line';
 
@@ -122,13 +125,18 @@ const HINT_KEYS = {
 
 /**
  * Creates the editor inside `host`. Returns an adapter with a small,
- * app-agnostic API. `onApplyShortcut` runs on Ctrl/Cmd+Enter; `hint`
- * is an optional show-hint provider for suggestions.
+ * app-agnostic API. `onApplyShortcut` runs on Ctrl/Cmd+Enter;
+ * `onDefinition(ref)` gets what a Ctrl+click is on (a provider's
+ * { kind, name }) and returns true when it goes there. Suggestions and
+ * the variables' colour come from the providers.
  */
-export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, hint = null, variables = null, onCtrlClickWord = null } = {}) {
+export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, onDefinition = null, hint = glHints } = {}) {
     const CodeMirror = window.CodeMirror;
     if (!CodeMirror) throw new Error('CodeMirror is not loaded (libs/codemirror/codemirror.min.js).');
     defineGluonMode(CodeMirror);
+    // the names coloured as variables (refreshVariables: again from the providers)
+    let names = variableNames();
+    const variables = () => names;
 
     const cm = CodeMirror(host, {
         value: '',
@@ -152,16 +160,15 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
         },
     });
 
-    // Ctrl+click (Cmd on macOS) on a name: e.g. go to a variable's definition.
-    if (onCtrlClickWord) {
+    // Ctrl+click (Cmd on macOS): what is there (a variable, a macro, a layout…), says a provider; the host goes to it.
+    if (onDefinition) {
         cm.on('mousedown', (ed, e) => {
             if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return;
             const pos = ed.coordsChar({ left: e.clientX, top: e.clientY });
             const range = ed.findWordAt(pos);
             const word = ed.getRange(range.anchor, range.head);
-            // the whole line goes too: a {name} or layout:name around the click is a definition to go to
-            const at = { lineText: ed.getLine(pos.line), ch: pos.ch };
-            if (onCtrlClickWord(/^[A-Za-z_]\w*$/.test(word) ? word : '', at)) e.preventDefault();
+            const ref = definitionAt(contextAt(ed, pos.line, pos.ch, { word: /^[A-Za-z_]\w*$/.test(word) ? word : '' }));
+            if (ref && onDefinition(ref)) e.preventDefault();
         });
     }
 
@@ -272,8 +279,13 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
             if (focus) cm.focus();
         },
 
-        /** Colours again (the variables changed). */
-        recolour: () => cm.setOption('mode', { name: 'gluon', variables }),
+        /** The variables' names asked of the providers again; coloured again if they changed. */
+        refreshVariables() {
+            const next = variableNames();
+            if (next.size === names.size && [...next].every(n => names.has(n))) return;
+            names = next;
+            cm.setOption('mode', { name: 'gluon', variables });
+        },
 
         /** Highlights a line without moving the cursor or focusing. */
         setHighlightLine(lineIdx) {

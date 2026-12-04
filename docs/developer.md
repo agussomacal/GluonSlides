@@ -66,13 +66,18 @@ editor/             the editing UI
   textAutocomplete.js  suggestions after \ and \cite{ in text boxes
   fileDrop.js       files dropped on the window
   inspector/        the .gl source view (bottom drawer)
-    index.js          drawer + two-way sync with the canvas
-    codeEditor.js     CodeMirror 5 wrapper + .gl syntax mode
-    tokenizer.js      the .gl tokenizer used by the syntax mode
-    completions.js    autocomplete from the live registry and macro library
+    index.js          drawer + two-way sync with the canvas; goes where a Ctrl+click points
+    providers/        what the code editor knows of the project, registered in order (index.js):
+                      plot, text (citations, variables, fields), layouts, slides, format, macros
     glNavigation.js   line <-> slide/element mapping
     settings.js       inspector settings + popover
     contextMenu.js    the right-click menu (Go to Gluon file + element entries)
+code-editor/        the .gl code editor, knowing only text (no app module): what it
+                    suggests, colours as variables and goes to comes from providers
+  codeEditor.js     CodeMirror 5 wrapper + .gl syntax mode
+  tokenizer.js      the .gl tokenizer used by the syntax mode
+  providers.js      the provider registry (contract at its top), directive names, glHints
+  params.js         suggestions for key:value lines, for providers
 ui/                 windows, dialogs and chrome
   project.js        create / open / sample project, recents, start screen
   tabs.js           several projects open in tabs
@@ -134,7 +139,7 @@ The in-memory model is plain JS objects; `.gl` is a projection applied only at t
 
 ## Document types
 
-A `.gl` file says what kind of document it is: `.project {Talk} type:slides` (no `type` means slides). The language is shared: the header, variables, palette, defaults, styles, macros, layouts and every element read and write the same way whatever the type. A type adds the directives that hold the elements and says how they are read and written; for slides, `types/slides/lang.js`: `.master`, `.section`, `.slide` and `.notes`. `core/gl/glformat.js` reads the type from the `.project` line first, then hands those directives to it, and asks it to write its part after the language's own blocks. The contract is at the top of `core/gl/doctypes.js`; `types/index.js` registers the types (one import each), and the source view colours their directives (`setDocumentDirectives` in `tokenizer.js`). A file whose type isn't registered is refused with a message naming it.
+A `.gl` file says what kind of document it is: `.project {Talk} type:slides` (no `type` means slides). The language is shared: the header, variables, palette, defaults, styles, macros, layouts and every element read and write the same way whatever the type. A type adds the directives that hold the elements and says how they are read and written; for slides, `types/slides/lang.js`: `.master`, `.section`, `.slide` and `.notes`. `core/gl/glformat.js` reads the type from the `.project` line first, then hands those directives to it, and asks it to write its part after the language's own blocks. The contract is at the top of `core/gl/doctypes.js`; `types/index.js` registers the types (one import each), and the source view colours their directives (`setDocumentDirectives` in `code-editor/tokenizer.js`) and suggests them (a provider: `editor/inspector/providers/slides.js` for slides). A file whose type isn't registered is refused with a message naming it.
 
 So far the editor itself is the slides editor: a second type (a board, a long page, a dashboard) needs its own editor parts too, which later steps of the refactoring make possible.
 
@@ -145,7 +150,7 @@ So far the editor itself is the slides editor: a second type (a board, a long pa
 - `core/` doesn't import `editor/`, `ui/`, `elements/` or `export/`;
 - `elements/` don't import `ui/` or `editor/`;
 - `export/` uses `core/` only; `present/` (the viewer) imports nothing of the app;
-- the code editor (`codeEditor.js`, `tokenizer.js`) stands alone;
+- the code editor (`code-editor/`) imports nothing outside its folder, even through other modules: what it knows of a document comes from providers;
 - an element's language (`*.lang.js`) uses `core/gl/` only, and its drawing (`*.render.js`) no editor, interface or global state;
 - the pure modules (`liveEngine.js`, `mplEngine.js`, `glformat.js`, `tokenizer.js`…, listed in the suite) don't reach `core/state.js`, even through other modules.
 
@@ -156,6 +161,10 @@ There are no breaches today: `tests/e2e/architecture-known.txt` is empty, and mu
 The open project is `state` (`core/state.js`), but what draws and exports doesn't assume it: those functions take the project as their last parameter, `p`, which defaults to `state` (`resolveColor(v, p)`, `forDrawing(el, p)`, `resolveVars(text, p)`, `exportElementMarkup(el, p)`, `renderContext(mode, p)`, `getExportHtmlString(options, p)`…). The editor leaves it out; a compile passes the project it builds. `core/project.js` builds one without opening it: `projectFromText(gl, { path })`, then `loadProjectFiles(p)` for macros.tex, the bibliography, imported libraries, variable files, fonts and images (`loadProject(path)` does both). What is kept between draws is kept per project: the numbering on the project object, data and variable files by project folder, render contexts and measured text heights in a `WeakMap` by project. Images: the open project's come from the figure module, another's from `p.images`.
 
 When you add code on the drawing path, take `p` and pass it on rather than reading `state`. `tests/e2e/suites/project-object.mjs` exports a deck from its object while a project with clashing names (palette, styles, macros, variables, TeX macros, bibliography, slide size, dark mode) is open, and compares it with the deck opened and exported; a `state.` left on the way makes it fail.
+
+## The code editor and its providers
+
+The source view's editor (`code-editor/`) knows text only. Everything it knows of a document comes from **providers** registered with `code-editor/providers.js` (the contract is at its top): `complete(ctx)` answers suggestions at the cursor (or leaves them to the next provider), `definition(ctx)` says what a Ctrl+click is on (`{ kind, name }`: the host goes there), `variables()` names what is coloured as a variable, `directives()` adds directive names offered at a line start. Providers are asked in the order they registered, so the more specific go first. The app's are in `editor/inspector/providers/` (registered by its `index.js`); a document type adds its own (slides: `providers/slides.js`), and an element or a plug-in can register one too. Without the app (another editor, a VS Code extension) the same editor works with other providers: `tests/e2e/suites/code-editor.mjs` runs `code-editor/providers.js` in Node.
 
 ## Building without the window (`app.py build`)
 

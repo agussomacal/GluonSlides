@@ -6,7 +6,7 @@
 //   after \cite{ or ,   the bibliography keys (inserted with the
 //                       closing brace when it is missing)
 // ↑/↓ choose, Enter or Tab inserts, Esc closes, typing filters.
-// The .gl inspector has the same suggestions (inspector/completions.js).
+// The .gl inspector has the same suggestions (the code editor's providers: inspector/providers/).
 // ============================================================
 
 import { citationCandidates, OPEN_CITE_RE } from '../core/citations.js';
