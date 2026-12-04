@@ -130,7 +130,7 @@ const TextElement = {
     lang: TextLang, // what it is in a .gl file: text.lang.js
     label: 'Add Text Box',
     icon: '📝',
-    className: 'element-text',
+    className: TextRender.className,
     category: 'text',
 
     // Toolbar: "Text Box", and Fields ▾ with text boxes holding an

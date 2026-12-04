@@ -140,6 +140,7 @@ export function svgMarkup(el, rx, { interactive = false } = {}) {
 
 
 export const PathRender = {
+    className: 'element-path', // the box's class (text-styles.css)
     /** ctx.interactive: on the canvas (only the stroke catches clicks, a wide invisible copy of it). */
     renderDom(domEl, el, { rx, context }) {
         const interactive = context === 'canvas';

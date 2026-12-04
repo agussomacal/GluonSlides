@@ -23,7 +23,7 @@ const GlueElement = {
     lang: GlueLang, // what it is in a .gl file: glue.lang.js
     label: 'Add Glue',
     icon: '⫶',
-    className: 'element-glue',
+    className: GlueRender.className,
     category: 'glue',
     boxStyle: false,
     typeLabel: () => 'Glue',

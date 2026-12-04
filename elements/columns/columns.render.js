@@ -53,6 +53,7 @@ export function buildColumns(domEl, el, rx, { editing = -1 } = {}) {
 }
 
 export const ColumnsRender = {
+    className: 'element-columns', // the box's class (text-styles.css)
     renderDom(domEl, el, { rx }) {
         domEl.style.fontSize = `${el.fontSize}px`;
         domEl.style.fontFamily = rx.font(el.fontFamily);

@@ -32,6 +32,8 @@ const RULES = [
     { name: 'the code editor (codeEditor.js, tokenizer.js) stands alone', from: /^editor\/inspector\/(codeEditor|tokenizer)\.js$/, not: [/^(?!editor\/inspector\/(codeEditor|tokenizer)\.js$)/] },
     { name: 'an element\'s language (*.lang.js) uses core/gl/ only', from: LANG, not: [/^(?!core\/gl\/)/], transitive: true },
     { name: 'an element\'s drawing (*.render.js) uses no editor, interface or global state', from: RENDER, not: [/^(editor|ui)\//, /^core\/state\.js$/], transitive: true },
+    // the build's page (compile.html): the model, the elements' drawing and the export, no editor
+    { name: 'compiling (compile.js, elements/drawing.js) reaches no editor or interface', from: /^(compile\.js|elements\/drawing\.js)$/, not: [/^(editor|ui)\//], transitive: true },
     // also through what they import: glformat.js -> layouts.js -> state.js counts
     { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$|${LANG.source}`), not: [/^core\/state\.js$/, /^(editor|ui|export)\//, /^elements\/(?!lang\.js$|[^/]+\/[^/]+\.lang\.js$)/], transitive: true },
 ];
@@ -50,7 +52,7 @@ const walk = (dir) => readdirSync(join(REPO_DIR, dir)).forEach(f => {
     else if (f.endsWith('.js')) files.push(rel.split('\\').join('/'));
 });
 FOLDERS.forEach(walk);
-files.push('main.js');
+files.push('main.js', 'compile.js');
 const IMPORT = /(?:import|export)\s[^'"`]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s+['"]([^'"]+)['"]/gm;
 const edges = [];
 for (const f of files) {
@@ -97,6 +99,13 @@ for (const rule of RULES) {
 const elementDirs = readdirSync(join(REPO_DIR, 'elements')).filter(d => statSync(join(REPO_DIR, 'elements', d)).isDirectory());
 const incomplete = elementDirs.filter(d => ['lang', 'render'].some(part => !existsSync(join(REPO_DIR, 'elements', d, `${d}.${part}.js`))));
 check('every element has its language (<type>.lang.js) and its drawing (<type>.render.js)', !incomplete.length, incomplete);
+
+// the app's elements and the compile page's are the same types
+const foldersIn = (file, re) => new Set([...readFileSync(join(REPO_DIR, 'elements', file), 'utf-8').matchAll(re)].map(m => m[1]));
+const app = foldersIn('index.js', /import '\.\/([^/]+)\//g);
+const drawing = foldersIn('drawing.js', /from '\.\/([^/]+)\/[^/]+\.render\.js'/g);
+const differ = [...new Set([...app, ...drawing])].filter(d => app.has(d) !== drawing.has(d));
+check('elements/drawing.js draws every element type elements/index.js registers', app.size > 10 && !differ.length, differ);
 
 const stale = [...known].filter(k => !seen.has(k));
 check('every known breach still happens (a fixed one: remove it from the list)', !stale.length, stale);

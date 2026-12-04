@@ -26,6 +26,7 @@ export function fillStyle(el) {
 }
 
 export const ShapeRender = {
+    className: 'element-shape', // the box's class (text-styles.css)
     renderDom(domEl, el) {
         domEl.style.backgroundColor = 'transparent';
         domEl.style.borderWidth = '0px';

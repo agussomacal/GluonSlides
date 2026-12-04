@@ -23,7 +23,7 @@ def self_check():
     import yaml
 
     problems = []
-    for name in ("index.html", "main.js", "style.css", "present/viewer.js", "ui/headless.js", "ui/headless-bridge.js", "dependencies.yaml"):
+    for name in ("index.html", "main.js", "style.css", "present/viewer.js", "compile.html", "compile.js", "ui/headless-bridge.js", "dependencies.yaml"):
         if not (APP_DIR / name).is_file():
             problems.append(f"missing {name}")
     config = yaml.safe_load((APP_DIR / "dependencies.yaml").read_text(encoding="utf-8")) if (APP_DIR / "dependencies.yaml").is_file() else {}

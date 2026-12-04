@@ -56,7 +56,7 @@ const PlotElement = {
     lang: PlotLang, // what it is in a .gl file: plot.lang.js
     label: 'Add Plot',  // its panel chooses how formulas are written (lang)
     icon: '📈',
-    className: 'element-plot',
+    className: PlotRender.className,
     category: 'plots',
     // Plots ▾: a plot already holding one kind of layer (more come from its panel's ＋ Layer)
     variants: [

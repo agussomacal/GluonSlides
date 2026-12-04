@@ -1981,13 +1981,15 @@ class PackagingTest(unittest.TestCase):
 
     def test_bundle_lists_every_folder_the_page_loads(self):
         spec = (REPO / "packaging" / "gluonslides.spec").read_text()
-        html = (REPO / "index.html").read_text()
         for folder in ("core", "editor", "elements", "export", "ui", "present", "libs"):
             self.assertIn(f'"{folder}"', spec)
-        # Every local file index.html loads is inside a bundled folder or listed.
-        for ref in re.findall(r'(?:src|href)="(?!https?:|#|data:)([^"]+)"', html):
-            top = ref.split("/")[0]
-            self.assertTrue(f'"{top}"' in spec, f"{ref} is not bundled")
+        # Every local file the pages load (the app; the build's compile.html) is inside a bundled folder or listed.
+        for page in ("index.html", "compile.html"):
+            self.assertIn(f'"{page}"', spec)
+            html = (REPO / page).read_text()
+            for ref in re.findall(r'(?:src|href)="(?!https?:|#|data:)([^"]+)"', html):
+                top = ref.split("/")[0]
+                self.assertTrue(f'"{top}"' in spec, f"{page}: {ref} is not bundled")
 
 
 if __name__ == "__main__":

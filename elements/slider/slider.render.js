@@ -26,6 +26,7 @@ function markup(el, value, rx) {
 }
 
 export const SliderRender = {
+    className: 'element-slider', // the box's class (text-styles.css)
     renderDom(domEl, el, { rx, context }) {
         domEl.style.fontFamily = rx.font(el.fontFamily);
         domEl.style.color = el.fontColor;

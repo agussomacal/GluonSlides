@@ -10,6 +10,7 @@ import { escapeHtml } from '../../core/draw.js';
 const srcOf = (el, rx) => rx.image(el.filePath || el.originalPath || '');
 
 export const FigureRender = {
+    className: 'element-shape', // the box's class (text-styles.css)
     renderDom(domEl, el, { rx }) {
         domEl.style.display = 'flex';
         domEl.style.flexDirection = 'column';

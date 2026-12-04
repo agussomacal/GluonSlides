@@ -15,6 +15,7 @@ function drawSafely(domEl, rx, text) {
 }
 
 export const TextRender = {
+    className: 'element-text', // the box's class (text-styles.css)
     /** ctx.editing: being typed in on the canvas (the text is shown as written). */
     renderDom(domEl, el, { context, rx, editing = false }) {
         domEl.style.fontSize = `${el.fontSize}px`;

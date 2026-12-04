@@ -16,6 +16,7 @@ function frameFor(el, macro) {
 }
 
 export const MacroRender = {
+    className: 'element-macro', // the box's class (text-styles.css)
     /** Returns what rx.instance(el) gave (the editor adds its marks). */
     renderDom(domEl, el, { rx }) {
         domEl.style.backgroundColor = 'transparent';

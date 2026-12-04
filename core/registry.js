@@ -64,9 +64,11 @@ const withRx = (ctx, mode) => (ctx && ctx.rx ? ctx : { ...(ctx || {}), context: 
 let langContext = () => ({ scale: 1, dark: false, usedVars: () => new Set() });
 
 const REQUIRED = ['lang', 'type', 'label', 'icon', 'defaults', 'renderDom', 'exportInner', 'properties'];
+// drawing only (registerDrawing): a compile, no editor
+const REQUIRED_DRAWING = ['lang', 'type', 'className', 'defaults', 'renderDom', 'exportInner'];
 
 export const ElementRegistry = {
-    register(def) {
+    register(def, required = REQUIRED) {
         // An element in three parts (docs/developer.md): its language
         // (elements/<type>/<type>.lang.js: core/gl/elements.js) gives the type,
         // the .gl block, the defaults and the model's rules.
@@ -88,7 +90,7 @@ export const ElementRegistry = {
             const fn = def[k];
             def[k] = (el, ctx) => fn.call(def, el, withRx(ctx, 'export'));
         });
-        for (const key of REQUIRED) {
+        for (const key of required) {
             if (typeof def[key] === 'undefined') {
                 throw new Error(`Element '${def.type || '?'}' missing required contract member: ${key}`);
             }
@@ -97,6 +99,16 @@ export const ElementRegistry = {
             throw new Error(`Duplicate element type registered: '${def.type}'`);
         }
         definitions.set(def.type, def);
+    },
+
+    /**
+     * An element for drawing only: its language and its drawing
+     * ({ lang, ...<Type>Render }, elements/drawing.js). For a page that
+     * compiles projects without the editor (compile.html); the app
+     * registers the whole element (register) instead.
+     */
+    registerDrawing(def) {
+        this.register(def, REQUIRED_DRAWING);
     },
 
     /**

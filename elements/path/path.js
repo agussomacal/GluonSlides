@@ -109,7 +109,7 @@ const PathElement = {
     lang: PathLang, // what it is in a .gl file: path.lang.js
     label: 'Add Line',
     icon: '╱',
-    className: 'element-path',
+    className: PathRender.className,
     category: 'lines',
     boxResize: false,   // resized with corner handles instead of box edges
     boxStyle: false,    // no background/border section in the properties panel

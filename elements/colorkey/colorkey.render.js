@@ -47,6 +47,7 @@ function chipMarkup(el, entries) {
 
 
 export const ColorkeyRender = {
+    className: 'element-colorkey', // the box's class (text-styles.css)
     renderDom(domEl, el, { rx }) {
         const entries = rx.colorKeyEntries(el);
         domEl.style.fontFamily = rx.font(el.fontFamily);

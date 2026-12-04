@@ -49,7 +49,7 @@ const MacroElement = {
     lang: MacroLang,
     label: 'Macro',
     icon: '🧩',
-    className: 'element-macro',
+    className: MacroRender.className,
     category: 'macros',
     boxStyle: false,
 

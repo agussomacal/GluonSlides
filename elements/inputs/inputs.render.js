@@ -55,7 +55,8 @@ function choiceMarkup(el, v, rx) {
 
 
 /** One input's drawing: markup(el, value, rx); not usable off the canvas. */
-const input = (markup, valueOf = (v) => v) => ({
+const input = (className, markup, valueOf = (v) => v) => ({
+    className, // the box's class (text-styles.css)
     renderDom(domEl, el, { rx, context }) {
         renderBox(domEl, el, rx);
         domEl.innerHTML = markup(el, valueOf(current(el, rx)), rx);
@@ -65,7 +66,7 @@ const input = (markup, valueOf = (v) => v) => ({
     exportInner: (el, { rx }) => markup(el, valueOf(rx.inputStart(el)), rx),
 });
 
-export const CheckboxRender = input(checkboxMarkup, Boolean);
-export const NumberboxRender = input(numberMarkup);
-export const TextboxRender = input(textMarkup);
-export const ChoiceRender = input(choiceMarkup);
+export const CheckboxRender = input('element-checkbox', checkboxMarkup, Boolean);
+export const NumberboxRender = input('element-numberbox', numberMarkup);
+export const TextboxRender = input('element-textbox', textMarkup);
+export const ChoiceRender = input('element-choice', choiceMarkup);

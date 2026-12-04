@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from backend import __version__  # noqa: E402
 
 # Everything the page loads at runtime, at the same place as in the repository.
-FILES = ["index.html", "main.js", "style.css", "text-styles.css", "dependencies.yaml", "LICENSE"]
+FILES = ["index.html", "compile.html", "compile.js", "main.js", "style.css", "text-styles.css", "dependencies.yaml", "LICENSE"]
 FOLDERS = ["core", "editor", "elements", "export", "ui", "present", "libs", "layouts", "types"]
 
 datas = [(str(ROOT / f), ".") for f in FILES]

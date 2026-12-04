@@ -348,7 +348,7 @@ const FigureElement = {
     lang: FigureLang, // what it is in a .gl file: figure.lang.js
     label: 'Add Figure',
     icon: '🖼️',
-    className: 'element-shape',
+    className: FigureRender.className,
     category: 'media',
 
     // Drawing: figure.render.js; on the canvas, an empty one asks for its picture when clicked.

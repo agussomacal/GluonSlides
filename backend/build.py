@@ -4,14 +4,14 @@
     gluonslides build Talk.gl --pdf           Talk.html and Talk.pdf
     gluonslides build Talk.gl --pdf -o out/   in out/ instead
 
-The app's own page does the work, so the result is what File > Export
+The app's own code does the work, so the result is what File > Export
 gives: a small local server hands the app's files to a headless
 Chromium-family browser (the one PDF export already uses), and answers
 the page's calls to Python (window.pywebview.api) with the same Api the
-window uses. Only calls that read the project (and refresh its linked
-files, as opening it in the app does) are answered: nothing is saved.
-The page (ui/headless.js) opens the project, waits until nothing is
-loading, exports, and posts the HTML back.
+window uses. Only calls that read the project are answered: nothing is
+saved. The page is compile.html, which loads the model, the elements'
+drawing and the export but no editor (compile.js): it builds the
+project as an object, exports it, and posts the HTML back.
 """
 
 import argparse
@@ -80,11 +80,10 @@ def _handler(api, build, project_path):
             super().end_headers()
 
         def do_GET(self):
-            if self.path.split("?")[0] in ("/", "/index.html"):
-                html = (APP_DIR / "index.html").read_text(encoding="utf-8")
-                # the bridge first (before main.js), the driver last
+            if self.path.split("?")[0] in ("/", "/compile.html"):
+                html = (APP_DIR / "compile.html").read_text(encoding="utf-8")
+                # the bridge first: compile.js finds the project there
                 html = html.replace("<head>", "<head>\n" + _bridge_script(api, project_path), 1)
-                html = html.replace("</body>", '<script type="module" src="ui/headless.js"></script>\n</body>', 1)
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
             return super().do_GET()
 
@@ -141,7 +140,7 @@ def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False):
     build = _Build()
     server = ThreadingHTTPServer(("127.0.0.1", 0), _handler(api, build, project_path))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_address[1]}/index.html"
+    url = f"http://127.0.0.1:{server.server_address[1]}/compile.html"
     profile = tempfile.mkdtemp(prefix="gluon-build-")
     cmd = [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
            "--no-first-run", "--window-size=1600,1000", url]

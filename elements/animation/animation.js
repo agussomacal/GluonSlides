@@ -129,7 +129,7 @@ function initPanel() {
 }
 
 ElementRegistry.register({
-    lang: AnimationLang, label: 'Add Animation', icon: '⏱️', className: 'element-animation', category: 'interactive',
+    lang: AnimationLang, label: 'Add Animation', icon: '⏱️', className: AnimationRender.className, category: 'interactive',
 
     // the language's, moving the project's first variable
     defaults() {

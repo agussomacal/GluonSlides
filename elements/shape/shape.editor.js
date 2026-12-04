@@ -10,7 +10,6 @@ import { ShapeLang } from './shape.lang.js';
 export const ShapeEditor = {
     label: 'Add Shape',
     icon: '⬛',
-    className: 'element-shape',
     category: 'shapes',
 
     // Toolbar entries: each is a preset applied on top of defaults().

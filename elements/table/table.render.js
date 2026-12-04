@@ -111,6 +111,7 @@ export function buildTable(domEl, el, rx, { editing = null, active = null } = {}
 
 
 export const TableRender = {
+    className: 'element-table', // the box's class (text-styles.css)
     renderDom(domEl, el, { rx, active = null }) {
         domEl.style.fontSize = `${el.fontSize}px`;
         domEl.style.fontFamily = rx.font(el.fontFamily);

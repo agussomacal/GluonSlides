@@ -65,7 +65,7 @@ const hint = (el, what) => `<p class="prop-hint">${what} In formulas <code>${esc
 // ---------- checkbox ----------
 
 ElementRegistry.register({
-    lang: CheckboxLang, label: 'Add Checkbox', icon: '☑️', className: 'element-checkbox', category: 'interactive',
+    lang: CheckboxLang, label: 'Add Checkbox', icon: '☑️', className: CheckboxRender.className, category: 'interactive',
     renderDom(domEl, el, ctx) { CheckboxRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
     exportStyle: CheckboxRender.exportStyle,
     exportInner: CheckboxRender.exportInner,
@@ -78,7 +78,7 @@ ElementRegistry.register({
 // ---------- number box ----------
 
 ElementRegistry.register({
-    lang: NumberboxLang, label: 'Add Number box', icon: '🔢', className: 'element-numberbox', category: 'interactive',
+    lang: NumberboxLang, label: 'Add Number box', icon: '🔢', className: NumberboxRender.className, category: 'interactive',
     renderDom(domEl, el, ctx) { NumberboxRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
     exportStyle: NumberboxRender.exportStyle,
     exportInner: NumberboxRender.exportInner,
@@ -91,7 +91,7 @@ ElementRegistry.register({
 // ---------- text box ----------
 
 ElementRegistry.register({
-    lang: TextboxLang, label: 'Add Text box', icon: '🔤', className: 'element-textbox', category: 'interactive',
+    lang: TextboxLang, label: 'Add Text box', icon: '🔤', className: TextboxRender.className, category: 'interactive',
     renderDom(domEl, el, ctx) { TextboxRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
     exportStyle: TextboxRender.exportStyle,
     exportInner: TextboxRender.exportInner,
@@ -182,7 +182,7 @@ function keepFileOptions(el) {
 }
 
 ElementRegistry.register({
-    lang: ChoiceLang, label: 'Add Choice', icon: '📋', className: 'element-choice', category: 'interactive',
+    lang: ChoiceLang, label: 'Add Choice', icon: '📋', className: ChoiceRender.className, category: 'interactive',
     renderDom(domEl, el, ctx) { keepFileOptions(el); ChoiceRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
     exportStyle: ChoiceRender.exportStyle,
     exportInner: ChoiceRender.exportInner,

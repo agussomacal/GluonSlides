@@ -163,6 +163,7 @@ function markup(el, spec, vars, rx) {
 }
 
 export const PlotRender = {
+    className: 'element-plot', // the box's class (text-styles.css)
     renderDom(domEl, el, { rx }) {
         domEl.style.overflow = 'visible';
         const inner = document.createElement('div');

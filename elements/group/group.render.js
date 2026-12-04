@@ -25,6 +25,7 @@ export function createGroupFrame(group) {
 }
 
 export const GroupRender = {
+    className: 'element-group', // the box's class (text-styles.css)
     renderDom(domEl, el, { rx }) {
         el.children = el.children || [];
         if (!el.frameWidth) el.frameWidth = el.width;

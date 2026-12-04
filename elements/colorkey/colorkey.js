@@ -121,7 +121,7 @@ function usesOf(el) {
 }
 
 ElementRegistry.register({
-    lang: ColorkeyLang, label: 'Add Colour key', icon: '🎨', className: 'element-colorkey', category: 'interactive',
+    lang: ColorkeyLang, label: 'Add Colour key', icon: '🎨', className: ColorkeyRender.className, category: 'interactive',
 
     // the language's, with a fresh variable and the options of a choice on the slide, if any: a colour each
     defaults() {

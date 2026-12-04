@@ -27,7 +27,7 @@ const GroupElement = {
     lang: GroupLang,
     label: 'Group',
     icon: '🗂️',
-    className: 'element-group',
+    className: GroupRender.className,
     toolbar: false, // created with Ctrl+G, not from the toolbar
 
     // Drawing: group.render.js; on the canvas, double-click enters it.

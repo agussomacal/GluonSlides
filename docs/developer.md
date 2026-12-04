@@ -7,6 +7,7 @@ How the code is organised and how to extend it. To run and test it, see [Getting
 ```
 app.py              launcher: snap env fix, library download, the window, --self-check / --smoke-test / --debug
 main.js             entry point: wires index.html controls (data-action) to the modules
+compile.js, compile.html  `app.py build`: a project to HTML without the editor
 index.html, style.css, text-styles.css
 
 layouts/default.gl  the slide layouts that come with the app (read at start by core/layouts.js)
@@ -85,9 +86,10 @@ ui/                 windows, dialogs and chrome
   help.js           the ? menu and the keyboard shortcuts dialog
   tour.js           the quick tour
   tutorial.js       the tutorial presentation
-  headless.js headless-bridge.js   only for `app.py build`: the page's side of it
+  headless-bridge.js  only for `app.py build`: the page's calls to Python go to the build
 elements/           one folder per element type, each self-registering
-  index.js          one import per type
+  index.js          one import per type (the app: the whole element)
+  drawing.js        every type's language and drawing only (compile.html)
   text/ shape/ figure/ path/ columns/ table/ group/ macro/ plot/ slider/ inputs/ animation/
                     (plot/layerCards.js: a plot's layers as cards in its panel)
   figure/toLatex.js   "Convert to LaTeX" on a picture
@@ -152,7 +154,7 @@ When you add code on the drawing path, take `p` and pass it on rather than readi
 
 ## Building without the window (`app.py build`)
 
-`backend/build.py` exports a project from the command line. It starts a small local server that serves the app's files, with two extra scripts in `index.html`: `ui/headless-bridge.js` first, which turns `window.pywebview.api` into calls to the server (answered by the same `Api` class as in the window, but only the calls that read the project: saving, dialogs and the clipboard get an error), and counts what is loading; then `ui/headless.js`, which opens the project, waits until nothing has loaded for a moment, exports it as the toolbar does and posts the HTML back. A Chromium-family browser (the one the PDF export uses) runs the page headless; `--pdf` then prints the HTML as the PDF export does.
+`backend/build.py` exports a project from the command line. It starts a small local server that serves the app's files and a headless Chromium-family browser (the one the PDF export uses) on `compile.html`: a page with the app's libraries and styles but no editor. `ui/headless-bridge.js`, put first in it by the server, turns `window.pywebview.api` into calls to the server (answered by the same `Api` class as in the window, but only the calls that read the project: saving, dialogs and the clipboard get an error). Then `compile.js` (the build's entry, as `main.js` is the app's) loads the model (`core/`), the elements' languages and drawing (`elements/drawing.js`, which registers them with `ElementRegistry.registerDrawing`) and the export, builds the project as an object (`core/project.js`), loads the fonts, exports it once to start reading the plots' data files, again with them, and posts the HTML back. `--pdf` then prints the HTML as the PDF export does. Linked figures and tables are exported as last copied into the project (the app refreshes them from their originals while the editor is open). The architecture suite checks that nothing `compile.html` loads reaches the editor or the interface.
 
 **Golden outputs.** `tests/e2e/suites/golden.mjs` builds the decks of `tests/golden/decks/`, the tutorial and the example project that way, and compares each export with `tests/golden/expected/<name>.html` (leaving out the inlined libraries). Any change to what a deck exports fails it: when the change is meant, write the new files with `GOLDEN_UPDATE=1 npm test -- golden` and read `git diff tests/golden/expected` before committing. The export is deterministic for this (plot clip paths are named after their rectangle, not at random).
 

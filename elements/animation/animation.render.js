@@ -33,6 +33,7 @@ function chipMarkup(el) {
 
 
 export const AnimationRender = {
+    className: 'element-animation', // the box's class (text-styles.css)
     renderDom(domEl, el) {
         domEl.innerHTML = chipMarkup(el);
     },

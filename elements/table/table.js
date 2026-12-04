@@ -438,7 +438,7 @@ const TableElement = {
     lang: TableLang, // what it is in a .gl file: table.lang.js
     label: 'Add Table',
     icon: '▦',
-    className: 'element-table',
+    className: TableRender.className,
     category: 'text', // the Text ▾ menu
 
     // Text ▾: draw the box (its grid follows the size), or start from a

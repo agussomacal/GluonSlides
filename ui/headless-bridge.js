@@ -1,9 +1,9 @@
 // ============================================================
 // ui/headless-bridge.js — Only for `gluonslides build` (backend/
-// build.py), which loads it before main.js: the page's calls to Python
-// (window.pywebview.api.*) go to the build's local server instead of a
-// window, and the page counts what is still loading, so the export
-// waits until nothing is (ui/headless.js). Never loaded by the app.
+// build.py), which loads it first in compile.html: the page's calls to
+// Python (window.pywebview.api.*) go to the build's local server instead
+// of a window (compile.js uses them), and what the page logs or
+// throws goes to the build. Never loaded by the app.
 // ============================================================
 (function () {
     const build = window.__gluonBuild;
@@ -26,7 +26,7 @@
     window.alert = (m) => build.log(`alert: ${m}`);
     window.confirm = (m) => { build.log(`confirm (answered no): ${m}`); return false; };
     window.prompt = (m) => { build.log(`prompt (answered nothing): ${m}`); return null; };
-    window.addEventListener('error', (e) => build.log(`error: ${e.message}`));
+    window.addEventListener('error', (e) => build.log(`error: ${(e.error && e.error.stack) || e.message}`));
     window.addEventListener('unhandledrejection', (e) => build.log(`unhandled: ${e.reason && e.reason.message || e.reason}`));
     const consoleError = console.error.bind(console);
     console.error = (...a) => { build.log(`console.error: ${a.map(String).join(' ')}`); consoleError(...a); };

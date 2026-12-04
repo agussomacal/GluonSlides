@@ -27,7 +27,7 @@ const SliderElement = {
     lang: SliderLang, // what it is in a .gl file: slider.lang.js
     label: 'Add Slider',
     icon: '🎚️',
-    className: 'element-slider',
+    className: SliderRender.className,
     category: 'interactive',
 
     // A new range: the start moved inside it.

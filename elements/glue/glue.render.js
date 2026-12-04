@@ -10,6 +10,7 @@ import { GLUE_DEFAULTS } from '../../core/gl/glue.js';
 const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAULTS[k]);
 
 export const GlueRender = {
+    className: 'element-glue', // the box's class (text-styles.css)
     renderDom(domEl, el, ctx) {
         domEl.style.backgroundColor = 'transparent';
         domEl.style.borderWidth = '0px';

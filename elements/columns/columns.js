@@ -103,7 +103,7 @@ const ColumnsElement = {
     lang: ColumnsLang, // what it is in a .gl file: columns.lang.js
     label: 'Add Columns',
     icon: '▥',
-    className: 'element-columns',
+    className: ColumnsRender.className,
     category: 'text', // the Text ▾ menu
 
     variants: [

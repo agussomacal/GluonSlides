@@ -55,10 +55,10 @@ const BUNDLED_LICENSE = {
  * for the generic defaults. Fonts from this computer are looked up by
  * the Python side (cached).
  */
-export async function fontLicense(family) {
+export async function fontLicense(family, p = state) {
     if (!family || GENERIC.has(family)) return null;
     if (BUILTIN_FONTS.some(f => f.family === family)) return { ...BUNDLED_LICENSE, source: 'built-in' };
-    const face = projectFaces.find(f => f.family === family);
+    const face = facesOf(p).find(f => f.family === family);
     if (face) return { ...(face.license || {}), source: 'project' };
     if (systemLicenses.has(family)) return systemLicenses.get(family);
     const api = pyApi();
@@ -103,8 +103,15 @@ function projectFamilies() {
     return [...new Set(projectFaces.map(f => f.family))].sort((a, b) => a.localeCompare(b));
 }
 
-/** (Re)registers built-in and project fonts with the page. */
-function installFontFaces() {
+/** A project's own fonts: the open one's are loaded already; another's are given with it (p.fontFaces, core/project.js). */
+const facesOf = (p) => (p === state ? projectFaces : (p.fontFaces || []));
+
+/** (Re)registers built-in and project fonts with the page (another project's: `p`, for a compile). */
+export function installFontFaces(p = state) {
+    installFaces(facesOf(p));
+}
+
+function installFaces(faces) {
     let tag = document.getElementById('gl-font-faces');
     if (!tag) {
         tag = document.createElement('style');
@@ -113,7 +120,7 @@ function installFontFaces() {
     }
     tag.textContent = [
         ...BUILTIN_FONTS.flatMap(f => builtinFaces(f).map(face => fontFaceRule(f.family, face))),
-        ...projectFaces.map(f => fontFaceRule(f.family, { weight: f.weight, style: f.style, url: f.data_uri })),
+        ...faces.map(f => fontFaceRule(f.family, { weight: f.weight, style: f.style, url: f.data_uri })),
     ].join('\n');
 }
 
@@ -231,13 +238,12 @@ async function urlToDataUri(url) {
  */
 export async function exportFontCss(p = state) {
     const rules = [];
-    // the open project's fonts are loaded already; another's are given with it (p.fontFaces)
-    const ownFaces = p === state ? projectFaces : (p.fontFaces || []);
+    const ownFaces = facesOf(p);
     const api = pyApi();
     exportReport = { skipped: [], notOpen: [] };
     for (const family of usedFamilies(p)) {
         // Never embed a font whose licence forbids it; note non-open ones.
-        const license = await fontLicense(family);
+        const license = await fontLicense(family, p);
         if (license && license.embeddable === false) {
             exportReport.skipped.push(family);
             continue;
@@ -290,5 +296,5 @@ export function fontExportWarning() {
     return parts.join('\n\n');
 }
 
-// Built-in fonts are available from the start.
-installFontFaces();
+// Built-in fonts are available from the start (no project yet: state may not exist while modules load).
+installFaces([]);
