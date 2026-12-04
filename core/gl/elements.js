@@ -46,6 +46,11 @@ export const BOX_STYLE = {
     borderWidth: num('Border width', { min: 0 }),
     borderStyle: { kind: 'choice', label: 'Border style', values: ['solid', 'dashed', 'dotted', 'none'] },
 };
+/** Where a text sits in its box. */
+export const ALIGN = {
+    textAlign: { kind: 'choice', label: 'Align', values: ['left', 'center', 'right'] },
+    verticalAlign: { kind: 'choice', label: 'Vertical align', values: ['top', 'center', 'bottom'] },
+};
 /** A text's font. */
 export const TEXT_STYLE = {
     fontSize: num('Font size', { min: 1 }),

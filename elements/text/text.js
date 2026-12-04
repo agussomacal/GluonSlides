@@ -9,6 +9,7 @@ import { clickedWord, selectWord } from '../../editor/clickedWord.js';
 import { fontStack, fontGroups, importProjectFonts, fontLicense } from '../../core/fonts.js';
 import { colorField } from '../../ui/colorPicker.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { TextLang } from './text.lang.js';
 import {
     renderMarkdownAndKatex,
     renderMarkdownAndKatexToString,
@@ -111,7 +112,7 @@ function fieldBox(content, _s, { x, y, width, height, fontSize, textAlign = 'cen
 }
 
 const TextElement = {
-    type: 'text',
+    lang: TextLang, // what it is in a .gl file: text.lang.js
     label: 'Add Text Box',
     icon: '📝',
     className: 'element-text',
@@ -148,35 +149,6 @@ const TextElement = {
             preset: (s) => fieldBox('\\tableofcontents', s, { x: 200, y: 220, width: 1520, height: 700, fontSize: 36, textAlign: 'left', verticalAlign: 'top' }),
         },
     ],
-
-    gl: {
-        props: [
-            'x', 'y', 'width', 'height', 'fontSize', 'fontFamily', 'fontColor',
-            'textAlign', 'verticalAlign', 'bg', 'borderCol', 'borderWidth', 'borderStyle',
-        ],
-        numericProps: ['x', 'y', 'width', 'height', 'fontSize', 'borderWidth'],
-        body: 'content',
-    },
-
-    defaults(ctx) {
-        const scale = state.slideWidth / 1920;
-        return {
-            type: 'text',
-            x: 0, y: 0,
-            width: Math.round(600 * scale),
-            height: Math.round(150 * scale),
-            content: 'Type **markdown** or math like $x^2 + y^2 = r^2$',
-            fontSize: Math.round(32 * scale),
-            fontFamily: 'sans-serif',
-            fontColor: state.isDarkMode ? '#f8fafc' : '#0f172a',
-            textAlign: 'center',
-            verticalAlign: 'center',
-            bg: 'transparent',
-            borderCol: 'transparent',
-            borderWidth: 0,
-            borderStyle: 'solid',
-        };
-    },
 
     renderDom(domEl, el, ctx) {
         domEl.style.fontSize = `${el.fontSize}px`;
