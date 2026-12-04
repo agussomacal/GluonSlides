@@ -4,7 +4,8 @@
 // without writing anything. Links between the files work inside it
 // (Back too); an address outside opens in the browser.
 //
-//   ▶ Preview (toolbar) / F5           a page: from the top; a site: its home
+//   ▶ Preview (toolbar) / F5           a page: from the top; a site: the
+//                                      selected page, else its home
 //   Full · Tablet · Phone (bar)        the width it is seen at
 //   Esc / ✕                            back to the editor
 // ============================================================
@@ -14,6 +15,7 @@ import { bundleOpenProject } from '../export/index.js';
 import { matches } from '../core/shortcuts.js';
 import { followLink } from '../editor/links.js';
 import { escapeHtml } from '../core/render.js';
+import { pageHook } from '../editor/docEditor.js';
 
 const WIDTHS = [['full', 'Full', null], ['tablet', 'Tablet', 820], ['phone', 'Phone', 390]];
 let overlay = null;
@@ -61,7 +63,7 @@ export async function startPreview() {
     enteredFullscreen = false;
     if (overlay.requestFullscreen) overlay.requestFullscreen().then(() => { enteredFullscreen = true; }, () => { /* the window */ });
     try {
-        const { html, warnings } = await bundleOpenProject({ localAssets: true });
+        const { html, warnings } = await bundleOpenProject({ localAssets: true }, { start: pageHook('previewStart') || null });
         if (!overlay) return; // closed meanwhile
         if (!html) throw new Error(warnings.join('\n') || 'nothing to show');
         const f = document.createElement('iframe');

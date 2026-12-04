@@ -150,7 +150,7 @@ const rasterPages = await app(async () => {
     let pages = null;
     window.pywebview = { api: {
         save_text_file: () => Promise.resolve({ success: true, path: '/tmp/x.html' }),
-        print_html_to_pdf: () => Promise.resolve({ success: false, error: 'no browser' }),
+        print_html_text_to_pdf: () => Promise.resolve({ success: false, error: 'no browser' }),
         save_direct_pdf_from_images: (folder, name, images) => { pages = images.length; return Promise.resolve({ success: true, path: '/tmp/x.pdf' }); },
     } };
     state.projectFolder = '/tmp';

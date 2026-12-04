@@ -31,6 +31,7 @@
 //   panelPage(page)            the panel with nothing selected
 //   panelElement(el)           more fields for one selected object
 //   escape()                   Esc: true when it left something (a master)
+//   previewStart()             ▶ Preview's first file (ui/preview.js): a site's selected page
 //   goToPage(index)            show page `index`
 //   addPage(after)             a new page after page `after`
 //   stepPage(delta), extendPageSelection(delta), deletePages(flash)

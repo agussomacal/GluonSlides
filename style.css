@@ -2434,7 +2434,8 @@ body[data-doc-type="site"] .toolbar-field,
 body[data-doc-type="site"] .present-btn:not(.preview-btn),
 body[data-doc-type="site"] .presenter-btn,
 body[data-doc-type="site"] #step-preview,
-body[data-doc-type="site"] .slide-title-box { display: none !important; }
+body[data-doc-type="site"] .slide-title-box,
+body[data-doc-type="site"] [data-action="export-pdf"] { display: none !important; }
 body:not([data-doc-type="site"]) .site-overview { display: none; }
 body[data-doc-type="site"] .workspace { overflow-y: auto !important; align-items: flex-start; }
 .site-overview { width: min(760px, 100%); margin: 0 auto; color: var(--text-main); }

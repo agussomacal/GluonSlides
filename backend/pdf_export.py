@@ -59,6 +59,27 @@ def find_chromium_browser():
     return next((c for c in candidates if c and os.path.isfile(c)), None)
 
 
+def print_html_text_to_pdf(folder_path, pdf_name, html, wait_ms=4000, browser=None):
+    """Print an HTML text to <folder>/<pdf_name>: written to a hidden file of
+    its own in the folder (relative addresses resolve as for the exported
+    file), removed afterwards."""
+    import tempfile
+    try:
+        os.makedirs(folder_path, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".gluon-print-", suffix=".html", dir=folder_path)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(html)
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+    try:
+        return print_html_to_pdf(tmp, os.path.join(folder_path, pdf_name), wait_ms, browser)
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
 def print_html_to_pdf(html_path, pdf_path=None, wait_ms=4000, browser=None):
     """Render an HTML file to a vector PDF with a headless Chromium-family browser."""
     try:

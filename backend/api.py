@@ -171,6 +171,12 @@ class Api:
         """Render an HTML file to a vector PDF via headless Chromium/Edge."""
         return pdf_export.print_html_to_pdf(html_path, pdf_path, wait_ms)
 
+    def print_html_text_to_pdf(self, folder_path, pdf_name, html, wait_ms=4000):
+        """Print an HTML text to <folder>/<pdf_name> (a vector PDF): written to a
+        file of its own in the folder for the printing, removed afterwards, so
+        no exported .html is replaced."""
+        return pdf_export.print_html_text_to_pdf(folder_path, pdf_name, html, wait_ms)
+
     # --- figures -----------------------------------------------------------
 
     def load_figure_data_uri(self, project_folder, file_path):

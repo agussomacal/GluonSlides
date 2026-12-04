@@ -167,6 +167,16 @@ await inner().locator('body').press('Escape');
 await ed.waitForTimeout(300);
 check('Esc: back to the editor', await ed.locator('#preview-overlay').count() === 0, '');
 
+// PDF of a page: one long page, printed from its export; its .html left as it is
+const printedPdf = await ed.evaluate(async () => {
+    let call = null;
+    window.pywebview.api.print_html_text_to_pdf = (folder, name, html) => { call = { folder, name, page: /class="slide gl-page"/.test(html), bundle: /id="gl-docs"/.test(html) }; return Promise.resolve({ success: true, path: `${folder}/${name}` }); };
+    const before = Object.keys(window.__files).filter(f => f.endsWith('.html')).length;
+    const res = await (await import('/export/pdf.js')).exportProjectPdf();
+    return { call, ok: res.ok, html: Object.keys(window.__files).filter(f => f.endsWith('.html')).length - before };
+});
+check('PDF of a page: named after its .gl, printed from the page alone, no .html written', JSON.stringify(printedPdf) === JSON.stringify({ call: { folder: '/w', name: 'a.pdf', page: true, bundle: false }, ok: true, html: 0 }), JSON.stringify(printedPdf));
+
 await ed.click('[data-action="export-html"]');
 await ed.waitForTimeout(200);
 const choice = await ed.evaluate(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));

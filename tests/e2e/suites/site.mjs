@@ -288,6 +288,20 @@ check('…its path copied', await app(() => window.__clipboard) === '/p/S/index.
 await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/site.gl'); });
 await page.waitForTimeout(500);
 
+// ---------- no PDF for a site; ▶ Preview from the selected page ----------
+check('a site: no PDF export (its pages have theirs)', !(await page.locator('[data-action="export-pdf"]').isVisible()) && await page.locator('[data-action="export-html"]').isVisible(), '');
+const resultsAt = (await st()).findIndex(i => i.file === 'results.gl');
+await page.click(card(resultsAt));
+await page.waitForTimeout(150);
+await page.click('.preview-btn');
+await page.waitForTimeout(1500);
+const previewText = await page.frameLocator('#preview-overlay .preview-frame').frameLocator('#gl-frame').locator('body').innerText().catch(e => e.message);
+check('▶ Preview of a site: starts at the selected page', /Results/.test(previewText) && !/Welcome/.test(previewText.split('\n').slice(1).join(' ')), previewText.slice(0, 200));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
+await page.locator('#preview-overlay .preview-close').click({ timeout: 1000 }).catch(() => {});
+check('…Esc: back to the site', await page.locator('#preview-overlay').count() === 0, '');
+
 // ---------- the app's Export HTML: the whole site, as a folder of files ----------
 await app(async () => { await (await import('/export/index.js')).projectExportHtml({ files: true }); });
 await page.waitForTimeout(300);

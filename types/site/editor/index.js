@@ -409,5 +409,14 @@ registerDocEditor('site', {
     beforeCanvas,
     fitCanvas: () => true, // no canvas
     panelPage,
+    // ▶ Preview starts at the selected page (ui/preview.js); a section: its first page
+    previewStart: () => {
+        const items = site().items || [];
+        const i = view().selected;
+        if (i === null || !items[i]) return null;
+        if (items[i].file) return items[i].file;
+        const next = items.slice(i + 1).find(it => it.file || it.kind === 'section');
+        return next && next.file ? next.file : null;
+    },
     escape: () => { if (view().selected === null && !view().creating) return false; view().selected = null; view().creating = null; renderEditor(); return true; },
 });

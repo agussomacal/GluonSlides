@@ -10,7 +10,8 @@
 // once. Paths in the file are relative to the files' common folder (no
 // paths of the computer it was made on).
 //
-//   buildBundle(entry, { load, prepare, exportOptions })
+//   buildBundle(entry, { load, prepare, exportOptions, start })
+//     start: a site's file (as it lists it) to open on instead of the home
 //     -> { html, files: [{ key, file, title }], warnings }
 //
 // A site (types/site/): its pages in its order (home first), each with
@@ -108,7 +109,7 @@ const json = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
  *   prepare(p)       optional, before exporting p (fonts, data)
  *   exportOptions    for each file's export (localAssets in the app's preview)
  */
-export async function buildBundle(entry, { load, prepare = async () => {}, exportOptions = {} }) {
+export async function buildBundle(entry, { load, prepare = async () => {}, exportOptions = {}, start = null }) {
     const { docs, warnings, site } = await collect(entry, load);
     if (!docs.length) return { html: null, files: [], warnings };
     const titleOf = (file) => {
@@ -135,11 +136,12 @@ export async function buildBundle(entry, { load, prepare = async () => {}, expor
     const { parts, shrink } = sharedParts();
     const shown = files.map((f, i) => ({ ...f, html: shrink(exported[i]) }));
     const title = site ? (site.projectName || 'Site') : files[0].title;
-    return { html: shellHtml(title, parts, shown), files, warnings };
+    const startAt = start ? docs.findIndex(d => d.siteFile === start) : -1;
+    return { html: shellHtml(title, parts, shown, startAt >= 0 ? keys[startAt] : null), files, warnings };
 }
 
 /** The file around them: a frame, ← Back for a deck, a note for a link that leads nowhere. */
-function shellHtml(title, parts, docs) {
+function shellHtml(title, parts, docs, start = null) {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title>
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #ffffff; }
@@ -148,7 +150,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #ffffff; }
 #gl-back:hover, #gl-back:focus-visible { opacity: 1; }
 #gl-note { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 6; padding: 8px 14px; border-radius: 6px; background: rgba(15,23,42,0.9); color: #f8fafc; font: 14px system-ui, sans-serif; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 #gl-note.show { opacity: 1; }
-</style></head><body>
+</style></head><body${start ? ` data-start="${escapeHtml(start)}"` : ''}>
 <iframe id="gl-frame" title="${escapeHtml(title)}" allow="fullscreen"></iframe>
 <button id="gl-back" type="button" title="Back (Esc)" hidden>← Back</button>
 <div id="gl-note" role="status"></div>
@@ -250,7 +252,7 @@ window.addEventListener('keydown', function (e) { if (e.key === 'Escape') exit()
 var start = decodeURIComponent(location.hash.slice(1));
 var cut = start.indexOf('/');
 var first = byKey[cut >= 0 ? start.slice(0, cut) : start];
-var startDoc = first || docs[0];
+var startDoc = first || byKey[document.body.getAttribute('data-start')] || docs[0];
 var startAnchor = first ? (cut >= 0 ? start.slice(cut + 1) : null) : (start || null);
 try { history.replaceState({ key: startDoc.key, anchor: startAnchor, depth: 0 }, ''); } catch (e) { historyWorks = false; }
 show(startDoc, startAnchor);

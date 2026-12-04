@@ -30,7 +30,7 @@ export function exportFileName(p = state) {
  * HTML file (export/bundle.js): { html, files, warnings }. The open
  * project as it is now (saved or not), the others from their .gl.
  */
-export async function bundleOpenProject(exportOptions = {}) {
+export async function bundleOpenProject(exportOptions = {}, { start = null } = {}) {
     const api = pyApi();
     const here = state.projectPath ? resolveLinkPath('', state.projectPath) : null;
     try {
@@ -38,6 +38,7 @@ export async function bundleOpenProject(exportOptions = {}) {
             load: (path) => (path === here ? state : loadProject(path, api)),
             prepare: async (p) => installFontFaces(p),
             exportOptions,
+            start,
         });
     } finally {
         installFontFaces(state); // the open project's fonts back

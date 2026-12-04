@@ -115,12 +115,6 @@ function rasterizeSlide(markup, embeddedCss, scale) {
 
 // ---------- Orchestration ----------
 
-async function exportAsVectorPdf(htmlPath) {
-    const pdfPath = htmlPath.replace(/\.[^.]+$/, '') + '.pdf';
-    const api = pyApi();
-    return api.print_html_to_pdf(htmlPath, pdfPath, 5000);
-}
-
 async function exportAsRasterPdf(projectFolder, pdfFilename) {
     const api = pyApi();
     // Slides are drawn as SVG images, which cannot use the page's fonts:
@@ -145,36 +139,41 @@ async function exportAsRasterPdf(projectFolder, pdfFilename) {
     return api.save_direct_pdf_from_images(projectFolder, pdfFilename, imageDataList);
 }
 
+/** The PDF's name: the .gl file's (method.gl -> method.pdf), else the project's. */
+function pdfFileName() {
+    const file = String(state.projectPath || '').split(/[/\\]/).pop();
+    if (/\.gl$/i.test(file)) return file.replace(/\.gl$/i, '.pdf');
+    return `${(state.projectName || 'presentation').replace(/[\s\\/:*?"<>|]+/g, '_')}.pdf`;
+}
+
+/**
+ * The open project as a PDF next to its .gl: printed from its export
+ * (slides: a page per build step; a page: one long page), the exported
+ * .html left as it is. Without a browser to print with: pictures of the
+ * slides. A site has no PDF (its pages each have theirs).
+ */
 export async function exportProjectPdf() {
     const api = pyApi();
     if (!state.projectFolder) {
         return {ok: false, error: 'Please create or open a project folder first before exporting.'};
     }
+    if (state.docType === 'site') return {ok: false, error: 'A site has no PDF: export each of its pages.'};
+    const pdfName = pdfFileName();
 
-    const baseName = (state.projectName || 'presentation').replace(/[\s\\/:*?"<>|]+/g, '_');
-
-    // 1. Save the HTML in the project folder
-    const htmlContent = await getExportHtmlString();
-    const htmlSaveRes = await api.save_text_file(state.projectFolder, `${baseName}.html`, htmlContent);
-    if (!htmlSaveRes.success) {
-        return {ok: false, error: `Export failed to save HTML: ${htmlSaveRes.error}`};
+    // 1. Vector PDF via headless Chromium, printed from the export
+    const vec = await api.print_html_text_to_pdf(state.projectFolder, pdfName, await getExportHtmlString(), 5000);
+    if (vec && vec.success) {
+        return {ok: true, pdfPath: vec.path};
     }
-    const htmlPath = htmlSaveRes.path;
+    console.warn('Vector PDF unavailable, falling back to raster engine:', vec && vec.error);
 
-    // 2. Vector PDF via headless Chromium in the project folder
-    const vec = await exportAsVectorPdf(htmlPath);
-    if (vec.success) {
-        return {ok: true, htmlPath, pdfPath: vec.path};
-    }
-    console.warn('Vector PDF unavailable, falling back to raster engine:', vec.error);
-
-    // 3. Raster fallback in the project folder
+    // 2. Raster fallback in the project folder
     try {
-        const rasterRes = await exportAsRasterPdf(state.projectFolder, `${baseName}.pdf`);
+        const rasterRes = await exportAsRasterPdf(state.projectFolder, pdfName);
         if (rasterRes.success) {
-            return {ok: true, htmlPath, pdfPath: rasterRes.path};
+            return {ok: true, pdfPath: rasterRes.path};
         }
-        return {ok: false, error: `HTML exported successfully, but raster PDF export failed: ${rasterRes.error}`};
+        return {ok: false, error: `Raster PDF export failed: ${rasterRes.error}`};
     } catch (err) {
         return {ok: false, error: `PDF Export error: ${err.message}`};
     }
