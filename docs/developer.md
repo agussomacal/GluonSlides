@@ -78,6 +78,7 @@ ui/                 windows, dialogs and chrome
   help.js           the ? menu and the keyboard shortcuts dialog
   tour.js           the quick tour
   tutorial.js       the tutorial presentation
+  headless.js headless-bridge.js   only for `app.py build`: the page's side of it
 elements/           one folder per element type, each self-registering
   index.js          one import per type
   text/ shape/ figure/ path/ columns/ table/ group/ macro/ plot/ slider/ inputs/ animation/
@@ -99,6 +100,7 @@ backend/            Python, exposed to the page as pywebview.api
   updates.py        checks GitHub for a newer release
   user_settings.py  recents, inspector settings, interface prefs (~/.config/gluonslides)
   vendor_libs.py    downloads JS/CSS libs listed in dependencies.yaml
+  build.py          `app.py build`: a project to HTML / PDF without the window (below)
   snap_env.py       undoes env leaked by snap-packaged terminals
   importers/        Import Talk
     __init__.py       finding the sources, running the importer, the PDF and equation steps
@@ -114,7 +116,25 @@ packaging/          the installable app: PyInstaller recipe, build.py, icons, in
 tests/              e2e/ (the editor in headless Chrome), backend/ (Python unittest)
 ```
 
-The in-memory model is plain JS objects; `.gl` is a projection applied only at the file boundary (`serializeProject` / `deserializeProject`), which keeps rendering, selection, and history logic format-agnostic. Element modules don't import the editor: they talk to it through DOM events (`slide-content-changed`, `slide-thumbnail-changed`), so there are no circular dependencies. Importers return the same slide and element dicts as the editor's state (`backend/importers/model.py`); the page gives ids to the elements that have none and writes the `.gl` file.
+The in-memory model is plain JS objects; `.gl` is a projection applied only at the file boundary (`serializeProject` / `deserializeProject`), which keeps rendering, selection, and history logic format-agnostic. Element modules mostly talk to the editor through DOM events (`slide-content-changed`, `slide-thumbnail-changed`); the imports they still make of `editor/` and `ui/` are listed below, to be removed. Importers return the same slide and element dicts as the editor's state (`backend/importers/model.py`); the page gives ids to the elements that have none and writes the `.gl` file.
+
+## Import rules
+
+`tests/e2e/suites/architecture.mjs` reads every module's imports and checks the rules the code is moving towards:
+
+- `core/` doesn't import `editor/`, `ui/`, `elements/` or `export/`;
+- `elements/` don't import `ui/` or `editor/`;
+- `export/` uses `core/` only; `present/` (the viewer) imports nothing of the app;
+- the code editor (`codeEditor.js`, `tokenizer.js`) stands alone;
+- the pure modules (`liveEngine.js`, `mplEngine.js`, `glformat.js`, `tokenizer.js`…, listed in the suite) don't reach `core/state.js`, even through other modules.
+
+Today's breaches are listed in `tests/e2e/architecture-known.txt`, so the suite passes now and fails on any new one. A refactoring step that removes a breach must remove its line too (the suite says so): the list only shrinks.
+
+## Building without the window (`app.py build`)
+
+`backend/build.py` exports a project from the command line. It starts a small local server that serves the app's files, with two extra scripts in `index.html`: `ui/headless-bridge.js` first, which turns `window.pywebview.api` into calls to the server (answered by the same `Api` class as in the window, but only the calls that read the project: saving, dialogs and the clipboard get an error), and counts what is loading; then `ui/headless.js`, which opens the project, waits until nothing has loaded for a moment, exports it as the toolbar does and posts the HTML back. A Chromium-family browser (the one the PDF export uses) runs the page headless; `--pdf` then prints the HTML as the PDF export does.
+
+**Golden outputs.** `tests/e2e/suites/golden.mjs` builds the decks of `tests/golden/decks/`, the tutorial and the example project that way, and compares each export with `tests/golden/expected/<name>.html` (leaving out the inlined libraries). Any change to what a deck exports fails it: when the change is meant, write the new files with `GOLDEN_UPDATE=1 npm test -- golden` and read `git diff tests/golden/expected` before committing. The export is deterministic for this (plot clip paths are named after their rectangle, not at random).
 
 ## Adding a new element type
 

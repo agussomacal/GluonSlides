@@ -1,0 +1,94 @@
+// Import rules: which folders may import which (see docs/developer.md,
+// "Architecture"). No browser: it reads the import lines of every module.
+//
+// Today's breaches of the rules are listed in KNOWN, so this passes now and
+// fails on any new one. Each refactoring step removes some: a KNOWN entry
+// that no longer happens fails too ("fixed: remove it from KNOWN"), so the
+// list only ever shrinks.
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { dirname, join, relative, normalize } from 'node:path';
+import { REPO_DIR } from '../helpers.mjs';
+
+const out = [];
+const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' ? ' — ' + JSON.stringify(x) : ''}`);
+
+// ---------- the rules ----------
+// A module matching `from` may not import a module matching any of `not`.
+const PURE = [ // no global state, no DOM: they will move into packages as they are
+    'core/liveEngine.js', 'core/mplEngine.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
+    'core/arrange.js', 'core/steps.js', 'core/registry.js', 'core/shortcuts.js', 'core/gl/glformat.js',
+    'editor/inspector/tokenizer.js', 'editor/inspector/glNavigation.js',
+];
+const RULES = [
+    { name: 'core/ does not import the editor, the interface, elements or exports', from: /^core\//, not: [/^editor\//, /^ui\//, /^elements\//, /^export\//, /^present\//] },
+    { name: 'elements/ do not import the interface or the editor', from: /^elements\//, not: [/^ui\//, /^editor\//] },
+    { name: 'export/ uses core/ only', from: /^export\//, not: [/^editor\//, /^ui\//, /^elements\//] },
+    { name: 'present/ (the viewer) imports nothing of the app', from: /^present\//, not: [/^(core|editor|ui|elements|export)\//] },
+    { name: 'the code editor (codeEditor.js, tokenizer.js) stands alone', from: /^editor\/inspector\/(codeEditor|tokenizer)\.js$/, not: [/^(?!editor\/inspector\/(codeEditor|tokenizer)\.js$)/] },
+    // also through what they import: glformat.js -> layouts.js -> state.js counts
+    { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$`), not: [/^core\/state\.js$/, /^(editor|ui|elements|export)\//], transitive: true },
+];
+
+// Breaches there are today, "importer -> imported", in tests/e2e/architecture-known.txt.
+// Only ever remove lines from it.
+const KNOWN = readFileSync(join(REPO_DIR, 'tests', 'e2e', 'architecture-known.txt'), 'utf-8')
+    .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+
+// ---------- the import graph ----------
+const FOLDERS = ['core', 'editor', 'elements', 'export', 'ui', 'present'];
+const files = [];
+const walk = (dir) => readdirSync(join(REPO_DIR, dir)).forEach(f => {
+    const rel = join(dir, f);
+    if (statSync(join(REPO_DIR, rel)).isDirectory()) walk(rel);
+    else if (f.endsWith('.js')) files.push(rel.split('\\').join('/'));
+});
+FOLDERS.forEach(walk);
+files.push('main.js');
+const IMPORT = /(?:import|export)\s[^'"`]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s+['"]([^'"]+)['"]/gm;
+const edges = [];
+for (const f of files) {
+    const src = readFileSync(join(REPO_DIR, f), 'utf-8');
+    for (const m of src.matchAll(IMPORT)) {
+        const spec = m[1] || m[2] || m[3];
+        let target;
+        if (spec.startsWith('/')) target = spec.slice(1);
+        else if (spec.startsWith('.')) target = normalize(join(dirname(f), spec)).split('\\').join('/');
+        else continue;
+        if (existsSync(join(REPO_DIR, target))) edges.push([f, target]);
+    }
+}
+check('the import graph was read', files.length > 80 && edges.length > 300, { files: files.length, edges: edges.length });
+
+// ---------- checking ----------
+const known = new Set(KNOWN);
+const importsOf = new Map();
+edges.forEach(([a, b]) => { if (!importsOf.has(a)) importsOf.set(a, []); importsOf.get(a).push(b); });
+/** [module, the first forbidden module it reaches (through others)] pairs. */
+function reaches(start, forbidden) {
+    const found = [];
+    const seenHere = new Set([start]);
+    const queue = [...(importsOf.get(start) || [])];
+    while (queue.length) {
+        const m = queue.shift();
+        if (seenHere.has(m)) continue;
+        seenHere.add(m);
+        if (forbidden.some(r => r.test(m))) { found.push(m); continue; }
+        queue.push(...(importsOf.get(m) || []));
+    }
+    return found;
+}
+const seen = new Set();
+for (const rule of RULES) {
+    const breaches = rule.transitive
+        ? files.filter(f => rule.from.test(f)).flatMap(f => reaches(f, rule.not).map(b => `${f} ->> ${b}`))
+        : edges.filter(([a, b]) => rule.from.test(a) && rule.not.some(r => r.test(b))).map(([a, b]) => `${a} -> ${b}`);
+    breaches.forEach(b => seen.add(b));
+    const fresh = [...new Set(breaches.filter(b => !known.has(b)))];
+    check(rule.name, !fresh.length, fresh.length ? { new: fresh } : `${new Set(breaches).size} known`);
+}
+const stale = [...known].filter(k => !seen.has(k));
+check('every known breach still happens (a fixed one: remove it from the list)', !stale.length, stale);
+if (process.argv.includes('--list')) console.error([...seen].sort().join('\n'));
+
+console.log(out.join('\n'));
+console.log('--- errors ---\n(none)');

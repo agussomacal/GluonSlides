@@ -452,6 +452,8 @@ The exported HTML has the presenter view too: open it in a browser and press **S
 
 **Export** (toolbar): **HTML** makes one file that plays the presentation in any browser (keyboard navigation, presenter view, the fonts embedded); **PDF** a vector PDF made with Chrome, Chromium or Edge if one is installed (otherwise from pictures of the slides), one page per build step.
 
+**From the command line**, without opening the app: `gluonslides build Talk.gl` writes `Talk.html` next to the project, and `--pdf` adds `Talk.pdf`; `-o folder/` puts them elsewhere. It is the same export as the toolbar's (it runs the app's page in a hidden Chrome, Chromium or Edge, which must be installed), so a script can rebuild the slides after the results change: `python make_results.py && gluonslides build Talk.gl --pdf`. The project is only read: linked figures, tables and data files are refreshed as when it is opened, and nothing else is written. From the source, run `python app.py build Talk.gl` (`build --help` lists the options). On Windows the installed app has no console, so its messages are not shown; the exit code still says whether it worked (0) or not (1).
+
 ## Importing a talk
 
 ### Importing a talk (Beamer, Slidev, PowerPoint, Keynote, PDF)

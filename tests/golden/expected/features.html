@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en" data-equations="center">
+<head>
+<meta charset="UTF-8">
+<title>Features</title>
+        <style>/* inlined: not compared */</style>
+        <style>/* ==========================================================================
+   Dedicated Text, Markdown, List, and KaTeX Styles
+   ==================================================================---------
+   Alignment contract (edit mode and rendered mode behave the same):
+   - Vertical alignment: the flex container (.element-text) handles it via
+     justify-content — block children stack in flow.
+   - Horizontal alignment: handled by text-align on .element-text, which
+     every child must ALLOW TO INHERIT. No child may force its own
+     centering (no display:inline-block + margin:auto, no
+     text-align:center !important on full-width blocks).
+   ========================================================================== */
+
+.element-text {
+    padding: 12px;
+    outline: none;
+    border-radius: 4px;
+    word-break: break-word;
+    cursor: text;
+    overflow: visible;
+    line-height: 1.15;
+
+    /* Flex container for the text box.
+       NOTE: no white-space: pre-wrap here — it preserves newlines in the
+       generated markup as phantom anonymous flex items, which breaks
+       justify-content: flex-end (content floats above an invisible line). */
+    display: flex;
+    flex-direction: column;
+}
+
+/* LISTS: plain blocks following the box's text-align.
+   Markers: left-aligned and centered boxes keep the classic outside
+   gutter; right-aligned boxes switch to inside markers so the bullet
+   travels with the text to the right edge. */
+.element-text ul,
+.element-text ol {
+    margin: 0;
+    padding-left: 1.4em;
+    text-align: inherit;
+}
+
+.element-text.align-right ul,
+.element-text.align-right ol {
+    list-style-position: inside;
+    padding-left: 0;
+}
+
+/* All direct children flow as normal blocks inside the flex column.
+   Blocks stretch to full row width, so text-align governs their content. */
+.element-text > * {
+    margin: 0;
+    max-width: 100%;
+}
+
+.element-text p {
+    margin: 0;
+    line-height: inherit;
+    text-align: inherit;
+}
+
+.element-text ul li,
+.element-text ol li {
+    text-align: inherit;
+}
+
+.element-text li {
+    margin-bottom: 0;
+}
+
+/* DISPLAY EQUATIONS ($$...$$): centred in their box, as in LaTeX, whatever
+   the text's alignment. With the project setting "aligned with the text"
+   (.project ... equations:text -> html[data-equations="text"]) they follow
+   the box's alignment instead, like LaTeX's fleqn option. */
+.element-text .katex-display,
+.slide .katex-display {
+    text-align: center;
+    display: block;
+    margin: 0.5em 0;
+    width: auto;
+    max-width: 100%;
+}
+
+/* INLINE math spans simply follow surrounding text — no rules needed. */
+
+.katex-mathml {
+    display: none !important;
+}
+
+.element-text .katex-display > .katex,
+.slide .katex-display > .katex,
+.gl-column-text .katex-display > .katex,
+.gl-table .katex-display > .katex {
+    text-align: center;
+}
+html[data-equations="text"] .katex-display,
+html[data-equations="text"] .katex-display > .katex {
+    text-align: inherit;
+}
+
+/* CENTERED lists: shrink to content and center as a unit, so the
+   markers hug the centered text (PowerPoint-style) instead of sitting
+   in a left gutter. Scoped to .align-center only. */
+.element-text.align-center ul,
+.element-text.align-center ol {
+    width: fit-content;
+    margin: 0 auto;
+}
+/* A citation whose key is not in bibliography.bib (core/citations.js). */
+.cite-missing {
+    color: #b91c1c;
+    background: rgba(254, 202, 202, 0.6);
+    border-radius: 3px;
+    padding: 0 0.2em;
+    font-weight: 600;
+}
+
+/* Columns (elements/columns/columns.js): also in exports */
+.gl-columns { display: grid; width: 100%; height: 100%; box-sizing: border-box; }
+.gl-column { display: flex; flex-direction: column; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.gl-column-text { outline: none; min-height: 1em; overflow-wrap: anywhere; }
+.gl-column-text > :first-child { margin-top: 0; }
+.gl-column-text > :last-child { margin-bottom: 0; }
+.gl-column-text img.md-image { max-width: 100%; height: auto; display: block; margin: 0.3em auto; }
+/* Markdown images in text boxes */
+img.md-image { max-width: 100%; height: auto; }
+/* Column text: the same paragraphs, lists and equations as a text box */
+.gl-column-text { line-height: 1.15; word-break: break-word; }
+.gl-column-text p { margin: 0 0 0.45em; }
+.gl-column-text ul, .gl-column-text ol { margin: 0 0 0.45em; padding-left: 1.4em; text-align: inherit; }
+.gl-column-text ul { list-style: disc outside; }
+.gl-column-text ol { list-style: decimal outside; }
+.gl-column-text ul ul { list-style-type: circle; }
+.gl-column-text li { margin-bottom: 0.15em; }
+.gl-column-text .katex-display { text-align: center; margin: 0.4em 0; }
+.gl-column[style*="text-align: center"] .gl-column-text ul,
+.gl-column[style*="text-align: center"] .gl-column-text ol { width: fit-content; margin-left: auto; margin-right: auto; }
+
+/* Tables (elements/table/table.js): also in exports */
+.gl-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font: inherit; color: inherit; }
+.gl-table td, .gl-table th { padding: 0.25em 0.55em; vertical-align: middle; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.gl-table th { font-weight: 700; background: var(--header-bg, transparent); }
+.gl-table td > p, .gl-table th > p { margin: 0; }
+.gl-table td img.md-image, .gl-table th img.md-image { max-height: 3em; }
+.gl-table.borders-horizontal { border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
+.gl-table.borders-horizontal .gl-table-header th { border-bottom: 1px solid var(--rule); }
+.gl-table.borders-all td, .gl-table.borders-all th { border: 1px solid var(--rule); }
+.gl-table.stripes tbody tr:nth-child(even):not(.gl-table-header) td { background: color-mix(in srgb, var(--rule) 7%, transparent); }
+</style>
+        <style>
+</style>
+        <style>
+            body { background: #000000; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; overflow: hidden; cursor: default; }
+            .slide-wrapper { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; position: relative; }
+            .slide { display: none; transform-origin: center center; }
+            .slide.active { display: block; }
+            [data-step], [data-until] { transition: opacity 0.25s ease; }
+            .step-hidden { opacity: 0; visibility: hidden; }
+            .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
+            .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; } /* a colour key's legend: a key turned off */
+            .gl-colorkey .gl-key.off .gl-key-swatch { filter: grayscale(1); }
+            .gluon-blank { position: fixed; inset: 0; z-index: 2000; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+            .gluon-blank.black { background: #000000; opacity: 1; }
+            .gluon-blank.white { background: #ffffff; opacity: 1; }
+            .gluon-counter { position: fixed; right: 24px; bottom: 20px; z-index: 2001; padding: 6px 12px; border-radius: 6px; background: rgba(15, 23, 42, 0.85); color: #e2e8f0; font: 14px system-ui, sans-serif; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+            .gluon-counter.visible { opacity: 1; }
+            .nav-hint { position: fixed; bottom: 20px; color: #94a3b8; font-size: 14px; pointer-events: none; z-index: 1000; transition: opacity 0.6s; }
+            .nav-hint.hidden { opacity: 0; }
+            .print-pages { display: none; }
+
+            /* Presenter view (present/viewer.js) */
+            body.gluon-presenter { display: block; background: #0b1120; color: #e2e8f0; font-family: system-ui, sans-serif; }
+            body.gluon-presenter .slide-wrapper, body.gluon-presenter .nav-hint { display: none; }
+            .gp { position: fixed; inset: 0; display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: auto 1fr 1fr; gap: 12px; padding: 12px; box-sizing: border-box; }
+            .gp-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 15px; }
+            .gp-timer { font: 600 30px/1 ui-monospace, monospace; color: #f8fafc; min-width: 110px; }
+            .gp-timer.paused { color: #f59e0b; }
+            .gp-clock { color: #94a3b8; font-size: 18px; margin-left: 8px; }
+            .gp-pos { color: #cbd5e1; margin-left: 16px; }
+            .gp-spacer { flex: 1; }
+            .gp-audience { color: #f59e0b; }
+            .gp button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+            .gp button:hover { background: #334155; }
+            .gp button.on { background: #f8fafc; color: #0f172a; }
+            .gp-current { grid-row: 2 / 4; }
+            .gp section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+            .gp-label { display: flex; align-items: center; gap: 6px; color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+            .gp-label button { padding: 1px 7px; font-size: 12px; text-transform: none; }
+            .gp-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+            .gp-current .gp-stage { cursor: pointer; }
+            .gp-current .gp-stage.blanked::after { content: 'Audience sees a blank screen'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); color: #f8fafc; font-size: 18px; }
+            .gp-copy { position: absolute !important; display: block !important; transform-origin: top left; box-shadow: 0 8px 24px rgba(0,0,0,0.5) !important; }
+            .gp-end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #64748b; border: 1px dashed #334155; border-radius: 6px; }
+            .gp-notes-text { flex: 1; overflow: auto; white-space: pre-wrap; line-height: 1.45; background: #111827; border: 1px solid #1f2937; border-radius: 6px; padding: 12px 14px; color: #f1f5f9; }
+            .gp-notes-text.empty { color: #64748b; font-style: italic; }
+
+            @page { size: 1920px 1080px; margin: 0; }
+            @media print {
+                body { height: auto; display: block; background: #ffffff; }
+                /* Printing (vector PDF): one page per build step, made by the viewer. */
+                .slide-wrapper { width: auto; height: auto; display: block; position: static; }
+                body:has(> .print-pages) .slide-wrapper { display: none !important; }
+                .print-pages { display: block !important; }
+                .slide { display: block !important; position: relative !important; left: 0 !important; top: 0 !important; margin: 0 !important; transform: none !important; box-shadow: none !important; border-radius: 0 !important; page-break-after: always; break-after: page; }
+                .slide:last-child { page-break-after: auto; break-after: auto; }
+                .step-hidden { opacity: 1 !important; visibility: visible !important; }
+                .nav-hint, .gluon-blank, .gluon-counter, .gp { display: none !important; }
+            }
+        </style>
+</head>
+<body>
+<div class="slide-wrapper">
+<div class="slide active" id="slide-0" data-source="0" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-center" data-glid="11" style="position: absolute; left:160px; top:330px;width:1600px; height:200px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:84px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<h1>Features</h1>
+<p>A. Tester · January 15, 2026</p>
+</div>
+</div>
+<div class="slide " id="slide-1" data-source="1" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-right" data-glid="2" style="position: absolute; left:1500px; top:1020px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:right;">
+<p>2 / 6</p>
+</div>
+<div class="el element-text align-left" data-glid="3" style="position: absolute; left:40px; top:1020px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Features · Text</p>
+</div>
+<div class="el element-text align-left" data-glid="21" style="position: absolute; left:100px; top:40px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:60px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Markdown, math and citations</p>
+</div>
+<div class="el element-text align-left" data-glid="22" style="position: absolute; left:100px; top:200px;width:900px; height:600px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:32px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<ul>
+<li>
+<strong>bold</strong>, <em>italic</em>, <code>\cite{code}</code> as written</li>
+<li>inline <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<msup>
+<mi>e</mi>
+<mrow>
+<mi>i</mi>
+<mi>π</mi>
+</mrow>
+</msup>
+<mo>+</mo>
+<mn>1</mn>
+<mo>=</mo>
+<mn>0</mn>
+</mrow>
+<annotation encoding="application/x-tex">e^{i\pi} + 1 = 0</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.908em; vertical-align: -0.0833em;">
+</span>
+<span class="mord">
+<span class="mord mathnormal">e</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8247em;">
+<span class="" style="top: -3.063em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mathnormal mtight" style="margin-right: 0.0359em;">iπ</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.2222em;">
+</span>
+<span class="mbin">+</span>
+<span class="mspace" style="margin-right: 0.2222em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="mord">1</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="mord">0</span>
+</span>
+</span>
+</span>
+</span> and <span style="color:red">red</span>
+</li>
+<li>cited <strong>[1]</strong> and Lamport <strong>[2]</strong>
+</li>
+<li>the error is <span data-glfmt="%.2f" data-glvar="alpha" class="gl-var">0.05</span>, adam's <span data-glvar="res.adam" class="gl-var">0.91</span>
+</li>
+</ul>
+<p>
+<span>
+<span class="katex-display">
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics>
+<mrow>
+<msubsup>
+<mo>∫</mo>
+<mn>0</mn>
+<mi mathvariant="normal">∞</mi>
+</msubsup>
+<msup>
+<mi>e</mi>
+<mrow>
+<mo>−</mo>
+<msup>
+<mi>x</mi>
+<mn>2</mn>
+</msup>
+</mrow>
+</msup> <mi>d</mi>
+<mi>x</mi>
+<mo>=</mo>
+<mfrac>
+<msqrt>
+<mi>π</mi>
+</msqrt>
+<mn>2</mn>
+</mfrac>
+</mrow>
+<annotation encoding="application/x-tex">\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 2.3262em; vertical-align: -0.9119em;">
+</span>
+<span class="mop">
+<span class="mop op-symbol large-op" style="margin-right: 0.4445em; position: relative; top: -0.0011em;">∫</span>
+<span class="msupsub">
+<span class="vlist-t vlist-t2">
+<span class="vlist-r">
+<span class="vlist" style="height: 1.4143em;">
+<span class="" style="top: -1.7881em; margin-left: -0.4445em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">0</span>
+</span>
+</span>
+<span class="" style="top: -3.8129em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">∞</span>
+</span>
+</span>
+</span>
+<span class="vlist-s">​</span>
+</span>
+<span class="vlist-r">
+<span class="vlist" style="height: 0.9119em;">
+<span class="">
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.1667em;">
+</span>
+<span class="mord">
+<span class="mord mathnormal">e</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 1.0369em;">
+<span class="" style="top: -3.113em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mtight">−</span>
+<span class="mord mtight">
+<span class="mord mathnormal mtight">x</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8913em;">
+<span class="" style="top: -2.931em; margin-right: 0.0714em;">
+<span class="pstrut" style="height: 2.5em;">
+</span>
+<span class="sizing reset-size3 size1 mtight">
+<span class="mord mtight">2</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.1667em;">
+</span>
+<span class="mord mathnormal">d</span>
+<span class="mord mathnormal">x</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 2.1633em; vertical-align: -0.686em;">
+</span>
+<span class="mord">
+<span class="mopen nulldelimiter">
+</span>
+<span class="mfrac">
+<span class="vlist-t vlist-t2">
+<span class="vlist-r">
+<span class="vlist" style="height: 1.4773em;">
+<span class="" style="top: -2.314em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="mord">
+<span class="mord">2</span>
+</span>
+</span>
+<span class="" style="top: -3.23em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="frac-line" style="border-bottom-width: 0.04em;">
+</span>
+</span>
+<span class="" style="top: -3.677em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="mord">
+<span class="mord sqrt">
+<span class="vlist-t vlist-t2">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8003em;">
+<span class="svg-align" style="top: -3em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="mord" style="padding-left: 0.833em;">
+<span class="mord mathnormal" style="margin-right: 0.0359em;">π</span>
+</span>
+</span>
+<span class="" style="top: -2.7603em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="hide-tail" style="min-width: 0.853em; height: 1.08em;">
+<svg width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice">
+<path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z">
+</path>
+</svg>
+</span>
+</span>
+</span>
+<span class="vlist-s">​</span>
+</span>
+<span class="vlist-r">
+<span class="vlist" style="height: 0.2397em;">
+<span class="">
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="vlist-s">​</span>
+</span>
+<span class="vlist-r">
+<span class="vlist" style="height: 0.686em;">
+<span class="">
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mclose nulldelimiter">
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</div>
+<div class="el element-columns" data-glid="23" style="position: absolute; left:1050px; top:200px;width:800px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:28px;font-family:sans-serif;color:#0f172a;">
+<div class="gl-columns" style="grid-template-columns: 600fr 400fr; column-gap: 40px;">
+<div class="gl-column" data-column="0" style="justify-content: flex-start; text-align: left;">
+<div class="gl-column-text">
+<p>Left column with <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<msup>
+<mi>x</mi>
+<mn>2</mn>
+</msup>
+</mrow>
+<annotation encoding="application/x-tex">x^2</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.8141em;">
+</span>
+<span class="mord">
+<span class="mord mathnormal">x</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8141em;">
+<span class="" style="top: -3.063em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">2</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</div>
+</div>
+<div class="gl-column" data-column="1" style="justify-content: center; text-align: center; border-left: 2px solid rgb(15, 23, 42); padding-left: 20px; margin-left: -20px;">
+<div class="gl-column-text">
+<p>Right</p>
+</div>
+</div>
+</div>
+</div>
+<div class="el element-table" data-glid="24" style="position: absolute; left:1050px; top:650px;width:800px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:24px;font-family:sans-serif;color:#0f172a;">
+<table class="gl-table borders-horizontal stripes" style="--rule: #0f172a; --header-bg: transparent;">
+<colgroup>
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+</colgroup>
+<tbody>
+<tr class="gl-table-header">
+<th data-r="1" data-c="1">
+<p>Method</p>
+</th>
+<th data-r="1" data-c="2">
+<p>Iterations</p>
+</th>
+<th data-r="1" data-c="3" style="text-align: right;">
+<p>Error</p>
+</th>
+</tr>
+<tr>
+<td data-r="2" data-c="1">
+<p>NGD</p>
+</td>
+<td data-r="2" data-c="2">
+<p>120</p>
+</td>
+<td data-r="2" data-c="3" style="text-align: right;">
+<p>1.23e-3</p>
+</td>
+</tr>
+<tr>
+<td data-r="3" data-c="1">
+<p>Adam</p>
+</td>
+<td data-r="3" data-c="2">
+<p>300</p>
+</td>
+<td data-r="3" data-c="3" style="text-align: right;">
+<p>4.56e-2</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="slide " id="slide-2" data-source="2" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-right" data-glid="2" style="position: absolute; left:1500px; top:1020px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:right;">
+<p>3 / 6</p>
+</div>
+<div class="el element-text align-left" data-glid="3" style="position: absolute; left:40px; top:1020px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Features · Plots</p>
+</div>
+<div class="el element-slider" data-glid="31" style="position: absolute; left:100px; top:960px;width:600px; height:70px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;">
+<div class="gl-slider" style="position:absolute; inset:0; display:flex; align-items:center; gap:14px; font-size:28px;">
+        <span class="gl-slider-label">
+<p>
+<span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi>μ</mi>
+</mrow>
+<annotation encoding="application/x-tex">\mu</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.625em; vertical-align: -0.1944em;">
+</span>
+<span class="mord mathnormal">μ</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</span>
+        <input type="range" data-glslider="mu" min="-3" max="3" step="0.1" value="0.5"
+               style="flex:1; min-width:0; accent-color:#2563eb; height:25.2px; cursor:pointer;">
+        <span class="gl-var gl-slider-value" data-glvar="mu" data-glfmt="%.1f">0.5</span>
+    </div>
+</div>
+<div class="el element-plot" data-glid="32" style="position: absolute; left:60px; top:40px;width:900px; height:880px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div class="gl-plot" data-gl-plot="{&quot;width&quot;:900,&quot;height&quot;:880,&quot;xmin&quot;:&quot;-6&quot;,&quot;xmax&quot;:&quot;6&quot;,&quot;ymin&quot;:&quot;0&quot;,&quot;ymax&quot;:&quot;0.85&quot;,&quot;xscale&quot;:&quot;&quot;,&quot;yscale&quot;:&quot;&quot;,&quot;xticks&quot;:&quot;&quot;,&quot;yticks&quot;:&quot;&quot;,&quot;aspect&quot;:&quot;&quot;,&quot;axes&quot;:&quot;&quot;,&quot;grid&quot;:&quot;yes&quot;,&quot;lang&quot;:&quot;python&quot;,&quot;layers&quot;:[{&quot;lang&quot;:&quot;python&quot;,&quot;samples&quot;:&quot;3000&quot;,&quot;bins&quot;:&quot;40&quot;,&quot;density&quot;:&quot;yes&quot;,&quot;color&quot;:&quot;#64748b&quot;,&quot;label&quot;:&quot;samples&quot;,&quot;kind&quot;:&quot;hist&quot;,&quot;code&quot;:&quot;y = normal(mu, 1)&quot;,&quot;line&quot;:1},{&quot;lang&quot;:&quot;python&quot;,&quot;color&quot;:&quot;#1d4ed8&quot;,&quot;width&quot;:&quot;4&quot;,&quot;label&quot;:&quot;$\\mathcal{N}(\\mu,1)$&quot;,&quot;kind&quot;:&quot;curve&quot;,&quot;code&quot;:&quot;y = exp(-(x - mu)**2 / 2) / sqrt(2*pi)&quot;,&quot;line&quot;:3},{&quot;lang&quot;:&quot;python&quot;,&quot;from&quot;:&quot;mu-1&quot;,&quot;to&quot;:&quot;mu+1&quot;,&quot;color&quot;:&quot;#1d4ed8&quot;,&quot;opacity&quot;:&quot;0.2&quot;,&quot;kind&quot;:&quot;fill&quot;,&quot;code&quot;:&quot;y = exp(-(x - mu)**2 / 2) / sqrt(2*pi)&quot;,&quot;line&quot;:5},{&quot;lang&quot;:&quot;python&quot;,&quot;x&quot;:&quot;mu&quot;,&quot;label&quot;:&quot;μ&quot;,&quot;kind&quot;:&quot;vline&quot;,&quot;code&quot;:&quot;&quot;,&quot;line&quot;:7,&quot;color&quot;:&quot;#d97706&quot;},{&quot;lang&quot;:&quot;latex&quot;,&quot;color&quot;:&quot;#64748b&quot;,&quot;dash&quot;:&quot;dashed&quot;,&quot;label&quot;:&quot;standard&quot;,&quot;kind&quot;:&quot;curve&quot;,&quot;code&quot;:&quot;\\frac{1}{\\sqrt{2\\pi}} e^{-x^2/2}&quot;,&quot;line&quot;:8}],&quot;fontSize&quot;:24,&quot;fontFamily&quot;:&quot;sans-serif&quot;,&quot;color&quot;:&quot;#0f172a&quot;,&quot;xlabel&quot;:&quot;$x$&quot;,&quot;ylabel&quot;:&quot;&quot;,&quot;auto&quot;:{&quot;x&quot;:[-6,6],&quot;y&quot;:[0,0.85],&quot;z&quot;:{}}}" style="position:absolute; inset:0;">
+<svg class="gl-plot-svg" xmlns="http://www.w3.org/2000/svg" width="900" height="880" viewBox="0 0 900 880" style="position:absolute;left:0;top:0;overflow:visible">
+<defs>
+<clipPath id="glc-816-192-7896-7744">
+<rect x="81.6" y="19.200000000000003" width="789.6" height="774.4"/>
+</clipPath>
+</defs>
+<path d="M81.6 19.200000000000003V793.6M213.2 19.200000000000003V793.6M344.8 19.200000000000003V793.6M476.4 19.200000000000003V793.6M608.0 19.200000000000003V793.6M739.6 19.200000000000003V793.6M871.2 19.200000000000003V793.6M81.6 793.6H871.2M81.6 702.5H871.2M81.6 611.4H871.2M81.6 520.3H871.2M81.6 429.2H871.2M81.6 338.1H871.2M81.6 247.0H871.2M81.6 155.9H871.2M81.6 64.8H871.2" stroke="#0f172a" stroke-opacity="0.12" stroke-width="1" fill="none"/>
+<g clip-path="url(#glc-816-192-7896-7744)">
+<path d="M443.5 573.2L443.8 572.0L444.2 570.9L444.5 569.8L444.8 568.7L445.1 567.6L445.5 566.5L445.8 565.4L446.1 564.3L446.5 563.2L446.8 562.1L447.1 561.0L447.4 559.9L447.8 558.8L448.1 557.7L448.4 556.6L448.8 555.6L449.1 554.5L449.4 553.4L449.8 552.3L450.1 551.2L450.4 550.1L450.7 549.0L451.1 547.9L451.4 546.8L451.7 545.7L452.1 544.7L452.4 543.6L452.7 542.5L453.0 541.4L453.4 540.3L453.7 539.3L454.0 538.2L454.4 537.1L454.7 536.0L455.0 535.0L455.3 533.9L455.7 532.9L456.0 531.8L456.3 530.7L456.7 529.7L457.0 528.6L457.3 527.6L457.6 526.5L458.0 525.5L458.3 524.4L458.6 523.4L459.0 522.3L459.3 521.3L459.6 520.3L460.0 519.2L460.3 518.2L460.6 517.2L460.9 516.2L461.3 515.2L461.6 514.1L461.9 513.1L462.3 512.1L462.6 511.1L462.9 510.1L463.2 509.1L463.6 508.1L463.9 507.1L464.2 506.1L464.6 505.2L464.9 504.2L465.2 503.2L465.5 502.2L465.9 501.3L466.2 500.3L466.5 499.4L466.9 498.4L467.2 497.4L467.5 496.5L467.8 495.6L468.2 494.6L468.5 493.7L468.8 492.8L469.2 491.8L469.5 490.9L469.8 490.0L470.1 489.1L470.5 488.2L470.8 487.3L471.1 486.4L471.5 485.5L471.8 484.6L472.1 483.8L472.5 482.9L472.8 482.0L473.1 481.2L473.4 480.3L473.8 479.5L474.1 478.6L474.4 477.8L474.8 476.9L475.1 476.1L475.4 475.3L475.7 474.5L476.1 473.7L476.4 472.8L476.7 472.0L477.1 471.3L477.4 470.5L477.7 469.7L478.0 468.9L478.4 468.1L478.7 467.4L479.0 466.6L479.4 465.9L479.7 465.1L480.0 464.4L480.3 463.7L480.7 463.0L481.0 462.2L481.3 461.5L481.7 460.8L482.0 460.1L482.3 459.4L482.7 458.8L483.0 458.1L483.3 457.4L483.6 456.8L484.0 456.1L484.3 455.5L484.6 454.8L485.0 454.2L485.3 453.6L485.6 452.9L485.9 452.3L486.3 451.7L486.6 451.1L486.9 450.6L487.3 450.0L487.6 449.4L487.9 448.8L488.2 448.3L488.6 447.7L488.9 447.2L489.2 446.7L489.6 446.1L489.9 445.6L490.2 445.1L490.5 444.6L490.9 444.1L491.2 443.6L491.5 443.1L491.9 442.7L492.2 442.2L492.5 441.8L492.9 441.3L493.2 440.9L493.5 440.5L493.8 440.0L494.2 439.6L494.5 439.2L494.8 438.8L495.2 438.4L495.5 438.1L495.8 437.7L496.1 437.3L496.5 437.0L496.8 436.6L497.1 436.3L497.5 436.0L497.8 435.7L498.1 435.4L498.4 435.1L498.8 434.8L499.1 434.5L499.4 434.2L499.8 433.9L500.1 433.7L500.4 433.4L500.7 433.2L501.1 433.0L501.4 432.7L501.7 432.5L502.1 432.3L502.4 432.1L502.7 432.0L503.0 431.8L503.4 431.6L503.7 431.5L504.0 431.3L504.4 431.2L504.7 431.0L505.0 430.9L505.4 430.8L505.7 430.7L506.0 430.6L506.3 430.5L506.7 430.4L507.0 430.4L507.3 430.3L507.7 430.3L508.0 430.2L508.3 430.2L508.6 430.2L509.0 430.1L509.3 430.1L509.6 430.1L510.0 430.2L510.3 430.2L510.6 430.2L510.9 430.3L511.3 430.3L511.6 430.4L511.9 430.4L512.3 430.5L512.6 430.6L512.9 430.7L513.2 430.8L513.6 430.9L513.9 431.0L514.2 431.2L514.6 431.3L514.9 431.5L515.2 431.6L515.6 431.8L515.9 432.0L516.2 432.1L516.5 432.3L516.9 432.5L517.2 432.7L517.5 433.0L517.9 433.2L518.2 433.4L518.5 433.7L518.8 433.9L519.2 434.2L519.5 434.5L519.8 434.8L520.2 435.1L520.5 435.4L520.8 435.7L521.1 436.0L521.5 436.3L521.8 436.6L522.1 437.0L522.5 437.3L522.8 437.7L523.1 438.1L523.4 438.4L523.8 438.8L524.1 439.2L524.4 439.6L524.8 440.0L525.1 440.5L525.4 440.9L525.8 441.3L526.1 441.8L526.4 442.2L526.7 442.7L527.1 443.1L527.4 443.6L527.7 444.1L528.1 444.6L528.4 445.1L528.7 445.6L529.0 446.1L529.4 446.7L529.7 447.2L530.0 447.7L530.4 448.3L530.7 448.8L531.0 449.4L531.3 450.0L531.7 450.6L532.0 451.1L532.3 451.7L532.7 452.3L533.0 452.9L533.3 453.6L533.6 454.2L534.0 454.8L534.3 455.5L534.6 456.1L535.0 456.8L535.3 457.4L535.6 458.1L535.9 458.8L536.3 459.4L536.6 460.1L536.9 460.8L537.3 461.5L537.6 462.2L537.9 463.0L538.3 463.7L538.6 464.4L538.9 465.1L539.2 465.9L539.6 466.6L539.9 467.4L540.2 468.1L540.6 468.9L540.9 469.7L541.2 470.5L541.5 471.3L541.9 472.0L542.2 472.8L542.5 473.7L542.9 474.5L543.2 475.3L543.5 476.1L543.8 476.9L544.2 477.8L544.5 478.6L544.8 479.5L545.2 480.3L545.5 481.2L545.8 482.0L546.1 482.9L546.5 483.8L546.8 484.6L547.1 485.5L547.5 486.4L547.8 487.3L548.1 488.2L548.5 489.1L548.8 490.0L549.1 490.9L549.4 491.8L549.8 492.8L550.1 493.7L550.4 494.6L550.8 495.6L551.1 496.5L551.4 497.4L551.7 498.4L552.1 499.4L552.4 500.3L552.7 501.3L553.1 502.2L553.4 503.2L553.7 504.2L554.0 505.2L554.4 506.1L554.7 507.1L555.0 508.1L555.4 509.1L555.7 510.1L556.0 511.1L556.3 512.1L556.7 513.1L557.0 514.1L557.3 515.2L557.7 516.2L558.0 517.2L558.3 518.2L558.6 519.2L559.0 520.3L559.3 521.3L559.6 522.3L560.0 523.4L560.3 524.4L560.6 525.5L561.0 526.5L561.3 527.6L561.6 528.6L561.9 529.7L562.3 530.7L562.6 531.8L562.9 532.9L563.3 533.9L563.6 535.0L563.9 536.0L564.2 537.1L564.6 538.2L564.9 539.3L565.2 540.3L565.6 541.4L565.9 542.5L566.2 543.6L566.5 544.7L566.9 545.7L567.2 546.8L567.5 547.9L567.9 549.0L568.2 550.1L568.5 551.2L568.8 552.3L569.2 553.4L569.5 554.5L569.8 555.6L570.2 556.6L570.5 557.7L570.8 558.8L571.2 559.9L571.5 561.0L571.8 562.1L572.1 563.2L572.5 564.3L572.8 565.4L573.1 566.5L573.5 567.6L573.8 568.7L574.1 569.8L574.4 570.9L574.8 572.0L575.1 573.2L575.1 793.6L574.8 793.6L574.4 793.6L574.1 793.6L573.8 793.6L573.5 793.6L573.1 793.6L572.8 793.6L572.5 793.6L572.1 793.6L571.8 793.6L571.5 793.6L571.2 793.6L570.8 793.6L570.5 793.6L570.2 793.6L569.8 793.6L569.5 793.6L569.2 793.6L568.8 793.6L568.5 793.6L568.2 793.6L567.9 793.6L567.5 793.6L567.2 793.6L566.9 793.6L566.5 793.6L566.2 793.6L565.9 793.6L565.6 793.6L565.2 793.6L564.9 793.6L564.6 793.6L564.2 793.6L563.9 793.6L563.6 793.6L563.3 793.6L562.9 793.6L562.6 793.6L562.3 793.6L561.9 793.6L561.6 793.6L561.3 793.6L561.0 793.6L560.6 793.6L560.3 793.6L560.0 793.6L559.6 793.6L559.3 793.6L559.0 793.6L558.6 793.6L558.3 793.6L558.0 793.6L557.7 793.6L557.3 793.6L557.0 793.6L556.7 793.6L556.3 793.6L556.0 793.6L555.7 793.6L555.4 793.6L555.0 793.6L554.7 793.6L554.4 793.6L554.0 793.6L553.7 793.6L553.4 793.6L553.1 793.6L552.7 793.6L552.4 793.6L552.1 793.6L551.7 793.6L551.4 793.6L551.1 793.6L550.8 793.6L550.4 793.6L550.1 793.6L549.8 793.6L549.4 793.6L549.1 793.6L548.8 793.6L548.5 793.6L548.1 793.6L547.8 793.6L547.5 793.6L547.1 793.6L546.8 793.6L546.5 793.6L546.1 793.6L545.8 793.6L545.5 793.6L545.2 793.6L544.8 793.6L544.5 793.6L544.2 793.6L543.8 793.6L543.5 793.6L543.2 793.6L542.9 793.6L542.5 793.6L542.2 793.6L541.9 793.6L541.5 793.6L541.2 793.6L540.9 793.6L540.6 793.6L540.2 793.6L539.9 793.6L539.6 793.6L539.2 793.6L538.9 793.6L538.6 793.6L538.3 793.6L537.9 793.6L537.6 793.6L537.3 793.6L536.9 793.6L536.6 793.6L536.3 793.6L535.9 793.6L535.6 793.6L535.3 793.6L535.0 793.6L534.6 793.6L534.3 793.6L534.0 793.6L533.6 793.6L533.3 793.6L533.0 793.6L532.7 793.6L532.3 793.6L532.0 793.6L531.7 793.6L531.3 793.6L531.0 793.6L530.7 793.6L530.4 793.6L530.0 793.6L529.7 793.6L529.4 793.6L529.0 793.6L528.7 793.6L528.4 793.6L528.1 793.6L527.7 793.6L527.4 793.6L527.1 793.6L526.7 793.6L526.4 793.6L526.1 793.6L525.8 793.6L525.4 793.6L525.1 793.6L524.8 793.6L524.4 793.6L524.1 793.6L523.8 793.6L523.4 793.6L523.1 793.6L522.8 793.6L522.5 793.6L522.1 793.6L521.8 793.6L521.5 793.6L521.1 793.6L520.8 793.6L520.5 793.6L520.2 793.6L519.8 793.6L519.5 793.6L519.2 793.6L518.8 793.6L518.5 793.6L518.2 793.6L517.9 793.6L517.5 793.6L517.2 793.6L516.9 793.6L516.5 793.6L516.2 793.6L515.9 793.6L515.6 793.6L515.2 793.6L514.9 793.6L514.6 793.6L514.2 793.6L513.9 793.6L513.6 793.6L513.2 793.6L512.9 793.6L512.6 793.6L512.3 793.6L511.9 793.6L511.6 793.6L511.3 793.6L510.9 793.6L510.6 793.6L510.3 793.6L510.0 793.6L509.6 793.6L509.3 793.6L509.0 793.6L508.6 793.6L508.3 793.6L508.0 793.6L507.7 793.6L507.3 793.6L507.0 793.6L506.7 793.6L506.3 793.6L506.0 793.6L505.7 793.6L505.4 793.6L505.0 793.6L504.7 793.6L504.4 793.6L504.0 793.6L503.7 793.6L503.4 793.6L503.0 793.6L502.7 793.6L502.4 793.6L502.1 793.6L501.7 793.6L501.4 793.6L501.1 793.6L500.7 793.6L500.4 793.6L500.1 793.6L499.8 793.6L499.4 793.6L499.1 793.6L498.8 793.6L498.4 793.6L498.1 793.6L497.8 793.6L497.5 793.6L497.1 793.6L496.8 793.6L496.5 793.6L496.1 793.6L495.8 793.6L495.5 793.6L495.2 793.6L494.8 793.6L494.5 793.6L494.2 793.6L493.8 793.6L493.5 793.6L493.2 793.6L492.9 793.6L492.5 793.6L492.2 793.6L491.9 793.6L491.5 793.6L491.2 793.6L490.9 793.6L490.5 793.6L490.2 793.6L489.9 793.6L489.6 793.6L489.2 793.6L488.9 793.6L488.6 793.6L488.2 793.6L487.9 793.6L487.6 793.6L487.3 793.6L486.9 793.6L486.6 793.6L486.3 793.6L485.9 793.6L485.6 793.6L485.3 793.6L485.0 793.6L484.6 793.6L484.3 793.6L484.0 793.6L483.6 793.6L483.3 793.6L483.0 793.6L482.7 793.6L482.3 793.6L482.0 793.6L481.7 793.6L481.3 793.6L481.0 793.6L480.7 793.6L480.3 793.6L480.0 793.6L479.7 793.6L479.4 793.6L479.0 793.6L478.7 793.6L478.4 793.6L478.0 793.6L477.7 793.6L477.4 793.6L477.1 793.6L476.7 793.6L476.4 793.6L476.1 793.6L475.7 793.6L475.4 793.6L475.1 793.6L474.8 793.6L474.4 793.6L474.1 793.6L473.8 793.6L473.4 793.6L473.1 793.6L472.8 793.6L472.5 793.6L472.1 793.6L471.8 793.6L471.5 793.6L471.1 793.6L470.8 793.6L470.5 793.6L470.1 793.6L469.8 793.6L469.5 793.6L469.2 793.6L468.8 793.6L468.5 793.6L468.2 793.6L467.8 793.6L467.5 793.6L467.2 793.6L466.9 793.6L466.5 793.6L466.2 793.6L465.9 793.6L465.5 793.6L465.2 793.6L464.9 793.6L464.6 793.6L464.2 793.6L463.9 793.6L463.6 793.6L463.2 793.6L462.9 793.6L462.6 793.6L462.3 793.6L461.9 793.6L461.6 793.6L461.3 793.6L460.9 793.6L460.6 793.6L460.3 793.6L460.0 793.6L459.6 793.6L459.3 793.6L459.0 793.6L458.6 793.6L458.3 793.6L458.0 793.6L457.6 793.6L457.3 793.6L457.0 793.6L456.7 793.6L456.3 793.6L456.0 793.6L455.7 793.6L455.3 793.6L455.0 793.6L454.7 793.6L454.4 793.6L454.0 793.6L453.7 793.6L453.4 793.6L453.0 793.6L452.7 793.6L452.4 793.6L452.1 793.6L451.7 793.6L451.4 793.6L451.1 793.6L450.7 793.6L450.4 793.6L450.1 793.6L449.8 793.6L449.4 793.6L449.1 793.6L448.8 793.6L448.4 793.6L448.1 793.6L447.8 793.6L447.4 793.6L447.1 793.6L446.8 793.6L446.5 793.6L446.1 793.6L445.8 793.6L445.5 793.6L445.1 793.6L444.8 793.6L444.5 793.6L444.2 793.6L443.8 793.6L443.5 793.6Z" fill="#1d4ed8" fill-opacity="0.2" stroke="none"/>
+<g fill="#64748b" fill-opacity="0.55" stroke="#64748b" stroke-opacity="0.9" stroke-width="1">
+<rect x="279.0" y="791.6" width="19.7" height="2.0"/>
+<rect x="298.7" y="786.5" width="19.7" height="7.1"/>
+<rect x="318.5" y="784.5" width="19.7" height="9.1"/>
+<rect x="338.2" y="776.4" width="19.7" height="17.2"/>
+<rect x="358.0" y="764.2" width="19.7" height="29.4"/>
+<rect x="377.7" y="727.8" width="19.7" height="65.8"/>
+<rect x="397.4" y="693.4" width="19.7" height="100.2"/>
+<rect x="417.2" y="598.2" width="19.7" height="195.4"/>
+<rect x="436.9" y="566.8" width="19.7" height="226.8"/>
+<rect x="456.7" y="498.0" width="19.7" height="295.6"/>
+<rect x="476.4" y="469.7" width="19.7" height="323.9"/>
+<rect x="496.1" y="455.5" width="19.7" height="338.1"/>
+<rect x="515.9" y="433.2" width="19.7" height="360.4"/>
+<rect x="535.6" y="460.6" width="19.7" height="333.0"/>
+<rect x="555.4" y="547.6" width="19.7" height="246.0"/>
+<rect x="575.1" y="595.2" width="19.7" height="198.4"/>
+<rect x="594.8" y="656.9" width="19.7" height="136.7"/>
+<rect x="614.6" y="718.7" width="19.7" height="74.9"/>
+<rect x="634.3" y="751.1" width="19.7" height="42.5"/>
+<rect x="654.1" y="774.4" width="19.7" height="19.2"/>
+<rect x="673.8" y="783.5" width="19.7" height="10.1"/>
+<rect x="693.5" y="791.6" width="19.7" height="2.0"/>
+<rect x="713.3" y="791.6" width="19.7" height="2.0"/>
+<rect x="733.0" y="792.6" width="19.7" height="1.0"/>
+</g>
+<path d="M81.6 793.6L83.6 793.6L85.5 793.6L87.5 793.6L89.5 793.6L91.5 793.6L93.4 793.6L95.4 793.6L97.4 793.6L99.4 793.6L101.3 793.6L103.3 793.6L105.3 793.6L107.3 793.6L109.2 793.6L111.2 793.6L113.2 793.6L115.2 793.6L117.1 793.6L119.1 793.6L121.1 793.6L123.1 793.6L125.0 793.6L127.0 793.6L129.0 793.6L130.9 793.6L132.9 793.6L134.9 793.6L136.9 793.6L138.8 793.6L140.8 793.6L142.8 793.6L144.8 793.6L146.7 793.6L148.7 793.6L150.7 793.6L152.7 793.6L154.6 793.6L156.6 793.6L158.6 793.6L160.6 793.6L162.5 793.6L164.5 793.6L166.5 793.6L168.5 793.6L170.4 793.6L172.4 793.6L174.4 793.6L176.4 793.6L178.3 793.6L180.3 793.6L182.3 793.6L184.2 793.6L186.2 793.6L188.2 793.6L190.2 793.6L192.1 793.6L194.1 793.6L196.1 793.6L198.1 793.6L200.0 793.6L202.0 793.6L204.0 793.6L206.0 793.6L207.9 793.6L209.9 793.6L211.9 793.6L213.9 793.6L215.8 793.6L217.8 793.6L219.8 793.6L221.8 793.6L223.7 793.6L225.7 793.6L227.7 793.6L229.7 793.6L231.6 793.6L233.6 793.5L235.6 793.5L237.5 793.5L239.5 793.5L241.5 793.5L243.5 793.5L245.4 793.5L247.4 793.5L249.4 793.5L251.4 793.4L253.3 793.4L255.3 793.4L257.3 793.4L259.3 793.3L261.2 793.3L263.2 793.3L265.2 793.2L267.2 793.2L269.1 793.1L271.1 793.1L273.1 793.0L275.1 793.0L277.0 792.9L279.0 792.8L281.0 792.7L282.9 792.6L284.9 792.5L286.9 792.4L288.9 792.3L290.8 792.1L292.8 792.0L294.8 791.8L296.8 791.6L298.7 791.4L300.7 791.2L302.7 791.0L304.7 790.7L306.6 790.4L308.6 790.1L310.6 789.8L312.6 789.4L314.5 789.1L316.5 788.6L318.5 788.2L320.5 787.7L322.4 787.2L324.4 786.6L326.4 786.0L328.4 785.3L330.3 784.6L332.3 783.8L334.3 783.0L336.2 782.2L338.2 781.2L340.2 780.2L342.2 779.2L344.1 778.0L346.1 776.8L348.1 775.5L350.1 774.2L352.0 772.7L354.0 771.2L356.0 769.5L358.0 767.8L359.9 766.0L361.9 764.0L363.9 762.0L365.9 759.8L367.8 757.6L369.8 755.2L371.8 752.7L373.8 750.1L375.7 747.3L377.7 744.4L379.7 741.4L381.6 738.2L383.6 734.9L385.6 731.5L387.6 727.9L389.5 724.2L391.5 720.4L393.5 716.4L395.5 712.2L397.4 707.9L399.4 703.5L401.4 698.9L403.4 694.2L405.3 689.3L407.3 684.3L409.3 679.1L411.3 673.8L413.2 668.4L415.2 662.9L417.2 657.2L419.2 651.4L421.1 645.5L423.1 639.5L425.1 633.4L427.0 627.2L429.0 620.9L431.0 614.6L433.0 608.1L434.9 601.7L436.9 595.1L438.9 588.6L440.9 582.0L442.8 575.4L444.8 568.7L446.8 562.1L448.8 555.6L450.7 549.0L452.7 542.5L454.7 536.0L456.7 529.7L458.6 523.4L460.6 517.2L462.6 511.1L464.6 505.2L466.5 499.4L468.5 493.7L470.5 488.2L472.5 482.9L474.4 477.8L476.4 472.8L478.4 468.1L480.3 463.7L482.3 459.4L484.3 455.5L486.3 451.7L488.2 448.3L490.2 445.1L492.2 442.2L494.2 439.6L496.1 437.3L498.1 435.4L500.1 433.7L502.1 432.3L504.0 431.3L506.0 430.6L508.0 430.2L510.0 430.2L511.9 430.4L513.9 431.0L515.9 432.0L517.9 433.2L519.8 434.8L521.8 436.6L523.8 438.8L525.8 441.3L527.7 444.1L529.7 447.2L531.7 450.6L533.6 454.2L535.6 458.1L537.6 462.2L539.6 466.6L541.5 471.3L543.5 476.1L545.5 481.2L547.5 486.4L549.4 491.8L551.4 497.4L553.4 503.2L555.4 509.1L557.3 515.2L559.3 521.3L561.3 527.6L563.3 533.9L565.2 540.3L567.2 546.8L569.2 553.4L571.2 559.9L573.1 566.5L575.1 573.2L577.1 579.8L579.0 586.4L581.0 592.9L583.0 599.5L585.0 606.0L586.9 612.4L588.9 618.8L590.9 625.1L592.9 631.3L594.8 637.5L596.8 643.5L598.8 649.4L600.8 655.3L602.7 661.0L604.7 666.6L606.7 672.0L608.7 677.4L610.6 682.6L612.6 687.6L614.6 692.5L616.6 697.3L618.5 702.0L620.5 706.5L622.5 710.8L624.5 715.0L626.4 719.1L628.4 723.0L630.4 726.7L632.3 730.3L634.3 733.8L636.3 737.2L638.3 740.4L640.2 743.4L642.2 746.3L644.2 749.1L646.2 751.8L648.1 754.4L650.1 756.8L652.1 759.1L654.1 761.3L656.0 763.4L658.0 765.3L660.0 767.2L662.0 769.0L663.9 770.6L665.9 772.2L667.9 773.7L669.9 775.1L671.8 776.4L673.8 777.6L675.8 778.8L677.7 779.9L679.7 780.9L681.7 781.9L683.7 782.7L685.6 783.6L687.6 784.4L689.6 785.1L691.6 785.8L693.5 786.4L695.5 787.0L697.5 787.5L699.5 788.0L701.4 788.5L703.4 788.9L705.4 789.3L707.4 789.7L709.3 790.0L711.3 790.3L713.3 790.6L715.3 790.9L717.2 791.1L719.2 791.4L721.2 791.6L723.2 791.8L725.1 791.9L727.1 792.1L729.1 792.2L731.0 792.4L733.0 792.5L735.0 792.6L737.0 792.7L738.9 792.8L740.9 792.9L742.9 792.9L744.9 793.0L746.8 793.1L748.8 793.1L750.8 793.2L752.8 793.2L754.7 793.3L756.7 793.3L758.7 793.3L760.7 793.4L762.6 793.4L764.6 793.4L766.6 793.4L768.6 793.4L770.5 793.5L772.5 793.5L774.5 793.5L776.4 793.5L778.4 793.5L780.4 793.5L782.4 793.5L784.3 793.5L786.3 793.5L788.3 793.6L790.3 793.6L792.2 793.6L794.2 793.6L796.2 793.6L798.2 793.6L800.1 793.6L802.1 793.6L804.1 793.6L806.1 793.6L808.0 793.6L810.0 793.6L812.0 793.6L814.0 793.6L815.9 793.6L817.9 793.6L819.9 793.6L821.9 793.6L823.8 793.6L825.8 793.6L827.8 793.6L829.7 793.6L831.7 793.6L833.7 793.6L835.7 793.6L837.6 793.6L839.6 793.6L841.6 793.6L843.6 793.6L845.5 793.6L847.5 793.6L849.5 793.6L851.5 793.6L853.4 793.6L855.4 793.6L857.4 793.6L859.4 793.6L861.3 793.6L863.3 793.6L865.3 793.6L867.3 793.6L869.2 793.6L871.2 793.6" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M81.6 793.6L83.6 793.6L85.5 793.6L87.5 793.6L89.5 793.6L91.5 793.6L93.4 793.6L95.4 793.6L97.4 793.6L99.4 793.6L101.3 793.6L103.3 793.6L105.3 793.6L107.3 793.6L109.2 793.6L111.2 793.6L113.2 793.6L115.2 793.6L117.1 793.6L119.1 793.6L121.1 793.6L123.1 793.6L125.0 793.6L127.0 793.6L129.0 793.6L130.9 793.6L132.9 793.6L134.9 793.6L136.9 793.6L138.8 793.6L140.8 793.6L142.8 793.6L144.8 793.6L146.7 793.6L148.7 793.6L150.7 793.6L152.7 793.6L154.6 793.6L156.6 793.6L158.6 793.6L160.6 793.6L162.5 793.6L164.5 793.6L166.5 793.6L168.5 793.6L170.4 793.6L172.4 793.6L174.4 793.6L176.4 793.6L178.3 793.6L180.3 793.6L182.3 793.6L184.2 793.6L186.2 793.6L188.2 793.6L190.2 793.6L192.1 793.6L194.1 793.6L196.1 793.6L198.1 793.6L200.0 793.5L202.0 793.5L204.0 793.5L206.0 793.5L207.9 793.5L209.9 793.5L211.9 793.5L213.9 793.5L215.8 793.5L217.8 793.4L219.8 793.4L221.8 793.4L223.7 793.4L225.7 793.3L227.7 793.3L229.7 793.3L231.6 793.2L233.6 793.2L235.6 793.2L237.5 793.1L239.5 793.0L241.5 793.0L243.5 792.9L245.4 792.8L247.4 792.7L249.4 792.7L251.4 792.6L253.3 792.4L255.3 792.3L257.3 792.2L259.3 792.0L261.2 791.9L263.2 791.7L265.2 791.5L267.2 791.3L269.1 791.1L271.1 790.8L273.1 790.5L275.1 790.2L277.0 789.9L279.0 789.6L281.0 789.2L282.9 788.8L284.9 788.3L286.9 787.9L288.9 787.3L290.8 786.8L292.8 786.2L294.8 785.5L296.8 784.8L298.7 784.1L300.7 783.3L302.7 782.5L304.7 781.5L306.6 780.6L308.6 779.5L310.6 778.4L312.6 777.2L314.5 776.0L316.5 774.6L318.5 773.2L320.5 771.7L322.4 770.1L324.4 768.4L326.4 766.6L328.4 764.7L330.3 762.7L332.3 760.6L334.3 758.3L336.2 756.0L338.2 753.5L340.2 750.9L342.2 748.2L344.1 745.4L346.1 742.4L348.1 739.3L350.1 736.1L352.0 732.7L354.0 729.2L356.0 725.5L358.0 721.7L359.9 717.7L361.9 713.6L363.9 709.4L365.9 705.0L367.8 700.4L369.8 695.7L371.8 690.9L373.8 686.0L375.7 680.8L377.7 675.6L379.7 670.2L381.6 664.7L383.6 659.1L385.6 653.3L387.6 647.5L389.5 641.5L391.5 635.4L393.5 629.3L395.5 623.0L397.4 616.7L399.4 610.3L401.4 603.8L403.4 597.3L405.3 590.7L407.3 584.2L409.3 577.6L411.3 570.9L413.2 564.3L415.2 557.7L417.2 551.2L419.2 544.7L421.1 538.2L423.1 531.8L425.1 525.5L427.0 519.2L429.0 513.1L431.0 507.1L433.0 501.3L434.9 495.6L436.9 490.0L438.9 484.6L440.9 479.5L442.8 474.5L444.8 469.7L446.8 465.1L448.8 460.8L450.7 456.8L452.7 452.9L454.7 449.4L456.7 446.1L458.6 443.1L460.6 440.5L462.6 438.1L464.6 436.0L466.5 434.2L468.5 432.7L470.5 431.6L472.5 430.8L474.4 430.3L476.4 430.1L478.4 430.3L480.3 430.8L482.3 431.6L484.3 432.7L486.3 434.2L488.2 436.0L490.2 438.1L492.2 440.5L494.2 443.1L496.1 446.1L498.1 449.4L500.1 452.9L502.1 456.8L504.0 460.8L506.0 465.1L508.0 469.7L510.0 474.5L511.9 479.5L513.9 484.6L515.9 490.0L517.9 495.6L519.8 501.3L521.8 507.1L523.8 513.1L525.8 519.2L527.7 525.5L529.7 531.8L531.7 538.2L533.6 544.7L535.6 551.2L537.6 557.7L539.6 564.3L541.5 570.9L543.5 577.6L545.5 584.2L547.5 590.7L549.4 597.3L551.4 603.8L553.4 610.3L555.4 616.7L557.3 623.0L559.3 629.3L561.3 635.4L563.3 641.5L565.2 647.5L567.2 653.3L569.2 659.1L571.2 664.7L573.1 670.2L575.1 675.6L577.1 680.8L579.0 686.0L581.0 690.9L583.0 695.7L585.0 700.4L586.9 705.0L588.9 709.4L590.9 713.6L592.9 717.7L594.8 721.7L596.8 725.5L598.8 729.2L600.8 732.7L602.7 736.1L604.7 739.3L606.7 742.4L608.7 745.4L610.6 748.2L612.6 750.9L614.6 753.5L616.6 756.0L618.5 758.3L620.5 760.6L622.5 762.7L624.5 764.7L626.4 766.6L628.4 768.4L630.4 770.1L632.3 771.7L634.3 773.2L636.3 774.6L638.3 776.0L640.2 777.2L642.2 778.4L644.2 779.5L646.2 780.6L648.1 781.5L650.1 782.5L652.1 783.3L654.1 784.1L656.0 784.8L658.0 785.5L660.0 786.2L662.0 786.8L663.9 787.3L665.9 787.9L667.9 788.3L669.9 788.8L671.8 789.2L673.8 789.6L675.8 789.9L677.7 790.2L679.7 790.5L681.7 790.8L683.7 791.1L685.6 791.3L687.6 791.5L689.6 791.7L691.6 791.9L693.5 792.0L695.5 792.2L697.5 792.3L699.5 792.4L701.4 792.6L703.4 792.7L705.4 792.7L707.4 792.8L709.3 792.9L711.3 793.0L713.3 793.0L715.3 793.1L717.2 793.2L719.2 793.2L721.2 793.2L723.2 793.3L725.1 793.3L727.1 793.3L729.1 793.4L731.0 793.4L733.0 793.4L735.0 793.4L737.0 793.5L738.9 793.5L740.9 793.5L742.9 793.5L744.9 793.5L746.8 793.5L748.8 793.5L750.8 793.5L752.8 793.5L754.7 793.6L756.7 793.6L758.7 793.6L760.7 793.6L762.6 793.6L764.6 793.6L766.6 793.6L768.6 793.6L770.5 793.6L772.5 793.6L774.5 793.6L776.4 793.6L778.4 793.6L780.4 793.6L782.4 793.6L784.3 793.6L786.3 793.6L788.3 793.6L790.3 793.6L792.2 793.6L794.2 793.6L796.2 793.6L798.2 793.6L800.1 793.6L802.1 793.6L804.1 793.6L806.1 793.6L808.0 793.6L810.0 793.6L812.0 793.6L814.0 793.6L815.9 793.6L817.9 793.6L819.9 793.6L821.9 793.6L823.8 793.6L825.8 793.6L827.8 793.6L829.7 793.6L831.7 793.6L833.7 793.6L835.7 793.6L837.6 793.6L839.6 793.6L841.6 793.6L843.6 793.6L845.5 793.6L847.5 793.6L849.5 793.6L851.5 793.6L853.4 793.6L855.4 793.6L857.4 793.6L859.4 793.6L861.3 793.6L863.3 793.6L865.3 793.6L867.3 793.6L869.2 793.6L871.2 793.6" fill="none" stroke="#64748b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 6"/>
+<path d="M509.3 19.200000000000003V793.6" fill="none" stroke="#d97706" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+</g>
+<path d="M81.6 19.200000000000003V793.6H871.2" stroke="#0f172a" stroke-opacity="0.7" stroke-width="1.5" fill="none"/>
+<path d="M476.4 19.200000000000003V793.6" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<g fill="#0f172a" font-size="19.2" font-family="sans-serif">
+<text x="81.6" y="820.5" text-anchor="middle">−6</text>
+<text x="213.2" y="820.5" text-anchor="middle">−4</text>
+<text x="344.8" y="820.5" text-anchor="middle">−2</text>
+<text x="476.4" y="820.5" text-anchor="middle">0</text>
+<text x="608.0" y="820.5" text-anchor="middle">2</text>
+<text x="739.6" y="820.5" text-anchor="middle">4</text>
+<text x="871.2" y="820.5" text-anchor="middle">6</text>
+<text x="72.0" y="800.3" text-anchor="end">0.0</text>
+<text x="72.0" y="709.2" text-anchor="end">0.1</text>
+<text x="72.0" y="618.1" text-anchor="end">0.2</text>
+<text x="72.0" y="527.0" text-anchor="end">0.3</text>
+<text x="72.0" y="435.9" text-anchor="end">0.4</text>
+<text x="72.0" y="344.8" text-anchor="end">0.5</text>
+<text x="72.0" y="253.7" text-anchor="end">0.6</text>
+<text x="72.0" y="162.6" text-anchor="end">0.7</text>
+<text x="72.0" y="71.5" text-anchor="end">0.8</text>
+</g>
+<text x="515.1" y="40.3" font-size="19.2" font-family="sans-serif" fill="#d97706">μ</text>
+</svg>
+<div class="gl-plot-label" style="position:absolute; left:81.6px; width:789.6px; bottom:3.5999999999999996px; text-align:center; font-size:24px; font-family:sans-serif; color:#0f172a;">
+<p>
+<span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi>x</mi>
+</mrow>
+<annotation encoding="application/x-tex">x</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.4306em;">
+</span>
+<span class="mord mathnormal">x</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</div>
+<div class="gl-plot-legend" style="position:absolute; right:40.8px; top:28.800000000000004px; padding:4.800000000000001px 9.600000000000001px; background:rgba(255,255,255,0.75); border-radius:4.800000000000001px; font-size:24px; font-family:sans-serif; color:#0f172a; font-size:19.200000000000003px;">
+<div data-gl-legend-layer="0" style="display:flex; align-items:center; gap:9.600000000000001px;">
+<svg width="38.400000000000006" height="14.399999999999999">
+<rect x="4.800000000000001" y="0" width="28.799999999999997" height="14.399999999999999" fill="#64748b" fill-opacity="0.6"/>
+</svg>
+<span>
+<p>samples</p>
+</span>
+</div>
+<div data-gl-legend-layer="1" style="display:flex; align-items:center; gap:9.600000000000001px;">
+<svg width="38.400000000000006" height="14.399999999999999">
+<line x1="0" y1="7.199999999999999" x2="38.400000000000006" y2="7.199999999999999" stroke="#1d4ed8" stroke-width="4"/>
+</svg>
+<span>
+<p>
+<span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi mathvariant="script">N</mi>
+<mo stretchy="false">(</mo>
+<mi>μ</mi>
+<mo separator="true">,</mo>
+<mn>1</mn>
+<mo stretchy="false">)</mo>
+</mrow>
+<annotation encoding="application/x-tex">\mathcal{N}(\mu,1)</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 1em; vertical-align: -0.25em;">
+</span>
+<span class="mord mathcal" style="margin-right: 0.1474em;">N</span>
+<span class="mopen">(</span>
+<span class="mord mathnormal">μ</span>
+<span class="mpunct">,</span>
+<span class="mspace" style="margin-right: 0.1667em;">
+</span>
+<span class="mord">1</span>
+<span class="mclose">)</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</span>
+</div>
+<div data-gl-legend-layer="4" style="display:flex; align-items:center; gap:9.600000000000001px;">
+<svg width="38.400000000000006" height="14.399999999999999">
+<line x1="0" y1="7.199999999999999" x2="38.400000000000006" y2="7.199999999999999" stroke="#64748b" stroke-width="3" stroke-dasharray="9 6"/>
+</svg>
+<span>
+<p>standard</p>
+</span>
+</div>
+</div>
+</div>
+</div>
+<div class="el element-plot" data-glid="33" style="position: absolute; left:1000px; top:40px;width:880px; height:880px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div class="gl-plot" data-gl-plot="{&quot;width&quot;:880,&quot;height&quot;:880,&quot;xscale&quot;:&quot;&quot;,&quot;yscale&quot;:&quot;&quot;,&quot;xticks&quot;:&quot;&quot;,&quot;yticks&quot;:&quot;&quot;,&quot;aspect&quot;:&quot;&quot;,&quot;axes&quot;:&quot;&quot;,&quot;grid&quot;:&quot;yes&quot;,&quot;lang&quot;:&quot;matplotlib&quot;,&quot;layers&quot;:[],&quot;fontSize&quot;:24,&quot;fontFamily&quot;:&quot;sans-serif&quot;,&quot;color&quot;:&quot;#0f172a&quot;,&quot;xlabel&quot;:&quot;&quot;,&quot;ylabel&quot;:&quot;&quot;,&quot;script&quot;:&quot;import numpy as np\nimport matplotlib.pyplot as plt\nx = np.linspace(0, 10, 200)\ny = np.sin(x + mu)\nplt.plot(x, y, 'C0', lw=2, label='sin')\nplt.fill_between(x, y, where=y &gt; 0, alpha=0.3)\nplt.title(f\&quot;$\\\\mu = {mu:.1f}$\&quot;)\nplt.legend()&quot;,&quot;auto&quot;:{&quot;x&quot;:[-0.6,10.6],&quot;y&quot;:[-1.1199525058954336,1.1198700628256806],&quot;z&quot;:{}}}" style="position:absolute; inset:0;">
+<svg class="gl-plot-svg" xmlns="http://www.w3.org/2000/svg" width="880" height="880" viewBox="0 0 880 880" style="position:absolute;left:0;top:0;overflow:visible">
+<defs>
+<clipPath id="glc-816-624-7696-7696">
+<rect x="81.6" y="62.400000000000006" width="769.6" height="769.6"/>
+</clipPath>
+</defs>
+<g clip-path="url(#glc-816-624-7696-7696)">
+<path d="M122.8 282.5L126.3 267.5L129.7 253.0L133.2 239.0L136.6 225.6L140.1 212.7L143.5 200.3L147.0 188.6L150.5 177.6L153.9 167.2L157.4 157.6L160.8 148.7L164.3 140.5L167.7 133.1L171.2 126.5L174.6 120.7L178.1 115.7L181.5 111.6L185.0 108.3L188.4 105.9L191.9 104.3L195.3 103.6L198.8 103.8L202.2 104.8L205.7 106.7L209.2 109.5L212.6 113.1L216.1 117.5L219.5 122.8L223.0 128.9L226.4 135.8L229.9 143.5L233.3 152.0L236.8 161.2L240.2 171.1L243.7 181.7L247.1 193.0L250.6 205.0L254.0 217.5L257.5 230.7L260.9 244.3L264.4 258.5L267.9 273.2L271.3 288.3L274.8 303.8L278.2 319.6L281.7 335.8L285.1 352.3L288.6 369.0L292.0 385.9L295.5 403.0L298.9 420.1L302.4 437.4L302.4 447.2L298.9 447.2L295.5 447.2L292.0 447.2L288.6 447.2L285.1 447.2L281.7 447.2L278.2 447.2L274.8 447.2L271.3 447.2L267.9 447.2L264.4 447.2L260.9 447.2L257.5 447.2L254.0 447.2L250.6 447.2L247.1 447.2L243.7 447.2L240.2 447.2L236.8 447.2L233.3 447.2L229.9 447.2L226.4 447.2L223.0 447.2L219.5 447.2L216.1 447.2L212.6 447.2L209.2 447.2L205.7 447.2L202.2 447.2L198.8 447.2L195.3 447.2L191.9 447.2L188.4 447.2L185.0 447.2L181.5 447.2L178.1 447.2L174.6 447.2L171.2 447.2L167.7 447.2L164.3 447.2L160.8 447.2L157.4 447.2L153.9 447.2L150.5 447.2L147.0 447.2L143.5 447.2L140.1 447.2L136.6 447.2L133.2 447.2L129.7 447.2L126.3 447.2L122.8 447.2ZM523.4 431.4L526.8 414.2L530.3 397.0L533.7 380.0L537.2 363.2L540.6 346.6L544.1 330.2L547.5 314.1L551.0 298.4L554.5 283.0L557.9 268.0L561.4 253.5L564.8 239.5L568.3 226.0L571.7 213.1L575.2 200.8L578.6 189.1L582.1 178.0L585.5 167.6L589.0 157.9L592.4 149.0L595.9 140.8L599.3 133.4L602.8 126.7L606.2 120.9L609.7 115.9L613.2 111.7L616.6 108.4L620.1 106.0L623.5 104.4L627.0 103.6L630.4 103.8L633.9 104.8L637.3 106.6L640.8 109.4L644.2 112.9L647.7 117.4L651.1 122.6L654.6 128.7L658.0 135.6L661.5 143.2L664.9 151.7L668.4 160.9L671.9 170.8L675.3 181.4L678.8 192.6L682.2 204.5L685.7 217.1L689.1 230.2L692.6 243.8L696.0 258.0L699.5 272.7L702.9 287.7L706.4 303.2L709.8 319.1L713.3 335.3L716.7 351.7L720.2 368.4L723.6 385.3L727.1 402.4L730.6 419.5L734.0 436.8L734.0 447.2L730.6 447.2L727.1 447.2L723.6 447.2L720.2 447.2L716.7 447.2L713.3 447.2L709.8 447.2L706.4 447.2L702.9 447.2L699.5 447.2L696.0 447.2L692.6 447.2L689.1 447.2L685.7 447.2L682.2 447.2L678.8 447.2L675.3 447.2L671.9 447.2L668.4 447.2L664.9 447.2L661.5 447.2L658.0 447.2L654.6 447.2L651.1 447.2L647.7 447.2L644.2 447.2L640.8 447.2L637.3 447.2L633.9 447.2L630.4 447.2L627.0 447.2L623.5 447.2L620.1 447.2L616.6 447.2L613.2 447.2L609.7 447.2L606.2 447.2L602.8 447.2L599.3 447.2L595.9 447.2L592.4 447.2L589.0 447.2L585.5 447.2L582.1 447.2L578.6 447.2L575.2 447.2L571.7 447.2L568.3 447.2L564.8 447.2L561.4 447.2L557.9 447.2L554.5 447.2L551.0 447.2L547.5 447.2L544.1 447.2L540.6 447.2L537.2 447.2L533.7 447.2L530.3 447.2L526.8 447.2L523.4 447.2Z" fill="#1f77b4" fill-opacity="0.3" stroke="none"/>
+<path d="M122.8 282.5L126.3 267.5L129.7 253.0L133.2 239.0L136.6 225.6L140.1 212.7L143.5 200.3L147.0 188.6L150.5 177.6L153.9 167.2L157.4 157.6L160.8 148.7L164.3 140.5L167.7 133.1L171.2 126.5L174.6 120.7L178.1 115.7L181.5 111.6L185.0 108.3L188.4 105.9L191.9 104.3L195.3 103.6L198.8 103.8L202.2 104.8L205.7 106.7L209.2 109.5L212.6 113.1L216.1 117.5L219.5 122.8L223.0 128.9L226.4 135.8L229.9 143.5L233.3 152.0L236.8 161.2L240.2 171.1L243.7 181.7L247.1 193.0L250.6 205.0L254.0 217.5L257.5 230.7L260.9 244.3L264.4 258.5L267.9 273.2L271.3 288.3L274.8 303.8L278.2 319.6L281.7 335.8L285.1 352.3L288.6 369.0L292.0 385.9L295.5 403.0L298.9 420.1L302.4 437.4L305.8 454.6L309.3 471.9L312.7 489.1L316.2 506.2L319.6 523.1L323.1 539.8L326.6 556.3L330.0 572.6L333.5 588.5L336.9 604.0L340.4 619.2L343.8 633.9L347.3 648.2L350.7 661.9L354.2 675.1L357.6 687.7L361.1 699.7L364.5 711.1L368.0 721.8L371.4 731.9L374.9 741.2L378.3 749.7L381.8 757.5L385.3 764.6L388.7 770.8L392.2 776.2L395.6 780.7L399.1 784.5L402.5 787.3L406.0 789.3L409.4 790.5L412.9 790.8L416.3 790.2L419.8 788.7L423.2 786.4L426.7 783.3L430.1 779.2L433.6 774.4L437.0 768.7L440.5 762.2L444.0 754.9L447.4 746.9L450.9 738.0L454.3 728.5L457.8 718.2L461.2 707.3L464.7 695.6L468.1 683.4L471.6 670.6L475.0 657.2L478.5 643.3L481.9 628.8L485.4 614.0L488.8 598.7L492.3 583.0L495.8 567.0L499.2 550.6L502.7 534.0L506.1 517.2L509.6 500.2L513.0 483.1L516.5 465.9L519.9 448.7L523.4 431.4L526.8 414.2L530.3 397.0L533.7 380.0L537.2 363.2L540.6 346.6L544.1 330.2L547.5 314.1L551.0 298.4L554.5 283.0L557.9 268.0L561.4 253.5L564.8 239.5L568.3 226.0L571.7 213.1L575.2 200.8L578.6 189.1L582.1 178.0L585.5 167.6L589.0 157.9L592.4 149.0L595.9 140.8L599.3 133.4L602.8 126.7L606.2 120.9L609.7 115.9L613.2 111.7L616.6 108.4L620.1 106.0L623.5 104.4L627.0 103.6L630.4 103.8L633.9 104.8L637.3 106.6L640.8 109.4L644.2 112.9L647.7 117.4L651.1 122.6L654.6 128.7L658.0 135.6L661.5 143.2L664.9 151.7L668.4 160.9L671.9 170.8L675.3 181.4L678.8 192.6L682.2 204.5L685.7 217.1L689.1 230.2L692.6 243.8L696.0 258.0L699.5 272.7L702.9 287.7L706.4 303.2L709.8 319.1L713.3 335.3L716.7 351.7L720.2 368.4L723.6 385.3L727.1 402.4L730.6 419.5L734.0 436.8L737.5 454.0L740.9 471.3L744.4 488.5L747.8 505.6L751.3 522.5L754.7 539.2L758.2 555.7L761.6 572.0L765.1 587.9L768.5 603.5L772.0 618.6L775.4 633.4L778.9 647.7L782.3 661.4L785.8 674.6L789.3 687.3L792.7 699.3L796.2 710.7L799.6 721.5L803.1 731.5L806.5 740.9L810.0 749.4" fill="none" stroke="#1f77b4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M81.6 62.400000000000006V832H851.2" stroke="#0f172a" stroke-opacity="0.7" stroke-width="1.5" fill="none"/>
+<path d="M81.6 447.2H851.2" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<path d="M122.8 62.400000000000006V832" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<g fill="#0f172a" font-size="19.2" font-family="sans-serif">
+<text x="122.8" y="858.9" text-anchor="middle">0</text>
+<text x="260.3" y="858.9" text-anchor="middle">2</text>
+<text x="397.7" y="858.9" text-anchor="middle">4</text>
+<text x="535.1" y="858.9" text-anchor="middle">6</text>
+<text x="672.5" y="858.9" text-anchor="middle">8</text>
+<text x="810.0" y="858.9" text-anchor="middle">10</text>
+<text x="72.0" y="797.5" text-anchor="end">−1.0</text>
+<text x="72.0" y="728.8" text-anchor="end">−0.8</text>
+<text x="72.0" y="660.1" text-anchor="end">−0.6</text>
+<text x="72.0" y="591.3" text-anchor="end">−0.4</text>
+<text x="72.0" y="522.6" text-anchor="end">−0.2</text>
+<text x="72.0" y="453.9" text-anchor="end">0.0</text>
+<text x="72.0" y="385.2" text-anchor="end">0.2</text>
+<text x="72.0" y="316.5" text-anchor="end">0.4</text>
+<text x="72.0" y="247.7" text-anchor="end">0.6</text>
+<text x="72.0" y="179.0" text-anchor="end">0.8</text>
+<text x="72.0" y="110.3" text-anchor="end">1.0</text>
+</g>
+</svg>
+<div class="gl-plot-title" style="position:absolute; left:81.6px; width:769.6px; top:4.800000000000001px; text-align:center; font-size:24px; font-family:sans-serif; color:#0f172a; font-size:26.400000000000002px;">
+<p>
+<span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi>μ</mi>
+<mo>=</mo>
+<mn>0.5</mn>
+</mrow>
+<annotation encoding="application/x-tex">\mu = 0.5</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.625em; vertical-align: -0.1944em;">
+</span>
+<span class="mord mathnormal">μ</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="mord">0.5</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</div>
+<div class="gl-plot-legend" style="position:absolute; right:40.8px; top:72px; padding:4.800000000000001px 9.600000000000001px; background:rgba(255,255,255,0.75); border-radius:4.800000000000001px; font-size:24px; font-family:sans-serif; color:#0f172a; font-size:19.200000000000003px;">
+<div data-gl-legend-layer="0" style="display:flex; align-items:center; gap:9.600000000000001px;">
+<svg width="38.400000000000006" height="14.399999999999999">
+<line x1="0" y1="7.199999999999999" x2="38.400000000000006" y2="7.199999999999999" stroke="#1f77b4" stroke-width="4"/>
+</svg>
+<span>
+<p>sin</p>
+</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="slide " id="slide-3" data-source="3" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-right" data-glid="2" style="position: absolute; left:1500px; top:1020px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:right;">
+<p>4 / 6</p>
+</div>
+<div class="el element-text align-left" data-glid="3" style="position: absolute; left:40px; top:1020px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Features · Plots</p>
+</div>
+<div class="el element-plot" data-glid="41" style="position: absolute; left:60px; top:40px;width:1100px; height:900px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div class="gl-plot" data-gl-plot="{&quot;width&quot;:1100,&quot;height&quot;:900,&quot;xscale&quot;:&quot;&quot;,&quot;yscale&quot;:&quot;&quot;,&quot;xticks&quot;:&quot;&quot;,&quot;yticks&quot;:&quot;&quot;,&quot;aspect&quot;:&quot;&quot;,&quot;axes&quot;:&quot;&quot;,&quot;grid&quot;:&quot;yes&quot;,&quot;lang&quot;:&quot;python&quot;,&quot;layers&quot;:[{&quot;lang&quot;:&quot;python&quot;,&quot;data&quot;:&quot;data/runs.csv&quot;,&quot;x&quot;:&quot;step&quot;,&quot;y&quot;:&quot;loss&quot;,&quot;group&quot;:&quot;run&quot;,&quot;kind&quot;:&quot;line&quot;,&quot;code&quot;:&quot;&quot;,&quot;line&quot;:1,&quot;table&quot;:{&quot;header&quot;:[&quot;run&quot;,&quot;step&quot;,&quot;loss&quot;],&quot;rows&quot;:[[&quot;adam&quot;,&quot;1&quot;,&quot;1.0&quot;],[&quot;adam&quot;,&quot;2&quot;,&quot;0.6&quot;],[&quot;adam&quot;,&quot;3&quot;,&quot;0.4&quot;],[&quot;sgd&quot;,&quot;1&quot;,&quot;1.0&quot;],[&quot;sgd&quot;,&quot;2&quot;,&quot;0.8&quot;],[&quot;sgd&quot;,&quot;3&quot;,&quot;0.7&quot;]]}}],&quot;fontSize&quot;:24,&quot;fontFamily&quot;:&quot;sans-serif&quot;,&quot;color&quot;:&quot;#0f172a&quot;,&quot;xlabel&quot;:&quot;step&quot;,&quot;ylabel&quot;:&quot;loss&quot;,&quot;auto&quot;:{&quot;x&quot;:[0.88,3.12],&quot;y&quot;:[0.36400000000000005,1.036],&quot;z&quot;:{}}}" style="position:absolute; inset:0;">
+<svg class="gl-plot-svg" xmlns="http://www.w3.org/2000/svg" width="1100" height="900" viewBox="0 0 1100 900" style="position:absolute;left:0;top:0;overflow:visible">
+<defs>
+<clipPath id="glc-1200-192-9512-7944">
+<rect x="120" y="19.200000000000003" width="951.2" height="794.4"/>
+</clipPath>
+</defs>
+<path d="M171.0 19.200000000000003V813.6M255.9 19.200000000000003V813.6M340.8 19.200000000000003V813.6M425.7 19.200000000000003V813.6M510.7 19.200000000000003V813.6M595.6 19.200000000000003V813.6M680.5 19.200000000000003V813.6M765.5 19.200000000000003V813.6M850.4 19.200000000000003V813.6M935.3 19.200000000000003V813.6M1020.2 19.200000000000003V813.6M120 771.0H1071.2M120 711.9H1071.2M120 652.8H1071.2M120 593.7H1071.2M120 534.6H1071.2M120 475.5H1071.2M120 416.4H1071.2M120 357.3H1071.2M120 298.2H1071.2M120 239.1H1071.2M120 180.0H1071.2M120 120.9H1071.2M120 61.8H1071.2" stroke="#0f172a" stroke-opacity="0.12" stroke-width="1" fill="none"/>
+<g clip-path="url(#glc-1200-192-9512-7944)">
+<path d="M171.0 61.8L595.6 534.6L1020.2 771.0" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M171.0 61.8L595.6 298.2L1020.2 416.4" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M120 19.200000000000003V813.6H1071.2" stroke="#0f172a" stroke-opacity="0.7" stroke-width="1.5" fill="none"/>
+<g fill="#0f172a" font-size="19.2" font-family="sans-serif">
+<text x="171.0" y="840.5" text-anchor="middle">1.0</text>
+<text x="255.9" y="840.5" text-anchor="middle">1.2</text>
+<text x="340.8" y="840.5" text-anchor="middle">1.4</text>
+<text x="425.7" y="840.5" text-anchor="middle">1.6</text>
+<text x="510.7" y="840.5" text-anchor="middle">1.8</text>
+<text x="595.6" y="840.5" text-anchor="middle">2.0</text>
+<text x="680.5" y="840.5" text-anchor="middle">2.2</text>
+<text x="765.5" y="840.5" text-anchor="middle">2.4</text>
+<text x="850.4" y="840.5" text-anchor="middle">2.6</text>
+<text x="935.3" y="840.5" text-anchor="middle">2.8</text>
+<text x="1020.2" y="840.5" text-anchor="middle">3.0</text>
+<text x="110.4" y="777.8" text-anchor="end">0.40</text>
+<text x="110.4" y="718.7" text-anchor="end">0.45</text>
+<text x="110.4" y="659.5" text-anchor="end">0.50</text>
+<text x="110.4" y="600.4" text-anchor="end">0.55</text>
+<text x="110.4" y="541.3" text-anchor="end">0.60</text>
+<text x="110.4" y="482.2" text-anchor="end">0.65</text>
+<text x="110.4" y="423.1" text-anchor="end">0.70</text>
+<text x="110.4" y="364.0" text-anchor="end">0.75</text>
+<text x="110.4" y="304.9" text-anchor="end">0.80</text>
+<text x="110.4" y="245.8" text-anchor="end">0.85</text>
+<text x="110.4" y="186.7" text-anchor="end">0.90</text>
+<text x="110.4" y="127.6" text-anchor="end">0.95</text>
+<text x="110.4" y="68.5" text-anchor="end">1.00</text>
+</g>
+</svg>
+<div class="gl-plot-label" style="position:absolute; left:120px; width:951.2px; bottom:3.5999999999999996px; text-align:center; font-size:24px; font-family:sans-serif; color:#0f172a;">
+<p>step</p>
+</div>
+<div class="gl-plot-label" style="position:absolute; left:4.800000000000001px; top:416.4px; width:794.4px; transform:translate(-50%, -50%) rotate(-90deg) translateY(16.799999999999997px); transform-origin:center; text-align:center; font-size:24px; font-family:sans-serif; color:#0f172a;">
+<p>loss</p>
+</div>
+<div class="gl-plot-legend" style="position:absolute; right:40.8px; top:28.800000000000004px; padding:4.800000000000001px 9.600000000000001px; background:rgba(255,255,255,0.75); border-radius:4.800000000000001px; font-size:24px; font-family:sans-serif; color:#0f172a; font-size:19.200000000000003px;">
+<div data-gl-legend-layer="0" style="display:flex; align-items:center; gap:9.600000000000001px;">
+<svg width="38.400000000000006" height="14.399999999999999">
+<line x1="0" y1="7.199999999999999" x2="38.400000000000006" y2="7.199999999999999" stroke="#2563eb" stroke-width="3"/>
+</svg>
+<span>
+<p>adam</p>
+</span>
+</div>
+<div data-gl-legend-layer="1" style="display:flex; align-items:center; gap:9.600000000000001px;">
+<svg width="38.400000000000006" height="14.399999999999999">
+<line x1="0" y1="7.199999999999999" x2="38.400000000000006" y2="7.199999999999999" stroke="#dc2626" stroke-width="3"/>
+</svg>
+<span>
+<p>sgd</p>
+</span>
+</div>
+</div>
+</div>
+</div>
+<div class="el element-table" data-glid="42" style="position: absolute; left:1200px; top:100px;width:680px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:28px;font-family:sans-serif;color:#0f172a;">
+<table class="gl-table borders-horizontal" style="--rule: #0f172a; --header-bg: transparent;">
+<colgroup>
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+</colgroup>
+<tbody>
+<tr class="gl-table-header">
+<th data-r="1" data-c="1">
+<p>run</p>
+</th>
+<th data-r="1" data-c="2">
+<p>step</p>
+</th>
+<th data-r="1" data-c="3">
+<p>loss</p>
+</th>
+</tr>
+<tr>
+<td data-r="2" data-c="1">
+<p>adam</p>
+</td>
+<td data-r="2" data-c="2">
+<p>1</p>
+</td>
+<td data-r="2" data-c="3">
+<p>1.0</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="slide " id="slide-4" data-source="4" data-steps="2" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-right" data-glid="2" style="position: absolute; left:1500px; top:1020px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:right;">
+<p>5 / 6</p>
+</div>
+<div class="el element-text align-left" data-glid="3" style="position: absolute; left:40px; top:1020px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Features · Drawing</p>
+</div>
+<div class="el element-text align-center" data-glid="51" style="position: absolute; left:100px; top:40px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:56px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Glue, macros and paths</p>
+</div>
+<div class="el element-glue" data-glid="52" style="position: absolute; left:100px; top:600px;width:1700px; height:300px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;display:none;">
+</div>
+<div class="el element-shape" data-glid="53" style="position: absolute; left:100px; top:650px;width:400px; height:200px;background-color:#f59e0b;border: 2px solid #475569;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#f59e0b;border:2px solid #475569;">
+</div>
+</div>
+<div class="el element-shape" data-glid="54" style="position: absolute; left:540px; top:650px;width:200px; height:200px;background-color:#cbd5e1;border: 2px solid #475569;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#cbd5e1;border:2px solid #475569;border-radius:50%;">
+</div>
+</div>
+<div class="el element-macro" data-glid="55" style="position: absolute; left:100px; top:250px;width:400px; height:160px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div style="position:absolute; left:0; top:0; width:400px; height:160px; transform:scale(1, 1); transform-origin:0 0;">
+<div class="el element-shape" data-glid="null" style="position: absolute; left:0px; top:0px;width:400px; height:160px;background-color:#dbeafe;border: 3px solid #1d4ed8;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#dbeafe;border:3px solid #1d4ed8;border-radius:24px;">
+</div>
+</div>
+<div class="el element-text align-center" data-glid="null" style="position: absolute; left:0px; top:0px;width:400px; height:160px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:44px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>First</p>
+</div>
+</div>
+</div>
+<div class="el element-macro" data-glid="56" style="position: absolute; left:700px; top:250px;width:400px; height:160px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div style="position:absolute; left:0; top:0; width:400px; height:160px; transform:scale(1, 1); transform-origin:0 0;">
+<div class="el element-shape" data-glid="null" style="position: absolute; left:0px; top:0px;width:400px; height:160px;background-color:#fee2e2;border: 3px solid #1d4ed8;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#fee2e2;border:3px solid #1d4ed8;border-radius:24px;">
+</div>
+</div>
+<div class="el element-text align-center" data-glid="null" style="position: absolute; left:0px; top:0px;width:400px; height:160px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:44px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Badge</p>
+</div>
+</div>
+</div>
+<div class="el element-path" data-glid="57" style="position: absolute; left:500px; top:329.5px;width:200px; height:1px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
+<svg class="path-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 200 1" preserveAspectRatio="none" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;">
+<defs>
+<marker id="gl-m2-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+<path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
+</marker>
+</defs>
+<path d="M0,0.5 C80,0.5 120,0.5 200,0.5" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m2-end)"/>
+</svg>
+</div>
+<div data-step="2" class="el element-text align-center" data-glid="58" style="position: absolute; left:1300px; top:250px;width:500px; height:160px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:32px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Appears at step 2</p>
+</div>
+</div>
+<div class="slide " id="slide-5" data-source="5" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-right" data-glid="2" style="position: absolute; left:1500px; top:1020px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:right;">
+<p>6 / 6</p>
+</div>
+<div class="el element-text align-left" data-glid="3" style="position: absolute; left:40px; top:1020px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:20px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Features · Drawing</p>
+</div>
+<div class="el element-text align-left" data-glid="61" style="position: absolute; left:100px; top:100px;width:1700px; height:800px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:28px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>References</strong>
+</p>
+<ol>
+<li>Knuth, D. E. (1984). <em>The TeXbook</em>. Addison-Wesley.</li>
+<li>Lamport, L. (1994). <em>LaTeX: A Document Preparation System</em>. Addison-Wesley.</li>
+</ol>
+</div>
+</div>
+</div>
+        <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide</div>
+        <script type="application/json" id="gluon-notes">["","Notes are not in the export.","","","",""]</script>
+        <script>window.GLUON_START = { slide: 0, step: 1 };</script>
+        <script>/* inlined: not compared */</script>
+<script>/* inlined: not compared */</script>
+</body>
+</html>

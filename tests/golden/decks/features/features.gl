@@ -1,0 +1,102 @@
+# A deck using most features: its export is compared with tests/golden/expected/features.html
+.project {Features} version:2 width:1920 height:1080 grid:20 citestyle:numeric nextid:200 author:"A. Tester" date:2026-01-15
+.palette primary:#1d4ed8 accent:#f59e0b dark:#0f172a light:#f1f5f9 muted:#64748b
+.vars alpha:0.05
+.res = {adam: 0.91, sgd: 0.85}
+.style.text {title} fontSize:60 fontColor:@primary textAlign:left verticalAlign:center
+
+.define {badge} width:400 height:160
+	.element.shape name:frame x:0 y:0 width:400 height:160 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
+	.element.text name:label x:0 y:0 width:400 height:160 fontSize:44 textAlign:center verticalAlign:center
+		Badge
+
+.master {Main} id:1
+.element.text id:2 x:1500 y:1020 width:380 height:40 fontSize:20 textAlign:right
+	\slidenumber / \totalslides
+.element.text id:3 x:40 y:1020 width:1000 height:40 fontSize:20 textAlign:left
+	\presentationtitle · \sectiontitle
+
+.section {Text}
+
+.slide {Title} id:10 master:none
+.element.text id:11 x:160 y:330 width:1600 height:200 fontSize:84 textAlign:center
+	# \presentationtitle
+	\author · \date
+
+.slide {Markdown, math and citations} id:20
+.notes
+	Notes are not in the export.
+.element.text id:21 style:title x:100 y:40 width:1700 height:120
+	Markdown, math and citations
+.element.text id:22 x:100 y:200 width:900 height:600 fontSize:32 textAlign:left verticalAlign:top
+	- **bold**, *italic*, `\cite{code}` as written
+	- inline $e^{i\pi} + 1 = 0$ and \textcolor{red}{red}
+	- cited \cite{knuth1984} and \citet{lamport1994}
+	- the error is \var{alpha}[%.2f], adam's .res.adam
+
+	$$\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}$$
+.element.columns id:23 x:1050 y:200 width:800 height:400 gap:40 divider:line fontSize:28
+	.column width:60
+	Left column with $x^2$
+	.column width:40 valign:center align:center
+	Right
+.element.table id:24 x:1050 y:650 width:800 height:300 header:yes borders:horizontal stripes:yes fontSize:24
+	.col 3 align:right format:%.2e
+	| Method | Iterations | Error |
+	| NGD | 120 | 0.00123 |
+	| Adam | 300 | 0.0456 |
+
+.section {Plots}
+
+.slide {Plots} id:30
+.element.slider id:31 x:100 y:960 width:600 height:70 var:mu min:-3 max:3 step:0.1 value:0.5 label:"$\mu$" format:%.1f
+.element.plot id:32 x:60 y:40 width:900 height:880 lang:python xmin:-6 xmax:6 ymin:0 ymax:0.85 xlabel:"$x$"
+	.hist samples:3000 bins:40 density:yes color:@muted label:"samples"
+	y = normal(mu, 1)
+	.curve color:@primary width:4 label:"$\mathcal{N}(\mu,1)$"
+	y = exp(-(x - mu)**2 / 2) / sqrt(2*pi)
+	.fill from:mu-1 to:mu+1 color:@primary opacity:0.2
+	y = exp(-(x - mu)**2 / 2) / sqrt(2*pi)
+	.vline x:mu label:"μ"
+	.curve color:@muted dash:dashed label:"standard" lang:latex
+	\frac{1}{\sqrt{2\pi}} e^{-x^2/2}
+.element.plot id:33 x:1000 y:40 width:880 height:880 lang:matplotlib
+	import numpy as np
+	import matplotlib.pyplot as plt
+	x = np.linspace(0, 10, 200)
+	y = np.sin(x + mu)
+	plt.plot(x, y, 'C0', lw=2, label='sin')
+	plt.fill_between(x, y, where=y > 0, alpha=0.3)
+	plt.title(f"$\\mu = {mu:.1f}$")
+	plt.legend()
+
+.slide {Data} id:40
+.element.plot id:41 x:60 y:40 width:1100 height:900 xlabel:"step" ylabel:"loss"
+	.line data:{data/runs.csv} x:step y:loss group:run
+.element.table id:42 x:1200 y:100 width:680 height:400 header:yes
+	.data {data/runs.csv} sync:no rows:6
+	| run | step | loss |
+	| adam | 1 | 1.0 |
+
+.section {Drawing}
+
+.slide {Glue, macros and paths} id:50 layout:title-content
+.element.text id:51 x:100 y:40 width:1700 height:120 fontSize:56
+	Glue, macros and paths
+.element.glue id:52 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
+.element.shape id:53 on:row width:400 height:200 bg:@accent
+.element.shape id:54 on:row width:200 height:200 kind:ellipse
+.macro.badge id:55 x:100 y:250 width:400 height:160
+	::label
+		First
+.macro.badge id:56 x:700 y:250 width:400 height:160
+	::frame bg:#fee2e2
+.element.path id:57 from:55@right to:56@left route:curved end:arrow strokeWidth:4 x:0 y:0 width:10 height:10
+	0 0
+	1 1
+.element.text id:58 step:2 x:1300 y:250 width:500 height:160 fontSize:32
+	Appears at step 2
+
+.slide {References} id:60
+.element.text id:61 x:100 y:100 width:1700 height:800 fontSize:28 textAlign:left verticalAlign:top
+	\printbibliography

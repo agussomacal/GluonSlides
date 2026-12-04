@@ -59,7 +59,7 @@ def find_chromium_browser():
     return next((c for c in candidates if c and os.path.isfile(c)), None)
 
 
-def print_html_to_pdf(html_path, pdf_path=None, wait_ms=4000):
+def print_html_to_pdf(html_path, pdf_path=None, wait_ms=4000, browser=None):
     """Render an HTML file to a vector PDF with a headless Chromium-family browser."""
     try:
         if not html_path or not os.path.isfile(html_path):
@@ -67,7 +67,7 @@ def print_html_to_pdf(html_path, pdf_path=None, wait_ms=4000):
         if not pdf_path:
             pdf_path = os.path.splitext(html_path)[0] + ".pdf"
 
-        browser = find_chromium_browser()
+        browser = browser or find_chromium_browser()
         if not browser:
             return {"success": False, "error": "No Chromium-family browser found for headless PDF export."}
 

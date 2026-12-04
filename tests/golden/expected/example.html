@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-equations="center">
+<head>
+<meta charset="UTF-8">
+<title>Results that update</title>
+        <style>/* inlined: not compared */</style>
+        <style>/* ==========================================================================
+   Dedicated Text, Markdown, List, and KaTeX Styles
+   ==================================================================---------
+   Alignment contract (edit mode and rendered mode behave the same):
+   - Vertical alignment: the flex container (.element-text) handles it via
+     justify-content — block children stack in flow.
+   - Horizontal alignment: handled by text-align on .element-text, which
+     every child must ALLOW TO INHERIT. No child may force its own
+     centering (no display:inline-block + margin:auto, no
+     text-align:center !important on full-width blocks).
+   ========================================================================== */
+
+.element-text {
+    padding: 12px;
+    outline: none;
+    border-radius: 4px;
+    word-break: break-word;
+    cursor: text;
+    overflow: visible;
+    line-height: 1.15;
+
+    /* Flex container for the text box.
+       NOTE: no white-space: pre-wrap here — it preserves newlines in the
+       generated markup as phantom anonymous flex items, which breaks
+       justify-content: flex-end (content floats above an invisible line). */
+    display: flex;
+    flex-direction: column;
+}
+
+/* LISTS: plain blocks following the box's text-align.
+   Markers: left-aligned and centered boxes keep the classic outside
+   gutter; right-aligned boxes switch to inside markers so the bullet
+   travels with the text to the right edge. */
+.element-text ul,
+.element-text ol {
+    margin: 0;
+    padding-left: 1.4em;
+    text-align: inherit;
+}
+
+.element-text.align-right ul,
+.element-text.align-right ol {
+    list-style-position: inside;
+    padding-left: 0;
+}
+
+/* All direct children flow as normal blocks inside the flex column.
+   Blocks stretch to full row width, so text-align governs their content. */
+.element-text > * {
+    margin: 0;
+    max-width: 100%;
+}
+
+.element-text p {
+    margin: 0;
+    line-height: inherit;
+    text-align: inherit;
+}
+
+.element-text ul li,
+.element-text ol li {
+    text-align: inherit;
+}
+
+.element-text li {
+    margin-bottom: 0;
+}
+
+/* DISPLAY EQUATIONS ($$...$$): centred in their box, as in LaTeX, whatever
+   the text's alignment. With the project setting "aligned with the text"
+   (.project ... equations:text -> html[data-equations="text"]) they follow
+   the box's alignment instead, like LaTeX's fleqn option. */
+.element-text .katex-display,
+.slide .katex-display {
+    text-align: center;
+    display: block;
+    margin: 0.5em 0;
+    width: auto;
+    max-width: 100%;
+}
+
+/* INLINE math spans simply follow surrounding text — no rules needed. */
+
+.katex-mathml {
+    display: none !important;
+}
+
+.element-text .katex-display > .katex,
+.slide .katex-display > .katex,
+.gl-column-text .katex-display > .katex,
+.gl-table .katex-display > .katex {
+    text-align: center;
+}
+html[data-equations="text"] .katex-display,
+html[data-equations="text"] .katex-display > .katex {
+    text-align: inherit;
+}
+
+/* CENTERED lists: shrink to content and center as a unit, so the
+   markers hug the centered text (PowerPoint-style) instead of sitting
+   in a left gutter. Scoped to .align-center only. */
+.element-text.align-center ul,
+.element-text.align-center ol {
+    width: fit-content;
+    margin: 0 auto;
+}
+/* A citation whose key is not in bibliography.bib (core/citations.js). */
+.cite-missing {
+    color: #b91c1c;
+    background: rgba(254, 202, 202, 0.6);
+    border-radius: 3px;
+    padding: 0 0.2em;
+    font-weight: 600;
+}
+
+/* Columns (elements/columns/columns.js): also in exports */
+.gl-columns { display: grid; width: 100%; height: 100%; box-sizing: border-box; }
+.gl-column { display: flex; flex-direction: column; min-width: 0; overflow: hidden; box-sizing: border-box; }
+.gl-column-text { outline: none; min-height: 1em; overflow-wrap: anywhere; }
+.gl-column-text > :first-child { margin-top: 0; }
+.gl-column-text > :last-child { margin-bottom: 0; }
+.gl-column-text img.md-image { max-width: 100%; height: auto; display: block; margin: 0.3em auto; }
+/* Markdown images in text boxes */
+img.md-image { max-width: 100%; height: auto; }
+/* Column text: the same paragraphs, lists and equations as a text box */
+.gl-column-text { line-height: 1.15; word-break: break-word; }
+.gl-column-text p { margin: 0 0 0.45em; }
+.gl-column-text ul, .gl-column-text ol { margin: 0 0 0.45em; padding-left: 1.4em; text-align: inherit; }
+.gl-column-text ul { list-style: disc outside; }
+.gl-column-text ol { list-style: decimal outside; }
+.gl-column-text ul ul { list-style-type: circle; }
+.gl-column-text li { margin-bottom: 0.15em; }
+.gl-column-text .katex-display { text-align: center; margin: 0.4em 0; }
+.gl-column[style*="text-align: center"] .gl-column-text ul,
+.gl-column[style*="text-align: center"] .gl-column-text ol { width: fit-content; margin-left: auto; margin-right: auto; }
+
+/* Tables (elements/table/table.js): also in exports */
+.gl-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font: inherit; color: inherit; }
+.gl-table td, .gl-table th { padding: 0.25em 0.55em; vertical-align: middle; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.gl-table th { font-weight: 700; background: var(--header-bg, transparent); }
+.gl-table td > p, .gl-table th > p { margin: 0; }
+.gl-table td img.md-image, .gl-table th img.md-image { max-height: 3em; }
+.gl-table.borders-horizontal { border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
+.gl-table.borders-horizontal .gl-table-header th { border-bottom: 1px solid var(--rule); }
+.gl-table.borders-all td, .gl-table.borders-all th { border: 1px solid var(--rule); }
+.gl-table.stripes tbody tr:nth-child(even):not(.gl-table-header) td { background: color-mix(in srgb, var(--rule) 7%, transparent); }
+</style>
+        <style>
+</style>
+        <style>
+            body { background: #000000; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; overflow: hidden; cursor: default; }
+            .slide-wrapper { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; position: relative; }
+            .slide { display: none; transform-origin: center center; }
+            .slide.active { display: block; }
+            [data-step], [data-until] { transition: opacity 0.25s ease; }
+            .step-hidden { opacity: 0; visibility: hidden; }
+            .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
+            .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; } /* a colour key's legend: a key turned off */
+            .gl-colorkey .gl-key.off .gl-key-swatch { filter: grayscale(1); }
+            .gluon-blank { position: fixed; inset: 0; z-index: 2000; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+            .gluon-blank.black { background: #000000; opacity: 1; }
+            .gluon-blank.white { background: #ffffff; opacity: 1; }
+            .gluon-counter { position: fixed; right: 24px; bottom: 20px; z-index: 2001; padding: 6px 12px; border-radius: 6px; background: rgba(15, 23, 42, 0.85); color: #e2e8f0; font: 14px system-ui, sans-serif; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+            .gluon-counter.visible { opacity: 1; }
+            .nav-hint { position: fixed; bottom: 20px; color: #94a3b8; font-size: 14px; pointer-events: none; z-index: 1000; transition: opacity 0.6s; }
+            .nav-hint.hidden { opacity: 0; }
+            .print-pages { display: none; }
+
+            /* Presenter view (present/viewer.js) */
+            body.gluon-presenter { display: block; background: #0b1120; color: #e2e8f0; font-family: system-ui, sans-serif; }
+            body.gluon-presenter .slide-wrapper, body.gluon-presenter .nav-hint { display: none; }
+            .gp { position: fixed; inset: 0; display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: auto 1fr 1fr; gap: 12px; padding: 12px; box-sizing: border-box; }
+            .gp-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 15px; }
+            .gp-timer { font: 600 30px/1 ui-monospace, monospace; color: #f8fafc; min-width: 110px; }
+            .gp-timer.paused { color: #f59e0b; }
+            .gp-clock { color: #94a3b8; font-size: 18px; margin-left: 8px; }
+            .gp-pos { color: #cbd5e1; margin-left: 16px; }
+            .gp-spacer { flex: 1; }
+            .gp-audience { color: #f59e0b; }
+            .gp button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+            .gp button:hover { background: #334155; }
+            .gp button.on { background: #f8fafc; color: #0f172a; }
+            .gp-current { grid-row: 2 / 4; }
+            .gp section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+            .gp-label { display: flex; align-items: center; gap: 6px; color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+            .gp-label button { padding: 1px 7px; font-size: 12px; text-transform: none; }
+            .gp-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+            .gp-current .gp-stage { cursor: pointer; }
+            .gp-current .gp-stage.blanked::after { content: 'Audience sees a blank screen'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); color: #f8fafc; font-size: 18px; }
+            .gp-copy { position: absolute !important; display: block !important; transform-origin: top left; box-shadow: 0 8px 24px rgba(0,0,0,0.5) !important; }
+            .gp-end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #64748b; border: 1px dashed #334155; border-radius: 6px; }
+            .gp-notes-text { flex: 1; overflow: auto; white-space: pre-wrap; line-height: 1.45; background: #111827; border: 1px solid #1f2937; border-radius: 6px; padding: 12px 14px; color: #f1f5f9; }
+            .gp-notes-text.empty { color: #64748b; font-style: italic; }
+
+            @page { size: 1920px 1080px; margin: 0; }
+            @media print {
+                body { height: auto; display: block; background: #ffffff; }
+                /* Printing (vector PDF): one page per build step, made by the viewer. */
+                .slide-wrapper { width: auto; height: auto; display: block; position: static; }
+                body:has(> .print-pages) .slide-wrapper { display: none !important; }
+                .print-pages { display: block !important; }
+                .slide { display: block !important; position: relative !important; left: 0 !important; top: 0 !important; margin: 0 !important; transform: none !important; box-shadow: none !important; border-radius: 0 !important; page-break-after: always; break-after: page; }
+                .slide:last-child { page-break-after: auto; break-after: auto; }
+                .step-hidden { opacity: 1 !important; visibility: visible !important; }
+                .nav-hint, .gluon-blank, .gluon-counter, .gp { display: none !important; }
+            }
+        </style>
+</head>
+<body>
+<div class="slide-wrapper">
+<div class="slide active" id="slide-0" data-source="0" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-left" data-glid="11" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Results that update</p>
+</div>
+<div class="el element-text align-left" data-glid="12" style="position: absolute; left:100px; top:220px;width:1700px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>The next slides read <strong>data/runs.csv</strong> and <strong>data/summary.json</strong>, which the script <strong>make_results.py</strong> (in this project's folder) writes.</p>
+<p>Run it again (<code>python make_results.py</code> in this folder, or from your editor) and watch the slides change by themselves: the plot, the numbers, the colours.</p>
+<p>🗂 <strong>Project files</strong> in the sidebar shows these files and what uses each.</p>
+<p>Try it the other way too: drop a CSV of yours on a slide.</p>
+</div>
+</div>
+<div class="slide " id="slide-1" data-source="1" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-left" data-glid="21" style="position: absolute; left:100px; top:40px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Loss per run (<span data-glvar="steps" class="gl-var">20</span> steps)</p>
+</div>
+<div class="el element-plot" data-glid="22" style="position: absolute; left:80px; top:170px;width:1300px; height:820px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-size:28px;font-family:sans-serif;color:inherit;">
+<div class="gl-plot" data-gl-plot="{&quot;width&quot;:1300,&quot;height&quot;:820,&quot;xscale&quot;:&quot;&quot;,&quot;yscale&quot;:&quot;&quot;,&quot;xticks&quot;:&quot;&quot;,&quot;yticks&quot;:&quot;&quot;,&quot;aspect&quot;:&quot;&quot;,&quot;axes&quot;:&quot;&quot;,&quot;grid&quot;:&quot;yes&quot;,&quot;lang&quot;:&quot;python&quot;,&quot;layers&quot;:[{&quot;lang&quot;:&quot;python&quot;,&quot;data&quot;:&quot;data/runs.csv&quot;,&quot;x&quot;:&quot;step&quot;,&quot;y&quot;:&quot;loss&quot;,&quot;group&quot;:&quot;run&quot;,&quot;colors&quot;:&quot;runcol&quot;,&quot;show&quot;:&quot;=runcol.shown&quot;,&quot;width&quot;:&quot;4&quot;,&quot;kind&quot;:&quot;line&quot;,&quot;code&quot;:&quot;&quot;,&quot;line&quot;:1,&quot;table&quot;:{&quot;header&quot;:[&quot;run&quot;,&quot;step&quot;,&quot;loss&quot;],&quot;rows&quot;:[[&quot;adam&quot;,&quot;1&quot;,&quot;0.8201&quot;],[&quot;adam&quot;,&quot;2&quot;,&quot;0.6557&quot;],[&quot;adam&quot;,&quot;3&quot;,&quot;0.5325&quot;],[&quot;adam&quot;,&quot;4&quot;,&quot;0.4288&quot;],[&quot;adam&quot;,&quot;5&quot;,&quot;0.3345&quot;],[&quot;adam&quot;,&quot;6&quot;,&quot;0.2719&quot;],[&quot;adam&quot;,&quot;7&quot;,&quot;0.2410&quot;],[&quot;adam&quot;,&quot;8&quot;,&quot;0.1836&quot;],[&quot;adam&quot;,&quot;9&quot;,&quot;0.1781&quot;],[&quot;adam&quot;,&quot;10&quot;,&quot;0.1590&quot;],[&quot;adam&quot;,&quot;11&quot;,&quot;0.1153&quot;],[&quot;adam&quot;,&quot;12&quot;,&quot;0.0783&quot;],[&quot;adam&quot;,&quot;13&quot;,&quot;0.0936&quot;],[&quot;adam&quot;,&quot;14&quot;,&quot;0.1001&quot;],[&quot;adam&quot;,&quot;15&quot;,&quot;0.0553&quot;],[&quot;adam&quot;,&quot;16&quot;,&quot;0.0570&quot;],[&quot;adam&quot;,&quot;17&quot;,&quot;0.0591&quot;],[&quot;adam&quot;,&quot;18&quot;,&quot;0.0741&quot;],[&quot;adam&quot;,&quot;19&quot;,&quot;0.0462&quot;],[&quot;adam&quot;,&quot;20&quot;,&quot;0.0439&quot;],[&quot;sgd&quot;,&quot;1&quot;,&quot;1.1137&quot;],[&quot;sgd&quot;,&quot;2&quot;,&quot;0.9969&quot;],[&quot;sgd&quot;,&quot;3&quot;,&quot;0.9062&quot;],[&quot;sgd&quot;,&quot;4&quot;,&quot;0.7988&quot;],[&quot;sgd&quot;,&quot;5&quot;,&quot;0.7249&quot;],[&quot;sgd&quot;,&quot;6&quot;,&quot;0.6248&quot;],[&quot;sgd&quot;,&quot;7&quot;,&quot;0.5686&quot;],[&quot;sgd&quot;,&quot;8&quot;,&quot;0.5187&quot;],[&quot;sgd&quot;,&quot;9&quot;,&quot;0.4317&quot;],[&quot;sgd&quot;,&quot;10&quot;,&quot;0.4053&quot;],[&quot;sgd&quot;,&quot;11&quot;,&quot;0.3626&quot;],[&quot;sgd&quot;,&quot;12&quot;,&quot;0.3389&quot;],[&quot;sgd&quot;,&quot;13&quot;,&quot;0.3370&quot;],[&quot;sgd&quot;,&quot;14&quot;,&quot;0.2870&quot;],[&quot;sgd&quot;,&quot;15&quot;,&quot;0.2134&quot;],[&quot;sgd&quot;,&quot;16&quot;,&quot;0.2064&quot;],[&quot;sgd&quot;,&quot;17&quot;,&quot;0.2186&quot;],[&quot;sgd&quot;,&quot;18&quot;,&quot;0.1840&quot;],[&quot;sgd&quot;,&quot;19&quot;,&quot;0.1693&quot;],[&quot;sgd&quot;,&quot;20&quot;,&quot;0.1560&quot;],[&quot;ngd&quot;,&quot;1&quot;,&quot;0.6866&quot;],[&quot;ngd&quot;,&quot;2&quot;,&quot;0.5136&quot;],[&quot;ngd&quot;,&quot;3&quot;,&quot;0.3653&quot;],[&quot;ngd&quot;,&quot;4&quot;,&quot;0.2568&quot;],[&quot;ngd&quot;,&quot;5&quot;,&quot;0.2071&quot;],[&quot;ngd&quot;,&quot;6&quot;,&quot;0.1526&quot;],[&quot;ngd&quot;,&quot;7&quot;,&quot;0.1175&quot;],[&quot;ngd&quot;,&quot;8&quot;,&quot;0.1083&quot;],[&quot;ngd&quot;,&quot;9&quot;,&quot;0.1257&quot;],[&quot;ngd&quot;,&quot;10&quot;,&quot;0.0963&quot;],[&quot;ngd&quot;,&quot;11&quot;,&quot;0.0799&quot;],[&quot;ngd&quot;,&quot;12&quot;,&quot;0.0496&quot;],[&quot;ngd&quot;,&quot;13&quot;,&quot;0.0684&quot;],[&quot;ngd&quot;,&quot;14&quot;,&quot;0.0624&quot;],[&quot;ngd&quot;,&quot;15&quot;,&quot;0.0501&quot;],[&quot;ngd&quot;,&quot;16&quot;,&quot;0.0771&quot;],[&quot;ngd&quot;,&quot;17&quot;,&quot;0.0800&quot;],[&quot;ngd&quot;,&quot;18&quot;,&quot;0.0361&quot;],[&quot;ngd&quot;,&quot;19&quot;,&quot;0.0610&quot;],[&quot;ngd&quot;,&quot;20&quot;,&quot;0.0543&quot;]]}}],&quot;fontSize&quot;:28,&quot;fontFamily&quot;:&quot;sans-serif&quot;,&quot;color&quot;:&quot;#0f172a&quot;,&quot;xlabel&quot;:&quot;step&quot;,&quot;ylabel&quot;:&quot;loss&quot;,&quot;auto&quot;:{&quot;x&quot;:[-0.1399999999999999,21.14],&quot;y&quot;:[-0.02855599999999999,1.178356],&quot;z&quot;:{}}}" style="position:absolute; inset:0;">
+<svg class="gl-plot-svg" xmlns="http://www.w3.org/2000/svg" width="1300" height="820" viewBox="0 0 1300 820" style="position:absolute;left:0;top:0;overflow:visible">
+<defs>
+<clipPath id="glc-1400-224-11264-6968">
+<rect x="140" y="22.400000000000002" width="1126.4" height="696.8"/>
+</clipPath>
+</defs>
+<path d="M147.4 22.400000000000002V719.1999999999999M253.3 22.400000000000002V719.1999999999999M359.1 22.400000000000002V719.1999999999999M465.0 22.400000000000002V719.1999999999999M570.9 22.400000000000002V719.1999999999999M676.7 22.400000000000002V719.1999999999999M782.6 22.400000000000002V719.1999999999999M888.5 22.400000000000002V719.1999999999999M994.3 22.400000000000002V719.1999999999999M1100.2 22.400000000000002V719.1999999999999M1206.1 22.400000000000002V719.1999999999999M140 702.7H1266.4M140 587.2H1266.4M140 471.8H1266.4M140 356.3H1266.4M140 240.8H1266.4M140 125.4H1266.4" stroke="#0f172a" stroke-opacity="0.12" stroke-width="1" fill="none"/>
+<g clip-path="url(#glc-1400-224-11264-6968)">
+<path d="M200.3 229.2L253.3 324.2L306.2 395.3L359.1 455.1L412.1 509.6L465.0 545.7L517.9 563.6L570.9 596.7L623.8 599.9L676.7 610.9L729.7 636.1L782.6 657.5L835.5 648.7L888.5 644.9L941.4 670.8L994.3 669.8L1047.3 668.6L1100.2 659.9L1153.1 676.0L1206.1 677.4" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M200.3 59.7L253.3 127.2L306.2 179.5L359.1 241.5L412.1 284.2L465.0 342.0L517.9 374.4L570.9 403.2L623.8 453.5L676.7 468.7L729.7 493.4L782.6 507.1L835.5 508.1L888.5 537.0L941.4 579.5L994.3 583.6L1047.3 576.5L1100.2 596.5L1153.1 605.0L1206.1 612.6" fill="none" stroke="#0f766e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M200.3 306.3L253.3 406.2L306.2 491.8L359.1 554.5L412.1 583.1L465.0 614.6L517.9 634.9L570.9 640.2L623.8 630.1L676.7 647.1L729.7 656.6L782.6 674.1L835.5 663.2L888.5 666.7L941.4 673.8L994.3 658.2L1047.3 656.5L1100.2 681.9L1153.1 667.5L1206.1 671.4" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M140 22.400000000000002V719.1999999999999H1266.4" stroke="#0f172a" stroke-opacity="0.7" stroke-width="1.5" fill="none"/>
+<path d="M140 702.7H1266.4" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<path d="M147.4 22.400000000000002V719.1999999999999" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<g fill="#0f172a" font-size="22.4" font-family="sans-serif">
+<text x="147.4" y="750.6" text-anchor="middle">0</text>
+<text x="253.3" y="750.6" text-anchor="middle">2</text>
+<text x="359.1" y="750.6" text-anchor="middle">4</text>
+<text x="465.0" y="750.6" text-anchor="middle">6</text>
+<text x="570.9" y="750.6" text-anchor="middle">8</text>
+<text x="676.7" y="750.6" text-anchor="middle">10</text>
+<text x="782.6" y="750.6" text-anchor="middle">12</text>
+<text x="888.5" y="750.6" text-anchor="middle">14</text>
+<text x="994.3" y="750.6" text-anchor="middle">16</text>
+<text x="1100.2" y="750.6" text-anchor="middle">18</text>
+<text x="1206.1" y="750.6" text-anchor="middle">20</text>
+<text x="128.8" y="710.6" text-anchor="end">0.0</text>
+<text x="128.8" y="595.1" text-anchor="end">0.2</text>
+<text x="128.8" y="479.6" text-anchor="end">0.4</text>
+<text x="128.8" y="364.1" text-anchor="end">0.6</text>
+<text x="128.8" y="248.7" text-anchor="end">0.8</text>
+<text x="128.8" y="133.2" text-anchor="end">1.0</text>
+</g>
+</svg>
+<div class="gl-plot-label" style="position:absolute; left:140px; width:1126.4px; bottom:4.2px; text-align:center; font-size:28px; font-family:sans-serif; color:#0f172a;">
+<p>step</p>
+</div>
+<div class="gl-plot-label" style="position:absolute; left:5.6000000000000005px; top:370.79999999999995px; width:696.8px; transform:translate(-50%, -50%) rotate(-90deg) translateY(19.599999999999998px); transform-origin:center; text-align:center; font-size:28px; font-family:sans-serif; color:#0f172a;">
+<p>loss</p>
+</div>
+</div>
+</div>
+<div class="el element-colorkey" data-glid="23" style="position: absolute; left:1440px; top:200px;width:400px; height:220px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:34px;font-family:sans-serif;color:inherit;">
+<div class="gl-input gl-colorkey" data-glinput="runcol.shown" data-gltype="keys" data-glclickable="yes"
+        style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-start; font-size:34px; overflow:hidden;">
+<div class="gl-colorkey-title" style="font-weight:600; margin-bottom:6.800000000000001px;">
+<p>Runs</p>
+</div>
+<button type="button" class="gl-key" data-glkey="adam"
+        style="display:flex; align-items:center; gap:13.600000000000001px; font:inherit; color:inherit; background:transparent; border:0; padding:2.72px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:37.400000000000006px; height:23.799999999999997px; border-radius:5.1px; background:#1d4ed8;">
+</span>
+        <span>adam</span>
+</button>
+<button type="button" class="gl-key" data-glkey="sgd"
+        style="display:flex; align-items:center; gap:13.600000000000001px; font:inherit; color:inherit; background:transparent; border:0; padding:2.72px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:37.400000000000006px; height:23.799999999999997px; border-radius:5.1px; background:#0f766e;">
+</span>
+        <span>sgd</span>
+</button>
+<button type="button" class="gl-key" data-glkey="ngd"
+        style="display:flex; align-items:center; gap:13.600000000000001px; font:inherit; color:inherit; background:transparent; border:0; padding:2.72px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:37.400000000000006px; height:23.799999999999997px; border-radius:5.1px; background:#f59e0b;">
+</span>
+        <span>ngd</span>
+</button>
+</div>
+</div>
+<div class="el element-text align-left" data-glid="24" style="position: absolute; left:1440px; top:470px;width:420px; height:500px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>A colour key</strong>: each run its colour, the same in every plot that says <code>colors:runcol</code>.</p>
+<p>Click it once, then click a run to hide it (while presenting too).</p>
+</div>
+</div>
+<div class="slide " id="slide-2" data-source="2" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-text align-left" data-glid="31" style="position: absolute; left:100px; top:40px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Pick a run</p>
+</div>
+<div class="el element-choice" data-glid="32" style="position: absolute; left:100px; top:200px;width:620px; height:80px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:34px;font-family:sans-serif;color:inherit;">
+<div class="gl-input" style="position:absolute; inset:0; display:flex; align-items:center; gap:13.600000000000001px; font-size:34px;">
+<span class="gl-input-label">
+<p>Run</p>
+</span>
+<select data-glinput="pick" data-gltype="choice" 
+        style="flex:1; min-width:0; font:inherit; padding:0.1em 0.2em; border:1px solid currentColor; border-radius:0.2em; background:transparent; color:inherit; accent-color:#2563eb;">
+<option value="adam" selected>adam</option>
+<option value="sgd" >sgd</option>
+<option value="ngd" >ngd</option>
+</select>
+</div>
+</div>
+<div class="el element-shape" data-glid="33" data-glbind="{&quot;bg&quot;:&quot;runcol[pick]&quot;}" style="position: absolute; left:100px; top:330px;width:620px; height:330px;background-color:#1d4ed8;border: 2px solid #475569;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#1d4ed8;border:2px solid #475569;">
+</div>
+</div>
+<div class="el element-text align-center" data-glid="34" style="position: absolute; left:120px; top:350px;width:580px; height:290px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#ffffff;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>
+<strong>
+<span data-glvar="pick" class="gl-var">adam</span>
+</strong>
+</p>
+<p>loss <span data-glfmt="%.3f" data-glvar="summary[pick].loss" class="gl-var">0.044</span>
+</p>
+<p>accuracy <span data-glfmt="%.1%" data-glvar="summary[pick].acc" class="gl-var">97.1%</span>
+</p>
+</div>
+<div class="el element-text align-left" data-glid="35" style="position: absolute; left:100px; top:700px;width:620px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:26px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>The box takes the run's colour (<code>=runcol[pick]</code>), the numbers come from data/summary.json (<code>.summary[pick].acc</code>), the plot shows only the run picked (<code>show:"=pick"</code>).</p>
+</div>
+<div class="el element-plot" data-glid="36" style="position: absolute; left:780px; top:200px;width:1060px; height:780px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-size:28px;font-family:sans-serif;color:inherit;">
+<div class="gl-plot" data-gl-plot="{&quot;width&quot;:1060,&quot;height&quot;:780,&quot;xscale&quot;:&quot;&quot;,&quot;yscale&quot;:&quot;&quot;,&quot;xticks&quot;:&quot;&quot;,&quot;yticks&quot;:&quot;&quot;,&quot;aspect&quot;:&quot;&quot;,&quot;axes&quot;:&quot;&quot;,&quot;grid&quot;:&quot;yes&quot;,&quot;lang&quot;:&quot;python&quot;,&quot;layers&quot;:[{&quot;lang&quot;:&quot;python&quot;,&quot;data&quot;:&quot;data/runs.csv&quot;,&quot;x&quot;:&quot;step&quot;,&quot;y&quot;:&quot;loss&quot;,&quot;group&quot;:&quot;run&quot;,&quot;colors&quot;:&quot;runcol&quot;,&quot;show&quot;:&quot;=pick&quot;,&quot;width&quot;:&quot;5&quot;,&quot;kind&quot;:&quot;line&quot;,&quot;code&quot;:&quot;&quot;,&quot;line&quot;:1,&quot;table&quot;:{&quot;header&quot;:[&quot;run&quot;,&quot;step&quot;,&quot;loss&quot;],&quot;rows&quot;:[[&quot;adam&quot;,&quot;1&quot;,&quot;0.8201&quot;],[&quot;adam&quot;,&quot;2&quot;,&quot;0.6557&quot;],[&quot;adam&quot;,&quot;3&quot;,&quot;0.5325&quot;],[&quot;adam&quot;,&quot;4&quot;,&quot;0.4288&quot;],[&quot;adam&quot;,&quot;5&quot;,&quot;0.3345&quot;],[&quot;adam&quot;,&quot;6&quot;,&quot;0.2719&quot;],[&quot;adam&quot;,&quot;7&quot;,&quot;0.2410&quot;],[&quot;adam&quot;,&quot;8&quot;,&quot;0.1836&quot;],[&quot;adam&quot;,&quot;9&quot;,&quot;0.1781&quot;],[&quot;adam&quot;,&quot;10&quot;,&quot;0.1590&quot;],[&quot;adam&quot;,&quot;11&quot;,&quot;0.1153&quot;],[&quot;adam&quot;,&quot;12&quot;,&quot;0.0783&quot;],[&quot;adam&quot;,&quot;13&quot;,&quot;0.0936&quot;],[&quot;adam&quot;,&quot;14&quot;,&quot;0.1001&quot;],[&quot;adam&quot;,&quot;15&quot;,&quot;0.0553&quot;],[&quot;adam&quot;,&quot;16&quot;,&quot;0.0570&quot;],[&quot;adam&quot;,&quot;17&quot;,&quot;0.0591&quot;],[&quot;adam&quot;,&quot;18&quot;,&quot;0.0741&quot;],[&quot;adam&quot;,&quot;19&quot;,&quot;0.0462&quot;],[&quot;adam&quot;,&quot;20&quot;,&quot;0.0439&quot;],[&quot;sgd&quot;,&quot;1&quot;,&quot;1.1137&quot;],[&quot;sgd&quot;,&quot;2&quot;,&quot;0.9969&quot;],[&quot;sgd&quot;,&quot;3&quot;,&quot;0.9062&quot;],[&quot;sgd&quot;,&quot;4&quot;,&quot;0.7988&quot;],[&quot;sgd&quot;,&quot;5&quot;,&quot;0.7249&quot;],[&quot;sgd&quot;,&quot;6&quot;,&quot;0.6248&quot;],[&quot;sgd&quot;,&quot;7&quot;,&quot;0.5686&quot;],[&quot;sgd&quot;,&quot;8&quot;,&quot;0.5187&quot;],[&quot;sgd&quot;,&quot;9&quot;,&quot;0.4317&quot;],[&quot;sgd&quot;,&quot;10&quot;,&quot;0.4053&quot;],[&quot;sgd&quot;,&quot;11&quot;,&quot;0.3626&quot;],[&quot;sgd&quot;,&quot;12&quot;,&quot;0.3389&quot;],[&quot;sgd&quot;,&quot;13&quot;,&quot;0.3370&quot;],[&quot;sgd&quot;,&quot;14&quot;,&quot;0.2870&quot;],[&quot;sgd&quot;,&quot;15&quot;,&quot;0.2134&quot;],[&quot;sgd&quot;,&quot;16&quot;,&quot;0.2064&quot;],[&quot;sgd&quot;,&quot;17&quot;,&quot;0.2186&quot;],[&quot;sgd&quot;,&quot;18&quot;,&quot;0.1840&quot;],[&quot;sgd&quot;,&quot;19&quot;,&quot;0.1693&quot;],[&quot;sgd&quot;,&quot;20&quot;,&quot;0.1560&quot;],[&quot;ngd&quot;,&quot;1&quot;,&quot;0.6866&quot;],[&quot;ngd&quot;,&quot;2&quot;,&quot;0.5136&quot;],[&quot;ngd&quot;,&quot;3&quot;,&quot;0.3653&quot;],[&quot;ngd&quot;,&quot;4&quot;,&quot;0.2568&quot;],[&quot;ngd&quot;,&quot;5&quot;,&quot;0.2071&quot;],[&quot;ngd&quot;,&quot;6&quot;,&quot;0.1526&quot;],[&quot;ngd&quot;,&quot;7&quot;,&quot;0.1175&quot;],[&quot;ngd&quot;,&quot;8&quot;,&quot;0.1083&quot;],[&quot;ngd&quot;,&quot;9&quot;,&quot;0.1257&quot;],[&quot;ngd&quot;,&quot;10&quot;,&quot;0.0963&quot;],[&quot;ngd&quot;,&quot;11&quot;,&quot;0.0799&quot;],[&quot;ngd&quot;,&quot;12&quot;,&quot;0.0496&quot;],[&quot;ngd&quot;,&quot;13&quot;,&quot;0.0684&quot;],[&quot;ngd&quot;,&quot;14&quot;,&quot;0.0624&quot;],[&quot;ngd&quot;,&quot;15&quot;,&quot;0.0501&quot;],[&quot;ngd&quot;,&quot;16&quot;,&quot;0.0771&quot;],[&quot;ngd&quot;,&quot;17&quot;,&quot;0.0800&quot;],[&quot;ngd&quot;,&quot;18&quot;,&quot;0.0361&quot;],[&quot;ngd&quot;,&quot;19&quot;,&quot;0.0610&quot;],[&quot;ngd&quot;,&quot;20&quot;,&quot;0.0543&quot;]]}}],&quot;fontSize&quot;:28,&quot;fontFamily&quot;:&quot;sans-serif&quot;,&quot;color&quot;:&quot;#0f172a&quot;,&quot;xlabel&quot;:&quot;step&quot;,&quot;ylabel&quot;:&quot;loss&quot;,&quot;auto&quot;:{&quot;x&quot;:[-0.1399999999999999,21.14],&quot;y&quot;:[-0.02855599999999999,1.178356],&quot;z&quot;:{}}}" style="position:absolute; inset:0;">
+<svg class="gl-plot-svg" xmlns="http://www.w3.org/2000/svg" width="1060" height="780" viewBox="0 0 1060 780" style="position:absolute;left:0;top:0;overflow:visible">
+<defs>
+<clipPath id="glc-1400-224-8864-6568">
+<rect x="140" y="22.400000000000002" width="886.4" height="656.8"/>
+</clipPath>
+</defs>
+<path d="M145.8 22.400000000000002V679.1999999999999M354.1 22.400000000000002V679.1999999999999M562.4 22.400000000000002V679.1999999999999M770.6 22.400000000000002V679.1999999999999M978.9 22.400000000000002V679.1999999999999M140 663.7H1026.4M140 554.8H1026.4M140 446.0H1026.4M140 337.1H1026.4M140 228.3H1026.4M140 119.5H1026.4" stroke="#0f172a" stroke-opacity="0.12" stroke-width="1" fill="none"/>
+<g clip-path="url(#glc-1400-224-8864-6568)">
+<path d="M187.5 217.4L229.1 306.8L270.8 373.9L312.4 430.3L354.1 481.6L395.8 515.7L437.4 532.5L479.1 563.7L520.7 566.7L562.4 577.1L604.0 600.9L645.7 621.0L687.3 612.7L729.0 609.2L770.6 633.6L812.3 632.6L854.0 631.5L895.6 623.3L937.3 638.5L978.9 639.8" fill="none" stroke="#1d4ed8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M140 22.400000000000002V679.1999999999999H1026.4" stroke="#0f172a" stroke-opacity="0.7" stroke-width="1.5" fill="none"/>
+<path d="M140 663.7H1026.4" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<path d="M145.8 22.400000000000002V679.1999999999999" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+<g fill="#0f172a" font-size="22.4" font-family="sans-serif">
+<text x="145.8" y="710.6" text-anchor="middle">0</text>
+<text x="354.1" y="710.6" text-anchor="middle">5</text>
+<text x="562.4" y="710.6" text-anchor="middle">10</text>
+<text x="770.6" y="710.6" text-anchor="middle">15</text>
+<text x="978.9" y="710.6" text-anchor="middle">20</text>
+<text x="128.8" y="671.5" text-anchor="end">0.0</text>
+<text x="128.8" y="562.7" text-anchor="end">0.2</text>
+<text x="128.8" y="453.8" text-anchor="end">0.4</text>
+<text x="128.8" y="345.0" text-anchor="end">0.6</text>
+<text x="128.8" y="236.1" text-anchor="end">0.8</text>
+<text x="128.8" y="127.3" text-anchor="end">1.0</text>
+</g>
+</svg>
+<div class="gl-plot-label" style="position:absolute; left:140px; width:886.4px; bottom:4.2px; text-align:center; font-size:28px; font-family:sans-serif; color:#0f172a;">
+<p>step</p>
+</div>
+<div class="gl-plot-label" style="position:absolute; left:5.6000000000000005px; top:350.79999999999995px; width:656.8px; transform:translate(-50%, -50%) rotate(-90deg) translateY(19.599999999999998px); transform-origin:center; text-align:center; font-size:28px; font-family:sans-serif; color:#0f172a;">
+<p>loss</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+        <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide</div>
+        <script type="application/json" id="gluon-notes">["","",""]</script>
+        <script>window.GLUON_START = { slide: 0, step: 1 };</script>
+        <script>/* inlined: not compared */</script>
+<script>/* inlined: not compared */</script>
+</body>
+</html>

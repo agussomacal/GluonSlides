@@ -1,0 +1,7 @@
+run,step,loss
+adam,1,1.0
+adam,2,0.6
+adam,3,0.4
+sgd,1,1.0
+sgd,2,0.8
+sgd,3,0.7

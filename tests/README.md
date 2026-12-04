@@ -92,6 +92,8 @@ It prints one line per check, `PASS name` or `FAIL name — details`, plus any J
 | `update-notice` | "A new version is available": the notice and its buttons (Download, Skip this version, Don't check, ×), the version and checkbox on the start screen, no notice when up to date |
 | `paste-drop` | In the app (fake backend): Ctrl+V of a screenshot, of copied image files or of text (a new text box) through the backend, Ctrl+C replacing the system clipboard, Ctrl+V in a text field left alone; dropped files never opening in the window (also when given only as `file://` uris, or as a web address), images added where dropped and linked to the original (also when the backend sends the drop, without duplicates), replacing a figure, non-images refused, text dragged into a text field left alone |
 | `arrange` | Align on the slide and to each other, distribute, undo, layer order (buttons, disabled states, Ctrl+[ ]), locking (no drag/arrows/align, a drag on it selects with a rectangle, a click selects it, `locked:yes`, Ctrl+Shift+L), smart guides while moving, resizing and moving several, Alt to place freely |
+| `golden` | `app.py build` (headless, the real backend): the decks of `tests/golden/decks/`, the tutorial and the example export exactly as `tests/golden/expected/` (inlined libraries left out); the project left as it was; the same HTML twice; `--pdf`; a missing file; `--help`. `GOLDEN_UPDATE=1` writes new expected files |
+| `architecture` | The import rules between folders (no browser): no new breach beyond `tests/e2e/architecture-known.txt`, and no line there that no longer happens |
 | `file-format` | The `.gl` files in `fixtures/` (and your local `Slides/` projects, if present) parse, keep their content and round-trip; friendly errors |
 
 ### Fixtures

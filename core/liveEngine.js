@@ -1771,7 +1771,9 @@ export function plotSvg(spec0, vars) {
     const layers = ev.layers; // number settings worked out
     const colourOf = (layer, i) => layer.color || PALETTE[i % PALETTE.length];
     const parts = [];
-    const clip = `glc${Math.random().toString(36).slice(2, 9)}`;
+    // named after its rectangle: the same every time (an export is repeatable), and two plots
+    // sharing a name share the rectangle too, so either clip is right for both
+    const clip = `glc-${[L.left, L.top, L.w, L.h].map(v => Math.round(v * 10)).join('-')}`;
     parts.push(`<defs><clipPath id="${clip}"><rect x="${L.left}" y="${L.top}" width="${L.w}" height="${L.h}"/></clipPath></defs>`);
     const xt = categories ? categories.map((c, i) => ({ v: i, text: c })) : axisTicks(xr, Math.max(2, Math.round(L.w / (L.fs * 5))), xlog ? 'log' : spec.xticks === 'pi' ? 'pi' : '');
     const yt = axisTicks(yr, Math.max(2, Math.round(L.h / (L.fs * 3))), ylog ? 'log' : spec.yticks === 'pi' ? 'pi' : '');

@@ -6,6 +6,9 @@
     --smoke-test   open the window, check the page started (its JavaScript
                    ran to the end), close it; exit code 0 if it did
     FILE.gl        open this project (what a double-click on a .gl file does)
+    build FILE.gl [--pdf] [-o OUT]
+                   export the project to HTML (and PDF) without opening a
+                   window (backend/build.py; `build --help` for more)
 """
 
 import os
@@ -20,7 +23,7 @@ def self_check():
     import yaml
 
     problems = []
-    for name in ("index.html", "main.js", "style.css", "present/viewer.js", "dependencies.yaml"):
+    for name in ("index.html", "main.js", "style.css", "present/viewer.js", "ui/headless.js", "ui/headless-bridge.js", "dependencies.yaml"):
         if not (APP_DIR / name).is_file():
             problems.append(f"missing {name}")
     config = yaml.safe_load((APP_DIR / "dependencies.yaml").read_text(encoding="utf-8")) if (APP_DIR / "dependencies.yaml").is_file() else {}
@@ -189,6 +192,9 @@ def startup_file(argv):
 
 def main():
     _log_to_file_without_console()
+    if len(sys.argv) > 1 and sys.argv[1] == "build":
+        from backend.build import main as build_main
+        return build_main(sys.argv[2:])
     use_desktop_gtk()  # before GTK is loaded
     if "--version" in sys.argv:
         print(__version__)
