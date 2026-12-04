@@ -11,7 +11,7 @@ import { state } from '../../../core/state.js';
 import { flashSaveIndicator, markDirty } from '../../../editor-core/saving.js';
 import { currentSlide, editedMaster, isEditingMaster, session, setEditingGroup, setSelectedElementIndices } from '../../../editor-core/session.js';
 import { renderEditor } from '../../../editor/editor.js';
-import { masterLayoutsField } from '../../../editor/layoutEditing.js';
+import { masterLayoutsField } from './layouts.js';
 const propertiesPanel = document.getElementById('properties-body');
 
 // ---------- Master slides ----------

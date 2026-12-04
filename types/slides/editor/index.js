@@ -14,6 +14,13 @@ import {
 import { decorateCanvas, guideExtras, panelBanner, leaveMaster } from './masters.js';
 import { panelPage } from './slidePanel.js';
 import { decorateElement, stepSection, updateStepPreview } from './steps.js';
+import { copyPages, pastePages } from './pages.js';
+import { onSlideLayoutPanel } from './layouts.js';
+import { session, setEditingGroup } from '../../../editor-core/session.js';
+import { state } from '../../../core/state.js';
+
+// While a master is edited: no moving between slides, selecting, deleting or pasting slides (Esc leaves the master).
+const notOnMaster = (fn) => (...args) => (session.editingMasterIndex !== null ? false : fn(...args));
 
 registerDocEditor('slides', {
     renderSidebar(list) {
@@ -36,7 +43,15 @@ registerDocEditor('slides', {
     escape: leaveMaster,
     goToPage: selectSlide,
     addPage: addSlide,
-    stepPage: navigateSlideByArrow,
-    extendPageSelection: extendSlideSelectionByArrow,
-    deletePages: deleteSelectedSlides,
+    stepPage: notOnMaster(navigateSlideByArrow),
+    extendPageSelection: notOnMaster(extendSlideSelectionByArrow),
+    deletePages: notOnMaster(deleteSelectedSlides),
+    panelEvent: (e) => onSlideLayoutPanel(e),
+    copyPages,
+    pastePages,
+    // where search and "go to" look: the slides, then the masters (editor/navigate.js)
+    places: () => [
+        { pages: state.slides || [], open: (i) => { leaveMaster(); if (session.currentSlideIndex !== i) selectSlide(i); } },
+        { pages: state.masters || [], open: (i) => { setEditingGroup(null); session.editingMasterIndex = i; } },
+    ],
 });

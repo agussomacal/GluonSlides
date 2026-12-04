@@ -12,7 +12,7 @@ import { allocateSlideId, state } from '../../../core/state.js';
 import { flashSaveIndicator, markDirty } from '../../../editor-core/saving.js';
 import { getSelectedElementIndices, getSelectedSlideIndices, isEditingMaster, session, setEditingGroup, setSelectedElementIndices, setSelectedSlideIndices } from '../../../editor-core/session.js';
 import { renderEditor } from '../../../editor/editor.js';
-import { layoutForNewSlide } from '../../../editor/layoutEditing.js';
+import { layoutForNewSlide } from './layouts.js';
 const SLIDE_DRAG_THRESHOLD_PX = 5;
 
 // ---------- Thumbnails ----------

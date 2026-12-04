@@ -1,8 +1,22 @@
 // ============================================================
 // editor/inspector/glNavigation.js — Pure helpers mapping between
-// .gl text lines and { slideId, elementId } targets. No DOM, no
-// state: easy to test in isolation.
+// .gl text lines and { slideId, elementId } targets (slideId: the
+// page's, whatever the document type calls it: .slide, .page). No DOM,
+// no state: easy to test in isolation.
 // ============================================================
+
+import { docTypes, docTypeContainers } from '../../core/gl/doctypes.js';
+
+/** A page's directive line (.slide, .page: each type's `container`)? */
+function isPageLine(trimmed) {
+    const words = docTypes().map(t => t.container).filter(Boolean);
+    return words.some(w => new RegExp(`^\\.${w}\\b`).test(trimmed));
+}
+
+/** A line of a directive holding elements (.slide, .master, .page)? */
+function isContainerLine(line) {
+    return docTypeContainers().some(w => new RegExp(`^\\s*\\.${w}\\b`).test(line));
+}
 
 /** `.element.*` or `.macro.*` directive line (already trimmed). */
 function isElementLine(trimmed) {
@@ -41,7 +55,7 @@ export function findGlTargetLine(glText, { slideId = null, elementId = null } = 
     for (let i = 0; i < lines.length; i++) {
         const trimmed = lines[i].trimStart();
 
-        if (/^\.(slide|page)\b/.test(trimmed)) {
+        if (isPageLine(trimmed)) {
             if (normSlideId === null) continue;
             if (hasIdParam(trimmed, normSlideId)) {
                 slideLineIndex = i;
@@ -73,7 +87,7 @@ export function findTargetAtLine(glText, lineIdx) {
     let elementId = null;
     for (let i = 0; i <= clamped; i++) {
         const trimmed = lines[i].trimStart();
-        if (/^\.(slide|page)\b/.test(trimmed)) {
+        if (isPageLine(trimmed)) {
             slideId = extractIdFromDirective(trimmed);
             elementId = null;
         } else if (trimmed.startsWith('.define')) {
@@ -103,7 +117,7 @@ export function formatTargetLabel(target = {}, lineIdx = -1) {
  * What a Ctrl+click at column `ch` of a .gl line names, when it is the
  * name of something defined elsewhere: { kind: 'macro', name } (an
  * instance, .macro.name: also drawings), { kind: 'layout',
- * name } (a slide's layout:name, a master's layouts:a,b), or
+ * name } (a page's layout:name, a master's layouts:a,b), or
  * { kind: 'file', name } (.import {file}). Null otherwise.
  */
 export function definitionRefAt(lineText, ch) {
@@ -113,7 +127,7 @@ export function definitionRefAt(lineText, ch) {
     if (m && within(m[1].length, m[0].length)) return { kind: 'macro', name: m[2] };
     m = line.match(/^(\s*)\.import\s*\{([^}]*)\}/);
     if (m && within(m[1].length, m[0].length)) return { kind: 'file', name: m[2].trim() };
-    if (/^\s*\.(slide|master)\b/.test(line)) {
+    if (isContainerLine(line)) {
         for (const p of line.matchAll(/(?:^|\s)(layouts?):("[^"]*"|\{[^}]*\}|\S+)/g)) {
             const start = p.index + p[0].indexOf(p[1]);
             const end = start + p[1].length + 1 + p[2].length;

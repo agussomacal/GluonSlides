@@ -28,6 +28,8 @@ const RULES = [
     // the editing session (where the editor is, selection, history, saving): generic, for any document type
     // the editor is the same for every document type: a type's editor parts come through editor/docEditor.js
     { name: 'the editor (editor/) does not import a document type (types/)', from: /^editor\//, not: [/^types\//] },
+    // the interface asks a type through editor/docEditor.js too (main.js loads the types)
+    { name: 'the interface (ui/) does not import a document type\'s editor parts (types/*/editor/)', from: /^ui\//, not: [/^types\/[^/]+\/editor\//] },
     { name: 'editor-core/ uses core/ only (no app editor, interface, elements or document type)', from: /^editor-core\//, not: [/^(editor|ui|elements|export|types|present)\//] },
     { name: 'a document type\'s language (types/*/lang.js) uses core/gl/ only', from: /^types\/[^/]+\/lang\.js$/, not: [/^(?!core\/gl\/)/] },
     { name: 'elements/ do not import the interface or the editor', from: /^elements\//, not: [/^ui\//, /^editor\//] },

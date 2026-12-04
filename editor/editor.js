@@ -442,11 +442,11 @@ propertiesPanel.addEventListener('keydown', (e) => {
     }
 });
 propertiesPanel.addEventListener('change', onPropertyControl);
-// Layouts (editor/layoutEditing.js): the slide's layout and its parameters, an element's slot, freeing.
+// An object's glue (editor/layoutEditing.js: hang from, free it); the rest is the document type's (slides: the layout).
 ['change', 'click'].forEach(type => propertiesPanel.addEventListener(type, (e) => {
     if (type === 'click' && e.target.tagName === 'SELECT') return;
     const el = session.selectedElementIndex !== null ? activeElements()[session.selectedElementIndex] : null;
-    if (onLayoutPanel(e, el)) {
+    if (onLayoutPanel(e, el) || pageHook('panelEvent', e, el)) {
         markDirty();
         renderEditor();
     }

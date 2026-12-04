@@ -477,7 +477,7 @@ await app(async () => document.querySelector('[data-layout-op="edit"]').click())
 await page.waitForTimeout(150);
 const asNew = await app(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
-    const err = await (await import('/editor/layoutEditing.js')).saveAsLayout(state.slides[0], 'mine');
+    const err = await (await import('/types/slides/editor/layouts.js')).saveAsLayout(state.slides[0], 'mine');
     (await import('/tests/e2e/editor-api.js')).renderEditor();
     const { getLayout } = await import('/core/layouts.js');
     const s = state.slides[0];
@@ -502,7 +502,7 @@ await app(async () => document.querySelector('[data-layout-op="edit"]').click())
 await page.waitForTimeout(150);
 const savedTC = await app(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
-    const err = await (await import('/editor/layoutEditing.js')).saveAsLayout(state.slides[0], 'title-content');
+    const err = await (await import('/types/slides/editor/layouts.js')).saveAsLayout(state.slides[0], 'title-content');
     const { getLayout } = await import('/core/layouts.js');
     return { err, glues: getLayout('title-content').glues.map(g => g.name), own: state.slides[0].elements.filter(e => e.type === 'glue').map(e => e.name) };
 });

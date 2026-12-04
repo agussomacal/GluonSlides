@@ -20,7 +20,7 @@
 
 import { state, pyApi } from '../core/state.js';
 import { getExportHtmlString } from '../export/html.js';
-import { selectSlide } from '../types/slides/editor/slideList.js';
+import { pageHook } from '../editor/docEditor.js';
 import { matches } from '../core/shortcuts.js';
 import { session } from '../editor-core/session.js';
 import { parseLink } from '../core/links.js';
@@ -138,7 +138,7 @@ export function stopPresentation() {
         if (api && api.close_audience_window) api.close_audience_window();
     }
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    if (lastPosition && lastPosition.source !== session.currentSlideIndex) selectSlide(lastPosition.source);
+    if (lastPosition && lastPosition.source !== session.currentSlideIndex) pageHook('goToPage', lastPosition.source);
 }
 
 // ---------- Messages ----------

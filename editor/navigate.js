@@ -1,8 +1,10 @@
 // ============================================================
 // editor/navigate.js — Shows a place of the project: an element (by id,
-// wherever it is: a slide, inside a group, on a master) or a slide,
-// selecting it and flashing it on the canvas. Used by find (ui/find.js)
-// and go to a variable's definition (ui/goToVariable.js).
+// wherever it is: a page, inside a group, or another place the document
+// type has: a slides deck's masters) or a page, selecting it and
+// flashing it on the canvas. Used by find (ui/find.js) and go to a
+// variable's definition (ui/goToVariable.js). The places are the type's
+// (editor/docEditor.js places()), by default its pages.
 // ============================================================
 
 import { state, findElementPath } from '../core/state.js';
@@ -21,28 +23,33 @@ function flash(id) {
     });
 }
 
-/** Shows element `id`: its slide (or master), the group it is in, selected. True if found. */
+/** Where things can be: the type's places, else the pages. */
+function places() {
+    const own = pageHook('places');
+    if (Array.isArray(own) && own.length) return own;
+    return [{
+        pages: state.slides || [],
+        open: (i) => { pageHook('escape'); if (session.currentSlideIndex !== i) pageHook('goToPage', i); },
+    }];
+}
+
+/** Shows element `id`: its page (or other place), the group it is in, selected. True if found. */
 export function revealElement(id) {
-    const where = (list, isMaster) => {
-        for (let i = 0; i < list.length; i++) {
-            const path = findElementPath(list[i], id);
-            if (path) return { index: i, path, isMaster };
+    let hit = null;
+    for (const place of places()) {
+        for (let i = 0; i < place.pages.length && !hit; i++) {
+            const path = findElementPath(place.pages[i], id);
+            if (path) hit = { place, index: i, path };
         }
-        return null;
-    };
-    const hit = where(state.slides || [], false) || where(state.masters || [], true);
-    if (!hit) return false;
-    if (hit.isMaster) {
-        setEditingGroup(null);
-        session.editingMasterIndex = hit.index;
-    } else {
-        pageHook('escape');
-        if (session.currentSlideIndex !== hit.index) pageHook('goToPage', hit.index);
+        if (hit) break;
     }
+    if (!hit) return false;
+    setEditingGroup(null);
+    hit.place.open(hit.index);
     // inside a group: enter it, then select the element there
     const group = hit.path.length ? hit.path[hit.path.length - 1] : null;
     setEditingGroup(group ? group.id : null);
-    const container = group ? group.children : (hit.isMaster ? state.masters[hit.index] : state.slides[hit.index]).elements;
+    const container = group ? group.children : hit.place.pages[hit.index].elements;
     const idx = container.findIndex(e => e.id === id);
     setSelectedElementIndices(idx >= 0 ? [idx] : [], idx >= 0 ? idx : null);
     renderEditor();
@@ -50,20 +57,13 @@ export function revealElement(id) {
     return true;
 }
 
-/** Shows slide `id` (or a master's), nothing selected. */
+/** Shows page `id` (or another place's, a master's), nothing selected. */
 export function revealSlide(id) {
-    const i = (state.slides || []).findIndex(s => s.id === id);
-    if (i >= 0) {
-        pageHook('escape');
-        pageHook('goToPage', i);
-        setSelectedElementIndices([], null);
-        renderEditor();
-        return true;
-    }
-    const m = (state.masters || []).findIndex(s => s.id === id);
-    if (m >= 0) {
+    for (const place of places()) {
+        const i = place.pages.findIndex(s => s.id === id);
+        if (i < 0) continue;
         setEditingGroup(null);
-        session.editingMasterIndex = m;
+        place.open(i);
         setSelectedElementIndices([], null);
         renderEditor();
         return true;

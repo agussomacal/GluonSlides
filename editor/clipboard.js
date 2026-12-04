@@ -1,14 +1,18 @@
 // ============================================================
-// editor/clipboard.js — Keyboard shortcuts for slide navigation,
-// multi-selection, arrow movement, cut/copy/paste, deletion,
-// and undo/redo.
+// editor/clipboard.js — Keyboard shortcuts: moving between pages
+// (slides) and selecting several, arrow movement, cut/copy/paste,
+// deletion, undo/redo. Objects are copied here; pages through the
+// document type's editor parts (copyPages / pastePages, stepPage,
+// extendPageSelection, deletePages: editor/docEditor.js), which also
+// say when they can't (a slides deck while a master is edited).
 // ============================================================
 
 import { copiedLink, pasteAsText } from './linkClipboard.js';
 import { remapConnectors } from '../core/connectors.js';
 import { clipboardSourceNow, fromAnotherProject, bringAlong } from './projectTransfer.js';
 import { busy } from '../ui/busy.js';
-import { state, allocateSlideId, reassignIdsDeep, pyApi } from '../core/state.js';
+import { state, reassignIdsDeep, pyApi } from '../core/state.js';
+import { remapGlueRefs } from './pasteIds.js';
 import {
     renderEditor,
     deleteSelectedElements,
@@ -23,8 +27,7 @@ import {
 import { pageHook } from './docEditor.js';
 import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 import {
-    session, getSelectedElementIndices, setSelectedElementIndices, getSelectedSlideIndices,
-    setSelectedSlideIndices, activeElements, currentSlide,
+    getSelectedElementIndices, setSelectedElementIndices, activeElements, currentSlide,
 } from '../editor-core/session.js';
 import { undo, redo } from '../editor-core/history.js';
 import { syncProjectChrome } from './projectChrome.js';
@@ -51,9 +54,13 @@ function syncUiAfterHistoryChange() {
 
 /**
  * What was copied, app-wide (every tab pastes it; projectTransfer.js
- * brings files along from another project): elements or slides.
+ * brings files along from another project): elements, or pages (a
+ * document type's: { type, items, noun }).
  */
-const clipboard = { elements: null, slides: null, source: null };
+const clipboard = { elements: null, pages: null, source: null };
+
+/** "3 slides" / "Slide": for messages. */
+const counted = (n, noun) => (n > 1 ? `${n} ${noun}s` : noun.charAt(0).toUpperCase() + noun.slice(1));
 
 function copySelectionToClipboard() {
     const slide = currentSlide();
@@ -66,25 +73,19 @@ function copySelectionToClipboard() {
             .map(el => JSON.parse(JSON.stringify(el)));
         if (copiedEls.length > 0) {
             clipboard.elements = copiedEls;
-            clipboard.slides = null;
+            clipboard.pages = null;
             clipboard.source = clipboardSourceNow(); // pasted in another tab: files come along
             return {kind: 'elements', count: copiedEls.length};
         }
         return null;
     }
 
-    const selectedSlideIdxList = session.editingMasterIndex !== null ? [] : getSelectedSlideIndices();
-    if (selectedSlideIdxList.length > 0) {
-        const copiedSlides = selectedSlideIdxList
-            .map(idx => state.slides[idx])
-            .filter(Boolean)
-            .map(s => JSON.parse(JSON.stringify(s)));
-        if (copiedSlides.length > 0) {
-            clipboard.slides = copiedSlides;
-            clipboard.elements = null;
-            clipboard.source = clipboardSourceNow();
-            return {kind: 'slides', count: copiedSlides.length};
-        }
+    const pages = pageHook('copyPages');
+    if (pages && pages.items && pages.items.length) {
+        clipboard.pages = { type: state.docType || 'slides', items: pages.items, noun: pages.noun || 'page' };
+        clipboard.elements = null;
+        clipboard.source = clipboardSourceNow();
+        return {kind: 'pages', count: pages.items.length, noun: clipboard.pages.noun};
     }
 
     return null;
@@ -97,9 +98,6 @@ export function initKeyboardShortcuts() {
 
         const slide = currentSlide();
         const hasCtrlOrCmd = e.ctrlKey || e.metaKey;
-        // Editing a master slide: no slide-level shortcuts (navigate,
-        // delete or paste slides); Esc leaves the master.
-        const onMaster = session.editingMasterIndex !== null;
 
         // The changeable shortcuts (core/shortcuts.js): group, layers, lock, undo...
         if (matches(e, 'group') || matches(e, 'ungroup')) {
@@ -150,9 +148,8 @@ export function initKeyboardShortcuts() {
             return;
         }
 
-        // 0c. Shift + ArrowUp / ArrowDown — extend multi-selection across slides
+        // 0c. Shift + ArrowUp / ArrowDown — extend multi-selection across pages
         if (e.shiftKey && !hasCtrlOrCmd && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-            if (onMaster) return;
             const delta = e.key === 'ArrowUp' ? -1 : 1;
             if (pageHook('extendPageSelection', delta)) {
                 e.preventDefault();
@@ -160,7 +157,7 @@ export function initKeyboardShortcuts() {
             return;
         }
 
-        // 0d. Plain Arrow keys — move selected object(s) if any are selected, otherwise navigate slides
+        // 0d. Plain Arrow keys — move selected object(s) if any are selected, otherwise go to the next / previous page
         if (!hasCtrlOrCmd && !e.shiftKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
             if (getSelectedElementIndices().length > 0) {
                 if (moveSelectedElementsByArrow(e.key, e.altKey)) {
@@ -168,7 +165,7 @@ export function initKeyboardShortcuts() {
                 }
                 return;
             }
-            if (!onMaster && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                 const delta = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 1;
                 if (pageHook('stepPage', delta)) {
                     e.preventDefault();
@@ -177,7 +174,7 @@ export function initKeyboardShortcuts() {
             return;
         }
 
-        // 1. Delete / Backspace — delete selected object(s), or selected slide(s) if no object is active
+        // 1. Delete / Backspace — delete selected object(s), or selected page(s) if no object is active
         if (matches(e, 'delete')) {
             if (getSelectedElementIndices().length > 0) {
                 if (deleteSelectedElements()) {
@@ -185,13 +182,13 @@ export function initKeyboardShortcuts() {
                 }
                 return;
             }
-            if (!onMaster && pageHook('deletePages', true)) {
+            if (pageHook('deletePages', true)) {
                 e.preventDefault();
             }
             return;
         }
 
-        // 2. Ctrl/Cmd + X — cut selected element(s) or selected slide(s) into clipboard
+        // 2. Ctrl/Cmd + X — cut selected element(s) or selected page(s) into clipboard
         if (matches(e, 'cut')) {
             const copied = copySelectionToClipboard();
             if (!copied) return;
@@ -203,30 +200,30 @@ export function initKeyboardShortcuts() {
                 return;
             }
 
-            if (copied.kind === 'slides') {
+            if (copied.kind === 'pages') {
                 pageHook('deletePages', false);
-                flashSaveIndicator(copied.count > 1 ? `${copied.count} slides cut ✓` : 'Slide cut ✓');
+                flashSaveIndicator(`${counted(copied.count, copied.noun)} cut ✓`);
                 markInternalCopy();
             }
             return;
         }
 
-        // 3. Ctrl/Cmd + C — copy selected element(s), or selected slide(s) if no element is active
+        // 3. Ctrl/Cmd + C — copy selected element(s), or selected page(s) if no element is active
         if (matches(e, 'copy')) {
             const copied = copySelectionToClipboard();
             if (!copied) return;
 
             if (copied.kind === 'elements') {
                 flashSaveIndicator(copied.count > 1 ? `${copied.count} objects copied ✓` : 'Object copied ✓');
-            } else if (copied.kind === 'slides') {
-                flashSaveIndicator(copied.count > 1 ? `${copied.count} slides copied ✓` : 'Slide copied ✓');
+            } else if (copied.kind === 'pages') {
+                flashSaveIndicator(`${counted(copied.count, copied.noun)} copied ✓`);
             }
             markInternalCopy(); // the browser's copy event follows (not prevented)
             return;
         }
 
         // 4. Ctrl/Cmd + V — an image from the system clipboard, else the
-        // object(s) or slide(s) copied in the app.
+        // object(s) or page(s) copied in the app.
         if (matches(e, 'paste')) {
             clearTimeout(pendingPaste);
             pendingPaste = null;
@@ -235,45 +232,20 @@ export function initKeyboardShortcuts() {
                 // In the app the page gets no paste event without a focused
                 // text field: the backend reads the clipboard.
                 systemPasteAt = Date.now();
-                pasteFromSystem(api, onMaster, slide);
+                pasteFromSystem(api, slide);
                 return;
             }
             // In a browser the paste event comes next: an image in it wins
             // (see the 'paste' listener); otherwise, a moment later, what
             // was copied in the app is pasted.
-            pendingPaste = setTimeout(() => { pendingPaste = null; pasteInternal(onMaster, slide); }, PASTE_WAIT_MS);
+            pendingPaste = setTimeout(() => { pendingPaste = null; pasteInternal(slide); }, PASTE_WAIT_MS);
         }
     });
     initImagePaste();
 }
 
-/**
- * Pasted objects hanging from a glue pasted with them hang from the copy:
- * an id (on:20) becomes the copy's id; a named glue pasted where its
- * name is taken gets a new name, and its pasted members follow.
- */
-function remapGlueRefs(copies, idMap, existing = []) {
-    const byOld = new Map([...idMap].map(([o, n]) => [String(o), n]));
-    const taken = new Set(existing.filter(e => e.type === 'glue' && e.name).map(e => e.name));
-    const renamed = new Map();
-    copies.forEach(c => {
-        if (c.type !== 'glue' || !c.name || !taken.has(c.name)) return;
-        let n = 2;
-        while (taken.has(`${c.name}${n}`) || copies.some(x => x.name === `${c.name}${n}`)) n++;
-        renamed.set(c.name, `${c.name}${n}`);
-        taken.add(`${c.name}${n}`);
-        c.name = `${c.name}${n}`;
-    });
-    copies.forEach(c => {
-        if (c.on === undefined || c.on === null) return;
-        const key = String(c.on);
-        if (byOld.has(key)) c.on = String(byOld.get(key));
-        else if (renamed.has(key)) c.on = renamed.get(key);
-    });
-}
-
-/** Pastes the objects or slides copied in the app (Ctrl+V without an image). */
-async function pasteInternal(onMaster, slide) {
+/** Pastes the objects or pages copied in the app (Ctrl+V without an image). */
+async function pasteInternal(slide) {
     if (Array.isArray(clipboard.elements) && clipboard.elements.length > 0 && slide) {
         const pastedIndices = [];
         const copies = clipboard.elements.map(el => JSON.parse(JSON.stringify(el)));
@@ -303,35 +275,18 @@ async function pasteInternal(onMaster, slide) {
         return;
     }
 
-    if (!onMaster && Array.isArray(clipboard.slides) && clipboard.slides.length > 0) {
-        const insertAfter = Math.max(0, Math.min(session.currentSlideIndex, state.slides.length - 1));
-        const pastedSlideIndices = [];
-        const slideCopies = clipboard.slides.map(s => JSON.parse(JSON.stringify(s)));
+    // pages: the document type pastes them (a deck's slides into a deck)
+    if (clipboard.pages && clipboard.pages.items.length && clipboard.pages.type === (state.docType || 'slides')) {
+        const copies = clipboard.pages.items.map(p => JSON.parse(JSON.stringify(p)));
         const otherProject = fromAnotherProject(clipboard.source);
         if (otherProject) {
-            await busy('Copying the files they use…', bringAlong(slideCopies.flatMap(s => s.elements || []), clipboard.source));
+            await busy('Copying the files they use…', bringAlong(copies.flatMap(p => p.elements || []), clipboard.source));
         }
-        slideCopies.forEach((newSlide, offset) => {
-            const templateSlide = clipboard.slides[offset];
-            newSlide.id = allocateSlideId();
-            if (!otherProject) newSlide.title = `${templateSlide.title || 'Slide'} (Copy)`;
-            // Pasted slides carry their elements with their original
-            // IDs; those are remapped below to stay unique.
-            const idMap = new Map();
-            newSlide.elements = (newSlide.elements || []).map(el => reassignIdsDeep(el, idMap));
-            remapConnectors(newSlide.elements, idMap, []);
-            remapGlueRefs(newSlide.elements, idMap);
-            const targetIdx = insertAfter + 1 + offset;
-            state.slides.splice(targetIdx, 0, newSlide);
-            pastedSlideIndices.push(targetIdx);
-        });
-
-        session.currentSlideIndex = pastedSlideIndices[0];
-        setSelectedSlideIndices(pastedSlideIndices);
-        setSelectedElementIndices([], null);
+        const n = pageHook('pastePages', copies, { otherProject: Boolean(otherProject) }) || 0;
+        if (!n) return;
         markDirty();
         renderEditor();
-        flashSaveIndicator(pastedSlideIndices.length > 1 ? `${pastedSlideIndices.length} slides pasted ✓` : 'Slide pasted ✓');
+        flashSaveIndicator(`${counted(n, clipboard.pages.noun)} pasted ✓`);
     }
 }
 
@@ -414,7 +369,7 @@ export function addTextBox(text) {
  * Ctrl+V in the app: the clipboard's image (or copied image files), or
  * its text as a new text box, else what was copied in the app.
  */
-async function pasteFromSystem(api, onMaster, slide) {
+async function pasteFromSystem(api, slide) {
     let res = null;
     try {
         res = await api.read_clipboard();
@@ -443,7 +398,7 @@ async function pasteFromSystem(api, onMaster, slide) {
         flashSaveIndicator(`Could not paste the image: ${err.message}`);
         return;
     }
-    pasteInternal(onMaster, slide);
+    pasteInternal(slide);
 }
 
 /** An image file in a paste event's data, or null. */

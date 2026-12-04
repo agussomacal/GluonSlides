@@ -11,7 +11,7 @@ import { state } from '../../../core/state.js';
 import { slideStepCount } from '../../../core/steps.js';
 import { markDirty } from '../../../editor-core/saving.js';
 import { isEditingMaster, session } from '../../../editor-core/session.js';
-import { slideLayoutField } from '../../../editor/layoutEditing.js';
+import { slideLayoutField } from './layouts.js';
 import { masterSection, slideMasterField } from './masters.js';
 import { renderThumbnailSectionHeaders } from './slideList.js';
 const propertiesPanel = document.getElementById('properties-body');

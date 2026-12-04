@@ -36,7 +36,20 @@
 //   addPage(after)             a new page after page `after`
 //   stepPage(delta), extendPageSelection(delta), deletePages(flash)
 //                              arrow keys and Delete in the sidebar; true
-//                              when done
+//                              when done (false: not now, e.g. a master
+//                              being edited)
+//   copyPages()                Ctrl+C / X with no object selected: the
+//                              selected pages copied, { items, noun }
+//                              (noun for messages: 'slide'), or null
+//   pastePages(copies, { otherProject })  Ctrl+V of pages copied in a
+//                              document of the same type: inserted (new
+//                              ids); returns how many
+//   places()                   where an object or a page can be shown
+//                              (editor/navigate.js): [{ pages, open(i) }],
+//                              by default the document's pages
+//   panelEvent(e, el)          a change or click in the panel not handled
+//                              by the editor (slides: its layout); true
+//                              to redraw
 // ============================================================
 
 import { state } from '../core/state.js';
