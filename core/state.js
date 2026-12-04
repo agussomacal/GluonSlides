@@ -91,41 +91,9 @@ ElementRegistry.setLangContext(() => ({
     usedVars: (keep = () => true) => new Set((state.slides || []).flatMap(s => s.elements || []).filter(e => e.var && keep(e)).map(e => e.var)),
 }));
 
-/** Returns the pywebview API object or null in browser preview. */
-export function pyApi() {
-    const api = window.pywebview && window.pywebview.api;
-    // pywebview first creates `window.pywebview` with an EMPTY `api`
-    // object and only later adds the functions (then fires
-    // `pywebviewready`): an api without functions is not ready yet.
-    return api && Object.values(api).some(v => typeof v === 'function') ? api : null;
-}
-
-/**
- * Resolves with the Python API once it is ready, or with null after
- * `timeoutMs` (e.g. in a plain browser, where there is no bridge).
- * Listens for `pywebviewready` and also checks regularly, so a ready
- * event fired before anyone listened is not missed.
- */
-export function whenApiReady(timeoutMs = 10000) {
-    const ready = pyApi();
-    if (ready) return Promise.resolve(ready);
-    return new Promise((resolve) => {
-        let finished = false;
-        const finish = (api) => {
-            if (finished) return;
-            finished = true;
-            clearInterval(poll);
-            clearTimeout(timer);
-            window.removeEventListener('pywebviewready', onEvent);
-            resolve(api);
-        };
-        const check = () => { const api = pyApi(); if (api) finish(api); };
-        const onEvent = () => check();
-        window.addEventListener('pywebviewready', onEvent);
-        const poll = setInterval(check, 100);
-        const timer = setTimeout(() => finish(null), timeoutMs);
-    });
-}
+// The Python side (core/pyApi.js; state's users import it from here too).
+export { pyApi, whenApiReady } from './pyApi.js';
+import { pyApi } from './pyApi.js';
 
 // ---------- IDs ----------
 

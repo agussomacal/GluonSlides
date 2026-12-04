@@ -5,9 +5,9 @@
 // ============================================================
 
 import { state, markDirty, flashSaveIndicator, pyApi } from '../../core/state.js';
-import { clickedWord, selectWord } from '../../editor/clickedWord.js';
+import { clickedWord, selectWord } from '../clickedWord.js';
 import { fontStack, fontGroups, importProjectFonts, fontLicense } from '../../core/fonts.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { colorField } from '../host.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { TextLang } from './text.lang.js';
 import { TextRender } from './text.render.js';

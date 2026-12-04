@@ -1,5 +1,5 @@
 // ============================================================
-// core/projectTransfer.js — Objects and slides pasted from another
+// editor/projectTransfer.js — Objects and slides pasted from another
 // project (another tab, ui/tabs.js) bring what they need with them:
 //
 //   figures (and images in text: ![](figures/x.png))  copied into this
@@ -12,9 +12,9 @@
 // The clipboard notes where it was copied (clipboardSource) when copying.
 // ============================================================
 
-import { linkedCopies } from './projectLinks.js';
-import { state, pyApi, forEachElementDeep } from './state.js';
-import { palette, setPalette } from './colors.js';
+import { linkedCopies } from '../core/projectLinks.js';
+import { state, pyApi, forEachElementDeep } from '../core/state.js';
+import { palette, setPalette } from '../core/colors.js';
 import { rememberFigureSource } from '../elements/figure/figure.js';
 
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));

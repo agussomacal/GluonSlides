@@ -10,15 +10,13 @@
 import { state, markDirty, activeElements, pyApi, flashSaveIndicator } from '../../core/state.js';
 import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
 import { resolveColor } from '../../core/colors.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { colorField, goToVariable, attachFormulaInput } from '../host.js';
 import { LAYERS, unknownParams } from '../../core/plotSchema.js';
 import * as L from '../../core/plotLayers.js';
 import { PALETTE, LANGUAGES, plotErrors, formulaNames, expandPlot } from '../../core/liveEngine.js';
 import { matplotlibNames } from '../../core/mplEngine.js';
 import { allVariables } from '../../core/variables.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
-import { goToVariable } from '../../ui/goToVariable.js';
-import { attachFormulaInput } from '../../ui/formulaField.js';
 
 /** Ctrl+click on a variable's name in a formula or script editor: its definition. */
 function ctrlClickToVariable(cm) {

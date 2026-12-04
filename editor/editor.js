@@ -61,10 +61,17 @@ import {
 import { createGroupFrame, groupScale } from '../elements/group/group.js';
 import { enterGroup, exitGroup, groupSelection, ungroupSelection, isEditingGroup } from './groupOps.js';
 import { registerFieldKind } from '../elements/fields.js';
+import { provideElementHost } from '../elements/host.js';
+import { busy, placeholder, progressBar } from '../ui/busy.js';
+import { goToVariable } from '../ui/goToVariable.js';
+import { attachFormulaInput } from '../ui/formulaField.js';
 
 // Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
 registerFieldKind('color', ({ name, field, value, disabled }) =>
     colorField({ 'data-prop': name, ...(disabled ? { disabled: 'disabled' } : {}) }, value, { allowNone: field.allowNone !== false }));
+
+// What elements' editing asks of the editor (elements/host.js).
+provideElementHost({ colorField, redrawCanvas, busy, placeholder, progressBar, goToVariable, attachFormulaInput });
 
 const SLIDE_DRAG_THRESHOLD_PX = 5;
 

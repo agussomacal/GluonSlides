@@ -26,7 +26,7 @@ import { escapeHtml } from '../../core/render.js';
 import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, colorKeyEntries, parseColorLines } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { colorField, redrawCanvas } from '../host.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 
 function freshName(base) {
@@ -39,7 +39,7 @@ function freshName(base) {
 }
 
 function redrawLater() {
-    import('../../editor/editor.js').then(m => m.redrawCanvas());
+    redrawCanvas();
 }
 
 // ---------- the panel ----------

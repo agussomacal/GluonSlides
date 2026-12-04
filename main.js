@@ -15,7 +15,7 @@ import { loadLayoutLibraries } from './core/layouts.js';
 import {
     bindMarkDirtyAndRender, changeGridSize, changeSlideSizePreset, syncProjectChrome,
 } from './core/render.js';
-import { initKeyboardShortcuts } from './core/clipboard.js';
+import { initKeyboardShortcuts } from './editor/clipboard.js';
 import { initStyledSelects } from './ui/selectMenu.js';
 import { loadSystemFonts } from './core/fonts.js';
 import { openProjectSettings } from './ui/projectSettings.js';

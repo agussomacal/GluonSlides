@@ -25,13 +25,13 @@ import { ElementRegistry } from '../../core/registry.js';
 import { CheckboxLang, NumberboxLang, TextboxLang, ChoiceLang } from './inputs.lang.js';
 import { CheckboxRender, NumberboxRender, TextboxRender, ChoiceRender } from './inputs.render.js';
 import { escapeHtml } from '../../core/render.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { colorField, redrawCanvas } from '../host.js';
 import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, choiceOptions, fileOptions } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 
 function redrawCanvasLater() {
-    import('../../editor/editor.js').then(m => m.redrawCanvas());
+    redrawCanvas();
 }
 
 /** On the canvas the control works: the variable follows (not saved); let go, the canvas redrawn. */

@@ -16,8 +16,8 @@
 // ============================================================
 
 import { state, markDirty } from '../../core/state.js';
-import { clickedWord, selectWord } from '../../editor/clickedWord.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { clickedWord, selectWord } from '../clickedWord.js';
+import { colorField } from '../host.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { ColumnsLang, columnsOf } from './columns.lang.js';
 import { ColumnsRender, buildColumns, shares } from './columns.render.js';

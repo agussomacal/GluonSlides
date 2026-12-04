@@ -17,7 +17,7 @@ import { FigureLang } from './figure.lang.js';
 import { escapeHtml, setImageResolver, setImageSource } from '../../core/render.js';
 import { MD_IMAGE_RE, markdownTexts } from '../../core/draw.js';
 import { FigureRender } from './figure.render.js';
-import { busy, placeholder } from '../../ui/busy.js';
+import { busy, placeholder } from '../host.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
 
 const fileName = (p) => String(p || '').split(/[/\\]/).pop();

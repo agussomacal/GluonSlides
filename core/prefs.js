@@ -6,7 +6,7 @@
 // browser, in localStorage.
 // ============================================================
 
-import { whenApiReady } from './state.js';
+import { whenApiReady } from './pyApi.js';
 
 const LOCAL = 'gluonslides.prefs';
 let prefs = {};

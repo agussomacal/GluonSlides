@@ -25,10 +25,10 @@ import { PlotRender, plotSpec, thinTable } from './plot.render.js';
 export { thinTable, plotSpec };
 import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { colorField } from '../host.js';
 import { LANGUAGES } from '../../core/liveEngine.js';
 import { layerCardsHtml, scriptEditorHtml, mountFormulaEditors, initLayerCards } from './layerCards.js';
-import { redrawCanvas } from '../../editor/editor.js';
+import { redrawCanvas } from '../host.js';
 
 /** How a plot can be written: layers with Python or LaTeX formulas, or a matplotlib script. */
 const PLOT_LANGS = [...LANGUAGES, 'matplotlib'];

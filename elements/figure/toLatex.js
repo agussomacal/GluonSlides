@@ -10,7 +10,7 @@
 // ============================================================
 
 import { state, pyApi, markDirty, currentSlide, findElementPath, flashSaveIndicator } from '../../core/state.js';
-import { busy, progressBar } from '../../ui/busy.js';
+import { busy, progressBar } from '../host.js';
 
 const RASTER = /\.(png|jpe?g|gif|webp|bmp)$/i;
 

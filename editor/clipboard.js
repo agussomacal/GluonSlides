@@ -1,10 +1,10 @@
 // ============================================================
-// core/clipboard.js — Keyboard shortcuts for slide navigation,
+// editor/clipboard.js — Keyboard shortcuts for slide navigation,
 // multi-selection, arrow movement, cut/copy/paste, deletion,
 // and undo/redo.
 // ============================================================
 
-import { remapConnectors } from './connectors.js';
+import { remapConnectors } from '../core/connectors.js';
 import { clipboardSourceNow, fromAnotherProject, bringAlong } from './projectTransfer.js';
 import { busy } from '../ui/busy.js';
 import {
@@ -22,7 +22,7 @@ import {
     reassignIdsDeep,
     currentSlide,
     pyApi,
-} from './state.js';
+} from '../core/state.js';
 import {
     renderEditor,
     deleteSelectedElements,
@@ -37,12 +37,12 @@ import {
     insertElement,
     reorderSelected,
     toggleLockSelected,
-} from '../editor/editor.js';
-import { syncProjectChrome } from './render.js';
-import { withDefaults } from './defaults.js';
+} from './editor.js';
+import { syncProjectChrome } from '../core/render.js';
+import { withDefaults } from '../core/defaults.js';
 import { addImageFile, addImageData, addImagePath } from '../elements/figure/figure.js';
 import { rowsFromClipboardText } from '../elements/table/table.js';
-import { matches } from './shortcuts.js';
+import { matches } from '../core/shortcuts.js';
 
 const PASTE_OFFSET_PX = 40;
 

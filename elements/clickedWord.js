@@ -1,5 +1,5 @@
 // ============================================================
-// editor/clickedWord.js — Double-clicking a word of a text shown on the
+// elements/clickedWord.js — Double-clicking a word of a text shown on the
 // canvas opens it for editing with that word selected in the source
 // (where the click was: the source has Markdown and LaTeX around it, so
 // the word is looked for near the same relative place).

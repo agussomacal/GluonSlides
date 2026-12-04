@@ -2,7 +2,7 @@
 // tab, switching keeps each project (and saves the one left), opening an
 // open one switches to it, + gives the start screen, closing saves; and
 // pasting objects copied in another tab brings their figures, macros,
-// styles and theme colours along (core/projectTransfer.js).
+// styles and theme colours along (editor/projectTransfer.js).
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
 const browser = await launchBrowser();

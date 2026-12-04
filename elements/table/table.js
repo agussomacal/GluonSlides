@@ -25,15 +25,15 @@
 
 import { linkedCopies } from '../../core/projectLinks.js';
 import { state, markDirty, pyApi, flashSaveIndicator, forEachElementDeep } from '../../core/state.js';
-import { clickedWord, selectWord } from '../../editor/clickedWord.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { clickedWord, selectWord } from '../clickedWord.js';
+import { colorField } from '../host.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { TableLang, STYLE_KEYS, splitRow, rowsOf, stylesOf } from './table.lang.js';
 import { TableRender, buildTable, colCount, shares, findStyle, cellStyle, formatNumber } from './table.render.js';
 import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
-import { busy } from '../../ui/busy.js';
+import { busy } from '../host.js';
 
 // A big CSV shows its first rows (header included): a slide can't show
 // thousands, and drawing them would freeze the app. `rows:N` on .data.

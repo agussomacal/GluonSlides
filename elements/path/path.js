@@ -32,7 +32,7 @@ import { PathLang } from './path.lang.js';
 import { PathRender, pathData, filePoints as filePointsIn, pointsOf as pointsOfIn } from './path.render.js';
 
 import { escapeHtml } from '../../core/render.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { colorField } from '../host.js';
 import { parseEnd } from '../../core/connectors.js';
 
 export { pathData };

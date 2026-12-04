@@ -50,18 +50,19 @@ core/               the model and what works on it (no editor UI)
   steps.js          builds: step / until
   masters.js        master slides
   macros.js         macro definitions, instances and overrides
-  clipboard.js      cut / copy / paste / delete, and the editor's key handler
   shortcuts.js      the changeable keyboard shortcuts (commands, default keys, matching)
-  projectTransfer.js  what pasted objects bring from another project (figures, tables, macros, styles)
+  pyApi.js          the Python side (window.pywebview.api): there, or awaited
   prefs.js          interface choices kept between runs (panes, shortcuts, tour seen)
 editor/             the editing UI
-  editor.js         canvas, thumbnails, properties panel, slide operations
+  editor.js         canvas, thumbnails, properties panel, slide operations;
+                    provides elements' editing with its services (elements/host.js)
+  clipboard.js      cut / copy / paste / delete, and the editor's key handler
+  projectTransfer.js  what pasted objects bring from another project (figures, tables, macros, styles)
   toolbar.js        the toolbar, built from the registry's categories and variants
   tools.js          drawing tools (lines, curves, freehand, boxes)
   marquee.js        rectangle selection
   groupOps.js macroOps.js   group / ungroup; make and detach macros
   formatBar.js      the bar over selected words (bold, italic, colours)
-  clickedWord.js    double-click: the clicked word selected in the source
   textAutocomplete.js  suggestions after \ and \cite{ in text boxes
   fileDrop.js       files dropped on the window
   inspector/        the .gl source view (bottom drawer)
@@ -90,6 +91,10 @@ ui/                 windows, dialogs and chrome
 elements/           one folder per element type, each self-registering
   index.js          one import per type (the app: the whole element)
   drawing.js        every type's language and drawing only (compile.html)
+  host.js           what elements' editing asks of the editor (colour field, redraw, busy
+                    overlay, go to a variable, formula input): the editor provides it
+  fields.js         property panel controls from a language's parameters
+  clickedWord.js    double-click: the clicked word selected in the source
   text/ shape/ figure/ path/ columns/ table/ group/ macro/ plot/ slider/ inputs/ animation/
                     (plot/layerCards.js: a plot's layers as cards in its panel)
   figure/toLatex.js   "Convert to LaTeX" on a picture
@@ -144,7 +149,7 @@ So far the editor itself is the slides editor: a second type (a board, a long pa
 - an element's language (`*.lang.js`) uses `core/gl/` only, and its drawing (`*.render.js`) no editor, interface or global state;
 - the pure modules (`liveEngine.js`, `mplEngine.js`, `glformat.js`, `tokenizer.js`…, listed in the suite) don't reach `core/state.js`, even through other modules.
 
-Today's breaches are listed in `tests/e2e/architecture-known.txt`, so the suite passes now and fails on any new one. A refactoring step that removes a breach must remove its line too (the suite says so): the list only shrinks.
+There are no breaches today: `tests/e2e/architecture-known.txt` is empty, and must stay so. An element's editing that needs something of the editor or the interface asks `elements/host.js` for it (and the editor provides it), as a colour field kind is registered with `elements/fields.js`.
 
 ## The project being drawn
 

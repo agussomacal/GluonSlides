@@ -17,6 +17,7 @@
 // formula of t (seconds) and p (the eased progress, 0 to 1).
 // ============================================================
 
+import { redrawCanvas } from '../host.js';
 import { state, markDirty, activeElements } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { AnimationLang } from './animation.lang.js'; // what it is in a .gl file
@@ -46,7 +47,7 @@ function stopPreview(redraw = true) {
     preview.player.stopAll();
     preview = null;
     document.querySelectorAll('[data-anim-op="preview"]').forEach(b => { b.textContent = '▶ Preview'; });
-    if (redraw) import('../../editor/editor.js').then(m => m.redrawCanvas());
+    if (redraw) redrawCanvas();
 }
 
 function startPreview(el) {

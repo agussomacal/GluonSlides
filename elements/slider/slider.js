@@ -13,14 +13,14 @@ import { ElementRegistry } from '../../core/registry.js';
 import { SliderLang } from './slider.lang.js';
 import { SliderRender } from './slider.render.js';
 import { escapeHtml } from '../../core/render.js';
-import { colorField } from '../../ui/colorPicker.js';
+import { colorField, redrawCanvas } from '../host.js';
 import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, sliderStart } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 
 /** The canvas redrawn (through editor.js, loaded later: no import cycle at load). */
 function redrawCanvasLater() {
-    import('../../editor/editor.js').then(m => m.redrawCanvas());
+    redrawCanvas();
 }
 
 const SliderElement = {

@@ -1,31 +1,3 @@
-# Today's breaches of the import rules (tests/e2e/suites/architecture.mjs).
+# Today's breaches of the import rules (tests/e2e/suites/architecture.mjs): none.
 # "a -> b": a imports b; "a ->> b": a reaches b through other modules.
 # Each refactoring step removes lines; never add one.
-core/clipboard.js -> editor/editor.js
-core/clipboard.js -> elements/figure/figure.js
-core/clipboard.js -> elements/table/table.js
-core/clipboard.js -> ui/busy.js
-core/projectTransfer.js -> elements/figure/figure.js
-core/shortcuts.js ->> core/state.js
-elements/animation/animation.js -> editor/editor.js
-elements/colorkey/colorkey.js -> editor/editor.js
-elements/colorkey/colorkey.js -> ui/colorPicker.js
-elements/columns/columns.js -> editor/clickedWord.js
-elements/columns/columns.js -> ui/colorPicker.js
-elements/figure/figure.js -> ui/busy.js
-elements/figure/toLatex.js -> ui/busy.js
-elements/inputs/inputs.js -> editor/editor.js
-elements/inputs/inputs.js -> ui/colorPicker.js
-elements/path/path.js -> ui/colorPicker.js
-elements/plot/layerCards.js -> ui/colorPicker.js
-elements/plot/layerCards.js -> ui/formulaField.js
-elements/plot/layerCards.js -> ui/goToVariable.js
-elements/plot/plot.js -> editor/editor.js
-elements/plot/plot.js -> ui/colorPicker.js
-elements/slider/slider.js -> editor/editor.js
-elements/slider/slider.js -> ui/colorPicker.js
-elements/table/table.js -> editor/clickedWord.js
-elements/table/table.js -> ui/busy.js
-elements/table/table.js -> ui/colorPicker.js
-elements/text/text.js -> editor/clickedWord.js
-elements/text/text.js -> ui/colorPicker.js
