@@ -55,7 +55,8 @@ import './types/site/editor/index.js'; // the site type's editor parts
 import { renameCurrentSlide } from './types/slides/editor/slideList.js';
 import { editMaster, newMaster, leaveMaster, deleteEditedMaster } from './types/slides/editor/masters.js';
 import { initGlInspector } from './editor/inspector/index.js';
-import { exportHtmlChoice, projectExportPdf } from './export/index.js';
+import { projectExportPdf } from './export/index.js';
+import { exportHtmlChoice } from './ui/exportMenu.js';
 import { startPresentation } from './ui/present.js';
 import { startPreview } from './ui/preview.js';
 import {

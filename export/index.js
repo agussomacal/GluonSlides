@@ -12,7 +12,6 @@ import { loadProject, projectFromText } from '../core/project.js';
 import { installFontFaces } from '../core/fonts.js';
 import { buildSite } from './site.js';
 import { buildBundle } from './bundle.js';
-import { openMenu } from '../editor/inspector/contextMenu.js';
 import { resolveLinkPath } from '../core/links.js';
 
 /**
@@ -139,18 +138,4 @@ export async function projectExportPdf() {
     if (api && res.pdfPath) {
         api.open_file_with_system(res.pdfPath);
     }
-}
-/**
- * The HTML button: a deck exports at once (one file, with what it links
- * to); a page or a site asks: one file to share, or a folder of files to
- * put online.
- */
-export function exportHtmlChoice() {
-    if (!['page', 'site'].includes(state.docType)) return projectExportHtml();
-    const btn = document.querySelector('[data-action="export-html"]');
-    const r = btn ? btn.getBoundingClientRect() : { left: 20, top: window.innerHeight - 120 };
-    setTimeout(() => openMenu({ x: r.left, y: r.top - 80 }, [
-        { icon: '📄', label: 'One file (to share)', run: () => projectExportHtml() },
-        { icon: '🗂', label: 'A folder of files (to put online)', run: () => projectExportHtml({ files: true }) },
-    ]), 0);
 }

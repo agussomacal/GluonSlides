@@ -7,9 +7,10 @@
 // path, #name). Pasted, the address is worked out from the file pasted
 // into (method.gl#results, ../talks/talk.gl, #results here):
 //   right-click an object → Paste link        its link:
-//   right-click the canvas → Paste link as a button   a new text with it
+//   right-click the canvas → Paste link as a button   a new button (elements/button/)
+//                          → Paste link as a text     a new text: [title](target)
 //   Ctrl+V while typing in a text             [title](target)
-//   Ctrl+V on the canvas                      as a button
+//   Ctrl+V on the canvas                      as a text
 // ============================================================
 
 import { state, pyApi } from '../core/state.js';
@@ -72,19 +73,27 @@ function pasteOnto(el) {
     flashSaveIndicator(`Linked to ${target} ✓`);
 }
 
-/** A new text carrying the copied link, looking like a button, at `at` (canvas coordinates) or the usual spot. */
+/** Where a new object of width x height goes: centred at `at` (canvas coordinates), else the usual spot. */
+const placedAt = (at, width, height) => (at ? { x: Math.round(at.x - width / 2), y: Math.round(at.y - height / 2) } : {});
+
+/** A new button (elements/button/) going to the copied link, at `at` or the usual spot. */
 export function pasteAsButton(at = null) {
     const target = pastedTarget();
     if (!target) return false;
     const scale = state.slideWidth / 1920;
     const width = Math.round(420 * scale), height = Math.round(110 * scale);
-    insertElement('text', {
-        content: copied.title,
-        link: target,
-        width, height,
-        ...(at ? { x: Math.round(at.x - width / 2), y: Math.round(at.y - height / 2) } : {}),
-        bg: '@primary', fontColor: '#ffffff', textAlign: 'center', verticalAlign: 'center',
-    });
+    insertElement('button', { content: copied.title, link: target, width, height, ...placedAt(at, width, height) });
+    flashSaveIndicator(`Button to ${target} ✓`);
+    return true;
+}
+
+/** A new text holding the copied link as [title](target), at `at` or the usual spot. */
+export function pasteAsText(at = null) {
+    const target = pastedTarget();
+    if (!target) return false;
+    const scale = state.slideWidth / 1920;
+    const width = Math.round(600 * scale), height = Math.round(80 * scale);
+    insertElement('text', { content: `[${copied.title}](${target})`, width, height, ...placedAt(at, width, height) });
     flashSaveIndicator(`Link to ${target} ✓`);
     return true;
 }
@@ -111,7 +120,8 @@ addCanvasMenuItems(({ el, at }) => {
         } });
         if (target) items.push({ icon: '📎', label: `Paste link (${target})`, run: () => pasteOnto(el) });
     } else if (target) {
-        items.push({ icon: '📎', label: `Paste link as a button (${target})`, run: () => pasteAsButton(canvasPoint(at)) });
+        items.push({ icon: '🔘', label: `Paste link as a button (${target})`, run: () => pasteAsButton(canvasPoint(at)) });
+        items.push({ icon: '📎', label: `Paste link as a text (${target})`, run: () => pasteAsText(canvasPoint(at)) });
     }
     return items;
 });

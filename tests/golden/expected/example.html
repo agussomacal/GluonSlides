@@ -150,6 +150,15 @@ img.md-image { max-width: 100%; height: auto; }
 .gl-table.borders-horizontal .gl-table-header th { border-bottom: 1px solid var(--rule); }
 .gl-table.borders-all td, .gl-table.borders-all th { border: 1px solid var(--rule); }
 .gl-table.stripes tbody tr:nth-child(even):not(.gl-table-header) td { background: color-mix(in srgb, var(--rule) 7%, transparent); }
+
+/* Buttons (elements/button/): also in exports. Hovered a little lighter, pressed darker and smaller, a ring when reached with Tab. */
+.gl-button { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 0.6em; line-height: 1.15; cursor: pointer; user-select: none; -webkit-user-select: none; transition: filter 0.15s, transform 0.08s, box-shadow 0.15s; box-shadow: 0 0.08em 0.25em rgba(15, 23, 42, 0.18); }
+.gl-button-label p { margin: 0; }
+.gl-button:hover { filter: brightness(1.08); box-shadow: 0 0.12em 0.4em rgba(15, 23, 42, 0.25); }
+.gl-button:active { filter: brightness(0.92); transform: scale(0.97); box-shadow: 0 0.04em 0.12em rgba(15, 23, 42, 0.2); }
+.gl-button:focus-visible { outline: 3px solid color-mix(in srgb, currentColor 70%, #2563eb); outline-offset: 3px; }
+.canvas-element .gl-button { cursor: inherit; transition: none; }
+.canvas-element .gl-button:active { transform: none; filter: none; }
 </style>
         <style>
 </style>
@@ -425,6 +434,14 @@ window.addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
     follow(host.getAttribute('data-gl-link'), host.getAttribute('data-gl-target'));
+}, true);
+// a button (elements/button/) reached with Tab: Enter or Space presses it (not the slide's next step)
+window.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if ((e.key !== 'Enter' && e.key !== ' ') || !t || !t.getAttribute || t.getAttribute('role') !== 'button' || !t.classList.contains('gl-button')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    t.click();
 }, true);
 window.addEventListener('message', function (e) {
     var m = e.data;

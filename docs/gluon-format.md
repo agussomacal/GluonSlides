@@ -773,6 +773,25 @@ A file of names only (one per line, or one row) gives those names. `skip:"step"`
 
 **Picking by a variable.** In formulas and in `\var{…}`, `name[key]` makes a name from another variable's value: with `results.json` = `{"adam": {"acc": 0.91}, "sgd": {"acc": 0.85}}` (variables `results.adam.acc`, `results.sgd.acc`) and a choice `opt`, `results[opt].acc` is the chosen one's (`\var{results[opt].acc}[%.2f]` in text; `results['adam'].acc` with a written key). On a list, `opts[0]` is an element (`opts[-1]` the last). Only Python formulas take it.
 
+### button
+
+A button: its label (the indented body, Markdown and math) on a shape, and what a click does. For now a click follows its `link:` (another file, a named object, an address: see links); setting a variable or running something will be added to it.
+
+```gl
+.project {Deck}
+.slide {Start} id:1
+.element.button id:3 shape:pill x:100 y:600 width:420 height:110 link:method.gl#results
+	Read the **results**
+```
+
+| Parameter | Values |
+|---|---|
+| `shape` | `rounded` (the default), `pill`, `rect`, `ellipse` |
+| `fontSize`, `fontFamily`, `fontColor` | its label's font |
+| `bg`, `borderCol`, `borderWidth`, `borderStyle` | its colours (a new one: `bg:@primary`, white text) |
+
+Exported, it looks lighter when hovered and pressed when clicked, can be reached with Tab and pressed with Enter or Space.
+
 ### colorkey
 
 A colour key: keys (the runs of a file, written ones) each with a colour, shared by plots and objects so a run has the same colour everywhere. On the slide it is a legend; a click on a key turns it off and on while presenting.

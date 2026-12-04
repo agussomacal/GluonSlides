@@ -241,7 +241,7 @@ await page.click('#gl-context-menu.open button:has-text("Paste link")');
 await page.waitForTimeout(150);
 check('Paste link: the object\'s link', await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[0].link) === '../results.gl', '');
 
-// an object: Copy link to it (named first); pasted as a button elsewhere, and into a text being typed
+// an object: Copy link to it (named first); pasted as a button or a text elsewhere, and into a text being typed
 await page.click('#slide-canvas .canvas-element', { button: 'right' });
 await page.click('#gl-context-menu.open button:has-text("Copy link to this object")');
 await page.waitForTimeout(150);
@@ -251,10 +251,18 @@ await app(async () => { await (await import('/ui/project.js')).openProjectByPath
 await page.waitForTimeout(500);
 const box = await page.locator('#slide-canvas').boundingBox();
 await page.mouse.click(box.x + box.width * 0.7, box.y + 300, { button: 'right' });
+const canvasItems = await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
+check('right-click the canvas: Paste link as a button or as a text', canvasItems.includes('🔘Paste link as a button (talks/talk.gl#talk)') && canvasItems.includes('📎Paste link as a text (talks/talk.gl#talk)'), JSON.stringify(canvasItems));
 await page.click('#gl-context-menu.open button:has-text("Paste link as a button")');
 await page.waitForTimeout(200);
-const button = await app(async () => { const els = (await import('/tests/e2e/page-api.js')).state.slides[0].elements; const b = els[els.length - 1]; return { link: b.link, content: b.content, type: b.type }; });
-check('right-click the canvas: Paste link as a button', JSON.stringify(button) === JSON.stringify({ link: 'talks/talk.gl#talk', content: 'Talk', type: 'text' }), JSON.stringify(button));
+const lastEl = () => app(async () => { const els = (await import('/tests/e2e/page-api.js')).state.slides[0].elements; const b = els[els.length - 1]; return { link: b.link, content: b.content, type: b.type }; });
+const button = await lastEl();
+check('Paste link as a button: a button going there', JSON.stringify(button) === JSON.stringify({ link: 'talks/talk.gl#talk', content: 'Talk', type: 'button' }), JSON.stringify(button));
+await page.mouse.click(box.x + box.width * 0.3, box.y + 500, { button: 'right' });
+await page.click('#gl-context-menu.open button:has-text("Paste link as a text")');
+await page.waitForTimeout(200);
+const asText = await lastEl();
+check('Paste link as a text: a text with [title](target)', JSON.stringify(asText) === JSON.stringify({ content: '[Talk](talks/talk.gl#talk)', type: 'text' }), JSON.stringify(asText));
 const typed = await app(() => {
     const host = document.createElement('div');
     host.contentEditable = 'true';

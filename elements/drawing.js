@@ -35,6 +35,8 @@ import { ColorkeyLang } from './colorkey/colorkey.lang.js';
 import { ColorkeyRender } from './colorkey/colorkey.render.js';
 import { GlueLang } from './glue/glue.lang.js';
 import { GlueRender } from './glue/glue.render.js';
+import { ButtonLang } from './button/button.lang.js';
+import { ButtonRender } from './button/button.render.js';
 
 [
     [TextLang, TextRender], [ColumnsLang, ColumnsRender], [TableLang, TableRender],
@@ -42,5 +44,5 @@ import { GlueRender } from './glue/glue.render.js';
     [PathLang, PathRender], [MacroLang, MacroRender], [PlotLang, PlotRender],
     [SliderLang, SliderRender], [CheckboxLang, CheckboxRender], [NumberboxLang, NumberboxRender],
     [TextboxLang, TextboxRender], [ChoiceLang, ChoiceRender], [AnimationLang, AnimationRender],
-    [ColorkeyLang, ColorkeyRender], [GlueLang, GlueRender],
+    [ColorkeyLang, ColorkeyRender], [GlueLang, GlueRender], [ButtonLang, ButtonRender],
 ].forEach(([lang, render]) => ElementRegistry.registerDrawing({ lang, ...render }));

@@ -52,6 +52,14 @@ window.addEventListener('click', function (e) {
     e.stopPropagation();
     follow(host.getAttribute('data-gl-link'), host.getAttribute('data-gl-target'));
 }, true);
+// a button (elements/button/) reached with Tab: Enter or Space presses it (not the slide's next step)
+window.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if ((e.key !== 'Enter' && e.key !== ' ') || !t || !t.getAttribute || t.getAttribute('role') !== 'button' || !t.classList.contains('gl-button')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    t.click();
+}, true);
 window.addEventListener('message', function (e) {
     var m = e.data;
     if (m && m.type === 'gluon-go' && typeof m.name === 'string') setTimeout(function () { goToNamed(m.name); }, 60);

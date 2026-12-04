@@ -19,6 +19,7 @@ import './inputs/inputs.js';
 import './animation/animation.js';
 import './colorkey/colorkey.js';
 import './glue/glue.js';
+import './button/button.js';
 
 // Future elements: add the import here. If you forget, the app
 // throws at startup telling you the type is missing — loud, not silent.

@@ -19,7 +19,7 @@ check('the reference has examples', blocks.length >= 15, String(blocks.length));
 
 await page.goto(`${BASE_URL}/index.html`);
 // the element types register as the page starts: wait for all of them
-const TYPES = ['text', 'shape', 'figure', 'path', 'columns', 'table', 'group', 'macro'];
+const TYPES = ['text', 'shape', 'figure', 'path', 'columns', 'table', 'group', 'macro', 'button'];
 let registered = [];
 for (let tries = 0; tries < 50 && registered.length < TYPES.length; tries++) {
     registered = await page.evaluate(async (types) => {
