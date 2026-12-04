@@ -1,8 +1,8 @@
 // ============================================================
 // types/site/editor/index.js — The site type's editor parts
 // (editor/docEditor.js). A site draws nothing: the workspace (and the
-// sidebar) shows its lines in order, as cards: the home page, sections,
-// entries. A card is
+// sidebar) shows its lines in order, as cards: the home page, groups
+// (.section in the file), entries. A card is
 //   clicked        selected: the properties pane shows it (title in the
 //                  menu, home page or entry, section, file)
 //   double-clicked opened (a tab); a section: renamed
@@ -12,14 +12,15 @@
 //                  Remove from site…
 // New page / New talk make a .gl next to the site's (sharing its
 // folder: figures, bibliography, fonts) and add it; Add existing… picks
-// one. The site file keeps the lines (types/site/lang.js); core/site.js
-// edits them.
+// one. With nothing selected the pane sets the menu (tabs on top, a
+// list on the side, none). The site file keeps the lines
+// (types/site/lang.js); core/site.js edits them.
 // ============================================================
 
 import { state, pyApi } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/render.js';
 import { resolveLinkPath } from '../../../core/links.js';
-import { siteRelative, moveItem, setHome, sectionAt, moveToSection, sectionNames } from '../../../core/site.js';
+import { siteRelative, moveItem, setHome, sectionAt, moveToSection, sectionNames, menuPlace } from '../../../core/site.js';
 import { newProjectText } from '../../../core/project.js';
 import { markDirty, flashSaveIndicator } from '../../../editor-core/saving.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
@@ -127,8 +128,8 @@ function addSection() {
     const s = site();
     const names = new Set(sectionNames(s));
     let n = 1;
-    while (names.has(`Section ${n}`)) n++;
-    s.items.push({ kind: 'section', name: `Section ${n}` });
+    while (names.has(`Group ${n}`)) n++;
+    s.items.push({ kind: 'section', name: `Group ${n}` });
     view().selected = s.items.length - 1;
     view().renaming = s.items.length - 1;
     changed();
@@ -147,7 +148,7 @@ function itemMenu(index, at) {
     if (item.kind === 'section') {
         openMenu(at, [
             { icon: '✎', label: 'Rename', run: () => { view().selected = index; view().renaming = index; renderEditor(); } },
-            { icon: '×', label: 'Remove the section (its pages stay)', run: () => removeItem(index) },
+            { icon: '×', label: 'Remove the group (its pages stay)', run: () => removeItem(index) },
         ]);
         return;
     }
@@ -160,7 +161,7 @@ function itemMenu(index, at) {
         '-',
         ...(item.kind === 'home' ? [] : [
             ...sectionNames(s).filter(n => n !== here).map(n => ({ icon: '→', label: `Move to “${n}”`, run: () => { moveToSection(s, index, n); view().selected = null; changed(); } })),
-            ...(here ? [{ icon: '→', label: 'Move out of its section', run: () => { moveToSection(s, index, ''); view().selected = null; changed(); } }] : []),
+            ...(here ? [{ icon: '→', label: 'Move out of its group', run: () => { moveToSection(s, index, ''); view().selected = null; changed(); } }] : []),
         ]),
         { icon: '🔗', label: 'Copy link', run: () => copyLinkTo(resolveLinkPath(state.projectFolder, item.file), { title: item.title || item.file.replace(/^.*\//, '').replace(/\.gl$/i, '') }) },
         '-',
@@ -179,7 +180,7 @@ function cardsMarkup(where) {
         if (item.kind === 'section') {
             const name = v.renaming === index && where === 'main'
                 ? `<input class="site-rename" data-rename="${index}" value="${escapeHtml(item.name)}" spellcheck="false">`
-                : `<span class="site-section-name">${escapeHtml(item.name || '(end of section)')}</span>`;
+                : `<span class="site-section-name">${escapeHtml(item.name || '(end of group)')}</span>`;
             return `<div class="site-item site-section${sel}" data-index="${index}" title="Drag to move it with its pages; double-click to rename">${name}</div>`;
         }
         const kind = kindOf(item.file);
@@ -197,7 +198,7 @@ const buttons = `<div class="site-buttons">
     <button type="button" class="sidebar-btn" data-site-new="page" title="A new page, next to the site's file">＋ New page</button>
     <button type="button" class="sidebar-btn" data-site-new="slides" title="A new talk (slides), next to the site's file">＋ New talk</button>
     <button type="button" class="sidebar-btn" data-site-add title="A .gl already on disk">Add existing…</button>
-    <button type="button" class="sidebar-btn" data-site-section>＋ Section</button>
+    <button type="button" class="sidebar-btn" data-site-section title="A group of pages: a tab with a dropdown in the top menu, a heading in the side menu">＋ Group</button>
 </div>`;
 
 /** Clicks, double-clicks, drags and right-clicks on the cards of `root`. */
@@ -302,7 +303,7 @@ function beforeCanvas() {
         ws.appendChild(main);
     }
     main.innerHTML = `<h2>${escapeHtml(state.projectName || 'Site')}</h2>
-        <p class="prop-hint">Its pages and talks in the order of the menu. Click: its properties; double-click: open it; drag: move it (a section moves with its pages); right-click: more. <strong>HTML</strong> (bottom left) exports them all, each with the site's menu.</p>
+        <p class="prop-hint">Its pages and talks in the order of the menu. Click: its properties; double-click: open it; drag: move it (a group moves with its pages); right-click: more. <strong>HTML</strong> (bottom left) exports them all, each with the site's menu.</p>
         ${buttons}
         <div class="site-cards">${cardsMarkup('main')}</div>`;
     wire(main);
@@ -326,13 +327,24 @@ function panelPage() {
     const item = v.selected !== null ? s.items[v.selected] : null;
     if (!item) {
         const n = s.items.filter(i => i.kind !== 'section').length;
-        return `<div class="prop-divider"></div><p class="prop-hint">This site lists ${n} file${n === 1 ? '' : 's'}. Click one for its properties.</p>`;
+        const place = menuPlace(s);
+        const option = (value, label) => `<option value="${value}"${place === value ? ' selected' : ''}>${label}</option>`;
+        const hint = {
+            top: 'Tabs across the top of each page: a page on its own is a tab, a group of two or more pages a tab with a dropdown (a group of one: a tab with the group\'s name). On a phone: ☰.',
+            side: 'A list down the left of each page, groups as headings, with previous / next under the page: for pages read in order (a course, notes).',
+            none: 'No menu: link the pages yourself (buttons, links in text).',
+        }[place];
+        return `<div class="prop-divider"></div>
+            <div class="prop-group"><label>The menu</label>
+                <select class="prop-control" data-site-prop="menu">${option('top', 'Tabs on top')}${option('side', 'A list on the side')}${option('none', 'None')}</select></div>
+            <p class="prop-hint">${hint} Talks get a corner link back to the site.</p>
+            <p class="prop-hint">This site lists ${n} file${n === 1 ? '' : 's'}. Click one for its properties.</p>`;
     }
     if (item.kind === 'section') {
         return `<div class="prop-divider"></div>
-            <div class="prop-group"><label>Section</label>
+            <div class="prop-group"><label>Group</label>
             <input type="text" class="prop-control" data-site-prop="name" value="${escapeHtml(item.name)}" spellcheck="false"></div>
-            <p class="prop-hint">A heading in the menu over the pages after it (up to the next section).</p>`;
+            <p class="prop-hint">The pages after it (up to the next group) together: in the top menu a tab with a dropdown (two or more pages), or a tab with this name (one page); in the side menu a heading over them.</p>`;
     }
     const here = sectionAt(s, v.selected);
     const kind = kindOf(item.file);
@@ -344,7 +356,7 @@ function panelPage() {
                 <option value="home"${item.kind === 'home' ? ' selected' : ''}>The home page (.home)</option>
                 <option value="entry"${item.kind === 'entry' ? ' selected' : ''}>An entry (.entry)</option>
             </select></div>
-        ${item.kind === 'home' ? '' : `<div class="prop-group"><label>Section</label>
+        ${item.kind === 'home' ? '' : `<div class="prop-group"><label>Group</label>
             <select class="prop-control" data-site-prop="section">
                 <option value=""${here ? '' : ' selected'}>none</option>
                 ${sectionNames(s).map(n => `<option value="${escapeHtml(n)}"${n === here ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}
@@ -363,6 +375,11 @@ pane?.addEventListener('change', (e) => {
     const v = view();
     const s = site();
     const item = v.selected !== null ? s.items[v.selected] : null;
+    if (field && field.dataset.siteProp === 'menu') {
+        s.menu = { ...(s.menu || {}), place: field.value };
+        changed();
+        return;
+    }
     if (!field || !item) return;
     const prop = field.dataset.siteProp;
     if (prop === 'kind') {

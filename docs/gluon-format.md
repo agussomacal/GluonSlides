@@ -302,11 +302,12 @@ A long page (`type:page`): one per file, holding its elements. It is as wide as 
 
 ### Site
 
-A site (`type:site`) ties pages and talks together; it draws nothing. Each file it lists stays complete (it opens, edits and exports on its own); the site adds one export of all of them, with a menu (the site's name, its sections and pages) and previous / next on each page.
+A site (`type:site`) ties pages and talks together; it draws nothing. Each file it lists stays complete (it opens, edits and exports on its own); the site adds one export of all of them, with a menu on each page: tabs on top (the default), a list on the side, or none.
 
 ```gl
 .project {Lab notes} type:site
 .import {theme.gl}
+.menu place:side
 .home {index.gl}
 .section {Results}
 .entry {method.gl} title:"How we measured"
@@ -317,11 +318,12 @@ A site (`type:site`) ties pages and talks together; it draws nothing. Each file 
 
 | Line | Meaning |
 |---|---|
+| `.menu place:…` | where the menu goes: `top` (the default, not written): tabs, a group of two or more pages a tab with a dropdown, a group of one page a tab with the group's name, ☰ on a phone; `side`: a list down the left, groups as headings, with previous / next under each page (pages read in order); `none`: no menu |
 | `.home {file}` | the home page: the site's name in the menu links to it; first in previous / next |
-| `.section {Name}` | the following entries' section in the menu (a bare `.section` ends it); kept with no entries too |
+| `.section {Name}` | a group of the following entries (a bare `.section` ends it): a tab in the top menu, a heading in the side menu (*Group* in the app); kept with no entries too |
 | `.entry {file} title:"…"` | a page or a talk, in order; `title` in the menu (else the page's title, else the project's name) |
 
-Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu. The build warns about files that aren't there and about broken links in the pages.
+Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu, with a corner link back to the site's home page. The build warns about files that aren't there and about broken links in the pages.
 
 ### `.element.<type>`
 

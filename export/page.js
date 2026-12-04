@@ -34,7 +34,7 @@ window.GluonViewer = { position: function () { return { slide: 0, step: Infinity
 var W = ${Number(p.slideWidth) || 1200}, H = ${Number(p.slideHeight) || 600};
 var frame = document.getElementById('gl-page-frame'), page = document.getElementById('slide-0');
 function fit() {
-    var s = Math.min(1, document.documentElement.clientWidth / W);
+    var s = Math.min(1, (frame.parentNode.clientWidth || document.documentElement.clientWidth) / W);
     page.style.transform = 'scale(' + s + ')';
     frame.style.width = (W * s) + 'px';
     frame.style.height = (H * s) + 'px';
@@ -59,20 +59,37 @@ later.forEach(function (node) { node.classList.add('gl-unrevealed'); seen.observ
  * styles, fonts) as <style> elements; `liveScript(needed, needsMatplotlib)`:
  * the sliders' and animations' engine (export/html.js).
  */
-/** A site's menu (core/site.js siteNav) over the page, previous / next under it. */
+/**
+ * A site's menu (core/site.js siteNav) around the page: { top, side,
+ * bottom } markup.
+ *   top    tabs, a group's pages in a dropdown (opened on hover or when
+ *          focused: no script); ☰ on a narrow screen
+ *   side   a list down the left, groups as headings; previous / next
+ *          under the page
+ *   none   nothing
+ */
 function siteMarkup(nav) {
-    if (!nav) return { top: '', bottom: '' };
-    const a = (href, text, cls = '', current = false) => {
+    const none = { top: '', side: '', bottom: '' };
+    if (!nav || nav.place === 'none') return none;
+    const a = (href, text, cls = '', current = false, hint = '') => {
         const classes = [cls, current ? 'current' : ''].filter(Boolean).join(' ');
-        return `<a${classes ? ` class="${classes}"` : ''} href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}>${escapeHtml(text)}</a>`;
+        return `<a${classes ? ` class="${classes}"` : ''} href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}${hint ? ` title="${escapeHtml(hint)}"` : ''}>${escapeHtml(text)}</a>`;
     };
-    const sections = nav.sections.map(s => `<span class="gl-site-group">${s.name ? `<span class="gl-site-section">${escapeHtml(s.name)}</span>` : ''}${s.entries.map(e => a(e.href, e.title, '', e.current)).join('')}</span>`).join('');
     const title = nav.home ? a(nav.home.href, nav.title, 'gl-site-title', nav.home.current) : `<span class="gl-site-title">${escapeHtml(nav.title)}</span>`;
-    const top = `<header class="gl-site-nav">${title}<nav>${sections}</nav></header>`;
-    const bottom = nav.prev || nav.next
-        ? `<footer class="gl-site-pager">${nav.prev ? a(nav.prev.href, `← ${nav.prev.title}`, 'prev') : '<span></span>'}${nav.next ? a(nav.next.href, `${nav.next.title} →`, 'next') : '<span></span>'}</footer>`
-        : '';
-    return { top, bottom };
+    if (nav.place === 'side') {
+        const groups = nav.sections.map(s => `<div class="gl-site-group">${s.name ? `<div class="gl-site-section">${escapeHtml(s.name)}</div>` : ''}${s.entries.map(e => a(e.href, e.title, '', e.current)).join('')}</div>`).join('');
+        const side = `<input type="checkbox" id="gl-site-toggle" class="gl-site-toggle" hidden><aside class="gl-site-side">${title}<label for="gl-site-toggle" class="gl-site-burger" title="Menu">☰</label><nav>${groups}</nav></aside>`;
+        const bottom = nav.prev || nav.next
+            ? `<footer class="gl-site-pager">${nav.prev ? a(nav.prev.href, `← ${nav.prev.title}`, 'prev') : '<span></span>'}${nav.next ? a(nav.next.href, `${nav.next.title} →`, 'next') : '<span></span>'}</footer>`
+            : '';
+        return { top: '', side, bottom };
+    }
+    const tabs = nav.tabs.map(t => {
+        if (!t.entries) return a(t.href, t.title, 'gl-site-tab', t.current, t.page && t.page !== t.title ? t.page : '');
+        return `<div class="gl-site-drop${t.current ? ' current' : ''}"><button type="button" class="gl-site-tab" aria-haspopup="true">${escapeHtml(t.title)} <span aria-hidden="true">▾</span></button><div class="gl-site-menu">${t.entries.map(e => a(e.href, e.title, '', e.current)).join('')}</div></div>`;
+    }).join('');
+    const top = `<header class="gl-site-nav"><input type="checkbox" id="gl-site-toggle" class="gl-site-toggle" hidden>${title}<label for="gl-site-toggle" class="gl-site-burger" title="Menu">☰</label><nav>${tabs}</nav></header>`;
+    return { top, side: '', bottom: '' };
 }
 
 export async function pageHtml(p, { styles, liveScript, site = null }) {
@@ -99,25 +116,50 @@ export async function pageHtml(p, { styles, liveScript, site = null }) {
             .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
             .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; }
             .gl-colorkey .gl-key.off .gl-key-swatch { filter: grayscale(1); }
-            /* a site's menu (export/site.js) */
-            .gl-site-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; padding: 10px 20px; background: ${bar}; color: ${ink}; font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
-            .gl-site-nav a { color: inherit; text-decoration: none; padding: 2px 6px; border-radius: 4px; }
-            .gl-site-nav a:hover { background: rgba(127, 127, 127, 0.15); }
-            .gl-site-nav a.current { font-weight: 600; box-shadow: inset 0 -2px 0 currentColor; border-radius: 0; }
+            /* a site's menu (core/site.js siteNav): tabs on top, or a list on the side */
+            .gl-site-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 8px 20px; background: ${bar}; color: ${ink}; font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+            .gl-site-nav a, .gl-site-side a { color: inherit; text-decoration: none; padding: 4px 8px; border-radius: 4px; }
+            .gl-site-nav a:hover, .gl-site-side a:hover, .gl-site-tab:hover { background: rgba(127, 127, 127, 0.15); }
             .gl-site-title { font-weight: 700; }
-            .gl-site-nav nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-            .gl-site-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
-            .gl-site-section { color: ${muted}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+            .gl-site-nav nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+            .gl-site-tab { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 4px 8px; border-radius: 4px; }
+            .gl-site-nav a.current, .gl-site-drop.current > .gl-site-tab { font-weight: 600; box-shadow: inset 0 -2px 0 currentColor; border-radius: 0; }
+            .gl-site-drop { position: relative; }
+            .gl-site-menu { display: none; position: absolute; left: 0; top: 100%; min-width: 200px; padding: 6px; background: ${bar}; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); z-index: 11; }
+            .gl-site-drop:hover .gl-site-menu, .gl-site-drop:focus-within .gl-site-menu { display: flex; flex-direction: column; }
+            .gl-site-menu a { white-space: nowrap; }
+            .gl-site-menu a.current { font-weight: 600; box-shadow: inset 2px 0 0 currentColor; border-radius: 0; }
+            .gl-site-burger { display: none; cursor: pointer; font-size: 20px; padding: 0 6px; margin-left: auto; }
+            body.gl-has-side { display: flex; align-items: flex-start; }
+            .gl-site-side { position: sticky; top: 0; flex: 0 0 240px; box-sizing: border-box; height: 100vh; overflow-y: auto; padding: 18px 12px; background: ${bar}; color: ${ink}; font: 15px/1.4 system-ui, sans-serif; box-shadow: 1px 0 4px rgba(0, 0, 0, 0.12); }
+            .gl-site-side .gl-site-title { display: block; margin-bottom: 12px; }
+            .gl-site-side nav { display: flex; flex-direction: column; gap: 10px; }
+            .gl-site-side .gl-site-group { display: flex; flex-direction: column; gap: 1px; }
+            .gl-site-side a.current { font-weight: 600; box-shadow: inset 3px 0 0 currentColor; border-radius: 0 4px 4px 0; }
+            .gl-site-section { color: ${muted}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; }
+            .gl-site-main { flex: 1; min-width: 0; }
             .gl-site-pager { display: flex; justify-content: space-between; gap: 20px; padding: 24px 20px 40px; font: 15px/1.4 system-ui, sans-serif; }
             .gl-site-pager a { color: ${ink}; text-decoration: none; padding: 10px 14px; border-radius: 8px; background: ${bar}; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+            @media (max-width: 720px) {
+                .gl-site-burger { display: inline-block; }
+                .gl-site-nav nav { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; }
+                .gl-site-toggle:checked ~ nav { display: flex; }
+                .gl-site-menu { position: static; display: flex; flex-direction: column; box-shadow: none; padding: 0 0 0 12px; }
+                body.gl-has-side { display: block; }
+                .gl-site-side { position: sticky; z-index: 10; height: auto; display: flex; flex-wrap: wrap; align-items: center; padding: 8px 20px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+                .gl-site-side .gl-site-title { margin: 0; }
+                .gl-site-side nav { display: none; flex-basis: 100%; margin-top: 8px; }
+                .gl-site-toggle:checked ~ .gl-site-side nav { display: flex; }
+            }
             @page { size: ${p.slideWidth}px ${p.slideHeight}px; margin: 0; }
             @media print {
                 body { background: #ffffff; }
-                .gl-site-nav, .gl-site-pager { display: none; }
+                .gl-site-nav, .gl-site-side, .gl-site-pager { display: none; }
+                body.gl-has-side { display: block; }
                 .gl-page-frame { width: auto !important; height: auto !important; }
                 .gl-page { position: relative; transform: none !important; }
                 .gl-page .gl-unrevealed { opacity: 1; translate: none; }
             }
-        </style></head><body class="gluon-page">${menu.top}<div class="gl-page-frame" id="gl-page-frame">${markup}</div>${menu.bottom}
+        </style></head><body class="gluon-page${menu.side ? ' gl-has-side' : ''}">${menu.top}${menu.side}<main class="gl-site-main"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>${menu.bottom}</main>
         ${pageScript(p)}${linksScript()}${liveJs}</body></html>`;
 }

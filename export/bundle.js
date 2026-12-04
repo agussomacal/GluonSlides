@@ -130,6 +130,7 @@ export async function buildBundle(entry, { load, prepare = async () => {}, expor
         file: root ? d.abs.slice(root.length + 1) : d.abs.replace(/^\//, ''),
         title: (d.p.docType === 'page' && d.p.slides[0] && d.p.slides[0].title) || d.p.projectName || keys[i],
         kind: d.p.docType || 'slides',
+        inSite: Boolean(site && d.siteFile), // a deck of the site has its own link to it (no ← Back)
     }));
     // one file alone: its own export, no frame around it
     if (docs.length === 1) return { html: exported[0], files, warnings };
@@ -190,7 +191,7 @@ function say(text) {
 function show(d, anchor) {
     current = d;
     document.title = d.title;
-    back.hidden = !(d.kind === 'slides' && depth > 0);
+    back.hidden = !(d.kind === 'slides' && depth > 0 && !d.inSite);
     pending = anchor || null;
     frame.srcdoc = markup(d);
 }

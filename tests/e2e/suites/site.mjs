@@ -79,22 +79,30 @@ const rules = await app(async () => {
     const S = await import('/core/site.js');
     const { parseProjectContent } = await import('/tests/e2e/page-api.js');
     const site = parseProjectContent(window.__files['/p/S/site.gl']);
-    const nav = S.siteNav({ ...site, projectName: 'Lab notes' }, 'talks/talk.gl', (f) => ({ 'results.gl': 'Results' })[f] || null);
+    const titleOf = (f) => ({ 'results.gl': 'Results' })[f] || null;
+    const nav = S.siteNav({ ...site, projectName: 'Lab notes', site: { ...site.site, menu: { place: 'side' } } }, 'talks/talk.gl', titleOf);
+    const top = S.siteNav({ ...site, projectName: 'Lab notes' }, 'method.gl', titleOf);
+    // a group of one page is a tab with the group's name; pages outside groups are tabs
+    const mixed = S.siteNav({ projectName: 'M', site: { items: [{ kind: 'home', file: 'i.gl' }, { kind: 'entry', file: 'a.gl' }, { kind: 'section', name: 'Solo' }, { kind: 'entry', file: 'b.gl', title: 'Bee' }, { kind: 'section', name: '' }, { kind: 'entry', file: 'c.gl' }] } }, 'b.gl');
+    const parsed = (text) => { try { return parseProjectContent(text).site.menu; } catch (e) { return e.message; } };
     return {
         site: site.site,
         nav,
+        top: { place: top.place, tabs: top.tabs.map(t => (t.entries ? { group: t.title, entries: t.entries.map(e => e.title), current: t.current } : { tab: t.title })), prev: top.prev, next: top.next },
+        mixed: mixed.tabs.map(t => (t.entries ? `[${t.title}]` : `${t.title}${t.current ? '*' : ''}`)),
+        menus: [parsed('.project {S} type:site\n.menu place:side\n.home {i.gl}\n'), parsed('.project {S} type:site\n.home {i.gl}\n'), parsed('.project {S} type:site\n.menu place:left\n')],
         rel: [S.relativeHref('a.html', 'b.html'), S.relativeHref('talks/t.html', 'index.html'), S.relativeHref('index.html', 'talks/t.html')],
         siteRel: [S.siteRelative('/p/S', '/p/S/talks/t.gl'), S.siteRelative('/p/S', '/p/Other/x.gl')],
         // pages in folders next to the site's (the site at /p/SIte lists ../Page/Page.gl)
         sibling: (() => {
-            const sib = { projectFolder: '/p/SIte', projectName: 'Site', site: { items: [{ kind: 'home', file: '../Page/Page.gl' }, { kind: 'entry', file: 'Teaching.gl' }, { kind: 'entry', file: '../Talk/talk.gl' }] } };
+            const sib = { projectFolder: '/p/SIte', projectName: 'Site', site: { menu: { place: 'side' }, items: [{ kind: 'home', file: '../Page/Page.gl' }, { kind: 'entry', file: 'Teaching.gl' }, { kind: 'entry', file: '../Talk/talk.gl' }] } };
             const fromHome = S.siteNav(sib, '../Page/Page.gl');
             const fromTeaching = S.siteNav(sib, 'Teaching.gl');
             return [fromHome.sections[0].entries.map(e => e.href), fromTeaching.home.href, fromTeaching.sections[0].entries.map(e => e.href), S.siteNav(sib, '../Talk/talk.gl').prev.href];
         })(),
     };
 });
-check('.gl: its lines in order (home, sections, entries)', JSON.stringify(rules.site) === JSON.stringify({ items: [{ kind: 'home', file: 'index.gl' }, { kind: 'section', name: 'Results' }, { kind: 'entry', file: 'method.gl', title: 'How we measured' }, { kind: 'entry', file: 'results.gl' }, { kind: 'section', name: 'Talks' }, { kind: 'entry', file: 'talks/talk.gl' }] }), JSON.stringify(rules.site));
+check('.gl: its lines in order (home, sections, entries); the menu on top by default', JSON.stringify(rules.site) === JSON.stringify({ menu: { place: 'top' }, items: [{ kind: 'home', file: 'index.gl' }, { kind: 'section', name: 'Results' }, { kind: 'entry', file: 'method.gl', title: 'How we measured' }, { kind: 'entry', file: 'results.gl' }, { kind: 'section', name: 'Talks' }, { kind: 'entry', file: 'talks/talk.gl' }] }), JSON.stringify(rules.site));
 const ops = await app(async () => {
     const S = await import('/core/site.js');
     const fresh = () => ({ items: [{ kind: 'home', file: 'i.gl' }, { kind: 'section', name: 'A' }, { kind: 'entry', file: 'a.gl' }, { kind: 'section', name: 'B' }, { kind: 'entry', file: 'b.gl' }] });
@@ -108,7 +116,11 @@ const ops = await app(async () => {
 });
 check('editing the list: a section moves with its pages; a page into a section; home; out of the sections',
     JSON.stringify(ops) === JSON.stringify(['i.gl [B] b.gl [A] a.gl', 'i.gl [A] b.gl a.gl [B]', 'entry,section,home,section,entry', 'i.gl [A] [B] b.gl a.gl', 'i.gl b.gl [A] a.gl [B]', 'a.gl i.gl b.gl']), JSON.stringify(ops));
-check('the menu: from a page in a folder, addresses lead back up', rules.nav.home.href === '../index.html' && rules.nav.sections[0].entries[0].href === '../method.html' && rules.nav.sections[1].entries[0].current, JSON.stringify(rules.nav));
+check('.menu place:side read; none written: top; a wrong place refused', rules.menus[0].place === 'side' && rules.menus[1].place === 'top' && /top, side or none/.test(rules.menus[2]), JSON.stringify(rules.menus));
+check('tabs on top: a group of two or more pages is a dropdown, marked when one of its pages is shown', JSON.stringify(rules.top.tabs) === JSON.stringify([{ group: 'Results', entries: ['How we measured', 'Results'], current: true }, { tab: 'Talks' }]), JSON.stringify(rules.top.tabs));
+check('tabs on top: no previous / next', rules.top.prev === null && rules.top.next === null, '');
+check('tabs on top: pages outside groups are tabs; a group of one page, a tab with the group\'s name', JSON.stringify(rules.mixed) === '["a","Solo*","c"]', JSON.stringify(rules.mixed));
+check('the side menu: from a page in a folder, addresses lead back up', rules.nav.home.href === '../index.html' && rules.nav.sections[0].entries[0].href === '../method.html' && rules.nav.sections[1].entries[0].current, JSON.stringify(rules.nav));
 check('the menu: titles from the entry, else the page, else the file', JSON.stringify(rules.nav.sections.flatMap(s => s.entries.map(e => e.title))) === '["How we measured","Results","talk"]', JSON.stringify(rules.nav.sections));
 check('the menu: previous / next in the site\'s order (home first)', rules.nav.prev.href === '../results.html' && rules.nav.next === null, JSON.stringify([rules.nav.prev, rules.nav.next]));
 check('the menu: pages in folders next to the site\'s', JSON.stringify(rules.sibling) === JSON.stringify([['../SIte/Teaching.html', '../Talk/talk.html'], '../Page/Page.html', ['Teaching.html', '../Talk/talk.html'], '../SIte/Teaching.html']), JSON.stringify(rules.sibling));
@@ -183,7 +195,7 @@ check('drag: a section moves with its pages', files(await st()) === '⌂method.g
 await page.click(card(3), { button: 'right' });
 await page.waitForTimeout(150);
 const menu = await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
-check('right-click: Open, home page, move to a section, copy link, remove', JSON.stringify(menu) === JSON.stringify(['↗Open', '⌂Make it the home page', '→Move to “Results”', '→Move out of its section', '🔗Copy link', '×Remove from the site (the file stays)']), JSON.stringify(menu));
+check('right-click: Open, home page, move to a group, copy link, remove', JSON.stringify(menu) === JSON.stringify(['↗Open', '⌂Make it the home page', '→Move to “Results”', '→Move out of its group', '🔗Copy link', '×Remove from the site (the file stays)']), JSON.stringify(menu));
 await page.click('#gl-context-menu.open button:has-text("Move to “Results”")');
 await page.waitForTimeout(150);
 check('…Move to a section', files(await st()) === '⌂method.gl index.gl [Talks] [Results] results.gl talks/talk.gl', files(await st()));
@@ -311,11 +323,62 @@ const exported = ['/p/S/index.html', '/p/S/method.html', '/p/S/results.html', '/
 check('Export HTML of a site: each file next to its .gl', exported.every(f => typeof out_[f] === 'string'), Object.keys(out_).filter(f => f.endsWith('.html')).join(', '));
 const method = out_['/p/S/method.html'] || '';
 check('a page: the menu, its own entry marked', /class="gl-site-nav"/.test(method) && /class="current" href="method\.html" aria-current="page">How we measured/.test(method) && /class="gl-site-title" href="index\.html">Lab notes/.test(method), (method.match(/<header class="gl-site-nav">.*?<\/header>/s) || [''])[0].slice(0, 400));
-check('a page: previous and next', /class="prev" href="index\.html">← Welcome/.test(method) && /class="next" href="results\.html">Results →/.test(method), (method.match(/<footer class="gl-site-pager">.*?<\/footer>/s) || [''])[0]);
+check('tabs on top: the group a dropdown with its pages, marked; no previous / next', /<div class="gl-site-drop current"><button type="button" class="gl-site-tab"[^>]*>Results/.test(method) && /class="gl-site-menu"><a class="current" href="method\.html"/.test(method) && /class="gl-site-tab" href="talks\/talk\.html"[^>]*>Talks/.test(method) && !/<footer class="gl-site-pager"/.test(method), (method.match(/<header class="gl-site-nav">.*?<\/header>/s) || [''])[0].slice(0, 600));
 check('a page in a folder: addresses lead back up', /href="\.\.\/method\.html"/.test(out_['/p/S/talks/talk.html'] || '') === false && /class="gl-site-nav"/.test(out_['/p/S/talks/talk.html'] || '') === false && /GluonViewer/.test(out_['/p/S/talks/talk.html'] || ''), 'the deck: the slide viewer, no menu');
-check('the home page has no previous', !/class="prev"/.test(out_['/p/S/index.html'] || '') && /class="next" href="method\.html"/.test(out_['/p/S/index.html'] || ''), '');
+check('a talk of the site: a corner link back to its home page', /class="gl-site-home" href="\.\.\/index\.html"[^>]*>⌂ Lab notes/.test(out_['/p/S/talks/talk.html'] || ''), '');
 check('links between pages point to the .html', /href="results\.html"/.test(method), '');
 check('the home page opened afterwards', JSON.stringify(await app(() => window.__systemOpened)) === '["/p/S/index.html"]', JSON.stringify(await app(() => window.__systemOpened)));
+
+// the menu as a list on the side (set in the site's pane, nothing selected): previous / next
+await page.keyboard.press('Escape');
+await page.waitForTimeout(100);
+await page.selectOption('.properties-sidebar [data-site-prop="menu"]', 'side');
+await page.waitForTimeout(200);
+check('the pane sets the menu: written in the file', await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().includes('.menu place:side')), '');
+await app(async () => { await (await import('/export/index.js')).projectExportHtml({ files: true }); });
+await page.waitForTimeout(300);
+const sideOut = await app(() => ({ method: window.__files['/p/S/method.html'] || '', index: window.__files['/p/S/index.html'] || '' }));
+check('the side menu: a list with the groups as headings, its own page marked', /<aside class="gl-site-side">/.test(sideOut.method) && /class="gl-site-section">Results<\/div><a class="current" href="method\.html"/.test(sideOut.method) && !/<header class="gl-site-nav"/.test(sideOut.method), (sideOut.method.match(/<aside class="gl-site-side">.*?<\/aside>/s) || [''])[0].slice(0, 400));
+check('the side menu: previous and next', /class="prev" href="index\.html">← Welcome/.test(sideOut.method) && /class="next" href="results\.html">Results →/.test(sideOut.method), (sideOut.method.match(/<footer class="gl-site-pager">.*?<\/footer>/s) || [''])[0]);
+check('the side menu: the home page has no previous', !/class="prev"/.test(sideOut.index) && /class="next" href="method\.html"/.test(sideOut.index), '');
+// in a browser: the dropdown opens on hover and on focus; on a phone ☰; the side list beside the page
+{
+    const tmp = mkdtempSync(join(tmpdir(), 'gl-menu-'));
+    writeFileSync(join(tmp, 'top.html'), method);
+    writeFileSync(join(tmp, 'side.html'), sideOut.method);
+    const v = await browser.newPage({ viewport: { width: 1300, height: 800 } });
+    await v.goto('file://' + join(tmp, 'top.html'));
+    await v.waitForTimeout(300);
+    const shown = () => v.locator('.gl-site-drop .gl-site-menu').isVisible();
+    const closed = !(await shown());
+    await v.hover('.gl-site-drop .gl-site-tab');
+    const onHover = await shown();
+    await v.mouse.move(600, 600);
+    await v.focus('.gl-site-drop .gl-site-tab');
+    const onFocus = await shown();
+    check('in a browser: the dropdown closed, opened on hover and when focused (Tab)', closed && onHover && onFocus, JSON.stringify([closed, onHover, onFocus]));
+    await v.setViewportSize({ width: 420, height: 800 });
+    await v.waitForTimeout(200);
+    const narrow = [await v.locator('.gl-site-burger').isVisible(), await v.locator('.gl-site-nav nav').isVisible()];
+    await v.click('.gl-site-burger');
+    narrow.push(await v.locator('.gl-site-nav nav').isVisible());
+    check('on a phone: ☰, the tabs open with it', JSON.stringify(narrow) === '[true,false,true]', JSON.stringify(narrow));
+    await v.setViewportSize({ width: 1300, height: 800 });
+    await v.goto('file://' + join(tmp, 'side.html'));
+    await v.waitForTimeout(300);
+    const geo = await v.evaluate(() => ({ side: document.querySelector('.gl-site-side').getBoundingClientRect().width, page: document.getElementById('gl-page-frame').getBoundingClientRect().left }));
+    check('the side list beside the page (the page fits what is left)', geo.side === 240 && geo.page >= 240, JSON.stringify(geo));
+    await v.close();
+    rmSync(tmp, { recursive: true, force: true });
+}
+await page.selectOption('.properties-sidebar [data-site-prop="menu"]', 'none');
+await page.waitForTimeout(200);
+await app(async () => { await (await import('/export/index.js')).projectExportHtml({ files: true }); });
+await page.waitForTimeout(300);
+const noneOut = await app(() => window.__files['/p/S/method.html'] || '');
+check('no menu: none on the pages', !/gl-site-nav|gl-site-side|gl-site-pager/.test(noneOut.replace(/<style>[\s\S]*?<\/style>/g, '')), '');
+await page.selectOption('.properties-sidebar [data-site-prop="menu"]', 'top');
+await page.waitForTimeout(200);
 
 // ---------- the app's Export HTML: the whole site in one file ----------
 alerts.length = 0;

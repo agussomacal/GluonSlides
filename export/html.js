@@ -181,7 +181,8 @@ function slideMarkup(slide, idx, source, p) {
  *               (the in-app frame works offline)
  *   mode        'audience' (the slides) or 'presenter' (presenter view)
  *   notes       include the speaker notes (for the presenter view)
- *   site        a page of a site: its menu (core/site.js siteNav)
+ *   site        a file of a site: its menu (core/site.js siteNav); a deck
+ *               gets a corner link to the site's home page
  * of project `p` (the open one by default: any project object, opened or not, see core/state.js).
  */
 export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true, site = null } = {}, p = state) {
@@ -248,6 +249,8 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
             .nav-hint { position: fixed; bottom: 20px; color: #94a3b8; font-size: 14px; pointer-events: none; z-index: 1000; transition: opacity 0.6s; }
             .nav-hint.hidden { opacity: 0; }
             .print-pages { display: none; }
+            .gl-site-home { position: fixed; top: 12px; left: 12px; z-index: 1500; padding: 6px 12px; border-radius: 6px; background: rgba(15, 23, 42, 0.75); color: #f8fafc; font: 14px system-ui, sans-serif; text-decoration: none; opacity: 0.35; transition: opacity 0.2s; }
+            .gl-site-home:hover, .gl-site-home:focus-visible { opacity: 1; }
 
             /* Presenter view (present/viewer.js) */
             body.gluon-presenter { display: block; background: #0b1120; color: #e2e8f0; font-family: system-ui, sans-serif; }
@@ -285,9 +288,9 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
                 .slide { display: block !important; position: relative !important; left: 0 !important; top: 0 !important; margin: 0 !important; transform: none !important; box-shadow: none !important; border-radius: 0 !important; page-break-after: always; break-after: page; }
                 .slide:last-child { page-break-after: auto; break-after: auto; }
                 .step-hidden { opacity: 1 !important; visibility: visible !important; }
-                .nav-hint, .gluon-blank, .gluon-counter, .gp { display: none !important; }
+                .nav-hint, .gluon-blank, .gluon-counter, .gp, .gl-site-home { display: none !important; }
             }
-        </style></head><body><div class="slide-wrapper">${slidesMarkup}</div>
+        </style></head><body><div class="slide-wrapper">${slidesMarkup}</div>${site && site.home && site.place !== 'none' && mode !== 'presenter' ? `<a class="gl-site-home" href="${escapeHtml(site.home.href)}" title="Back to the site">⌂ ${escapeHtml(site.title)}</a>` : ''}
         <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide</div>
         <script type="application/json" id="gluon-notes">${notesJson}<\/script>
         <script>window.GLUON_START = { slide: ${start}, step: ${Math.max(1, Number(startStep) || 1)} };${mode === 'presenter' ? " window.GLUON_MODE = 'presenter';" : ''}<\/script>

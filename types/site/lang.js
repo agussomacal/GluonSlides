@@ -4,6 +4,7 @@
 //
 //   .project {My project} type:site
 //   .import {theme.gl}
+//   .menu place:side
 //   .home {index.gl}
 //   .section {Results}
 //   .entry {method.gl} title:"How we measured"
@@ -11,11 +12,14 @@
 //
 // The pages stay complete files (each opens, edits and exports on its
 // own); the site adds what concerns them together: one build of all of
-// them, and a menu with previous / next on each exported page
-// (core/site.js, export/site.js). Kept in project.site as its lines in
-// order: { items: [{ kind: 'home' | 'entry', file, title } | { kind:
-// 'section', name }] } (a section with no pages yet is kept). No state,
-// no DOM.
+// them, and a menu on each exported page (core/site.js, export/site.js,
+// export/bundle.js). A section is a group of pages: a tab with a
+// dropdown in the top menu, a heading in the side menu. .menu says
+// where the menu goes: place:top (tabs, the default: not written),
+// side (a list, with previous / next) or none. Kept in project.site:
+// { menu: { place }, items: [{ kind: 'home' | 'entry', file, title } |
+// { kind: 'section', name }] } (a section with no pages yet is kept).
+// No state, no DOM.
 // ============================================================
 
 import { registerDocType } from '../../core/gl/doctypes.js';
@@ -25,16 +29,22 @@ export const SiteType = {
     label: 'site',
     container: 'entry', // in messages
     containers: [],
-    directives: ['home', 'section', 'entry'],
+    directives: ['menu', 'home', 'section', 'entry'],
 
     start(project) {
         project.slides = []; // nothing drawn
         project.masters = [];
-        project.site = { items: [] };
+        project.site = { menu: { place: 'top' }, items: [] };
     },
 
     directive(ctx, { kind, braceArg, params, lineNo }) {
         const items = ctx.project.site.items;
+        if (kind === 'menu') {
+            const place = String(params.place || 'top');
+            if (!['top', 'side', 'none'].includes(place)) throw new Error(`Line ${lineNo}: .menu place: is top, side or none (not ${place})`);
+            ctx.project.site.menu = { place };
+            return null;
+        }
         const value = String(braceArg.value || '').trim();
         if (kind === 'section') {
             items.push({ kind: 'section', name: value }); // a bare .section ends the previous one
@@ -52,6 +62,8 @@ export const SiteType = {
 
     write(project, h) {
         const lines = [''];
+        const place = project.site && project.site.menu && project.site.menu.place;
+        if (place && place !== 'top') lines.push(`.menu place:${place}`);
         ((project.site && project.site.items) || []).forEach(i => {
             if (i.kind === 'section') lines.push(i.name ? `.section {${h.braceArg(i.name)}}` : '.section');
             else lines.push(`.${i.kind === 'home' ? 'home' : 'entry'} {${h.braceArg(i.file)}}${i.title ? ` title:${h.param(i.title)}` : ''}`);

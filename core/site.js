@@ -97,11 +97,24 @@ export function relativeHref(from, to, base = null) {
     return siteRelative(fromPath.replace(/\/[^/]*$/, '') || '/', resolveLinkPath(root, to));
 }
 
+/** Where the site's menu goes (.menu place:…): top (tabs, the default), side (a list, with previous / next) or none. */
+export const MENU_PLACES = ['top', 'side', 'none'];
+export function menuPlace(site) {
+    const place = site && site.menu && site.menu.place;
+    return MENU_PLACES.includes(place) ? place : 'top';
+}
+
 /**
- * The menu for file `current` of the site: { title, home, sections:
- * [{ name, entries: [{ title, href, current }] }], prev, next } (hrefs
- * from `current`). `titleOf(file)`: a page's title when the entry gives
- * none (its project's name).
+ * The menu for file `current` of the site: { title, home, place, tabs,
+ * sections, prev, next } (hrefs from `current`).
+ *   tabs      the top menu: a page outside a group is a tab ({ title,
+ *             href, current }); a group of two or more pages a dropdown
+ *             ({ title: its name, entries, current }); a group of one
+ *             page a tab with the group's name
+ *   sections  the side menu: [{ name, entries: [{ title, href, current }] }]
+ *   prev, next  only with the side menu (it reads in order)
+ * `titleOf(file)`: a page's title when the entry gives none (its
+ * project's name).
  */
 export function siteNav(siteProject, current, titleOf = () => null) {
     const files = siteFiles(siteProject.site);
@@ -116,12 +129,22 @@ export function siteNav(siteProject, current, titleOf = () => null) {
     const at = files.findIndex(e => e.file === current);
     const link = (e) => (e ? { title: title(e), href: href(e) } : null);
     const homeEntry = files.find(e => e.home);
+    const place = menuPlace(siteProject.site);
+    const tabs = [];
+    sections.forEach(s => {
+        if (!s.name) { tabs.push(...s.entries); return; }
+        if (s.entries.length === 1) tabs.push({ ...s.entries[0], title: s.name, page: s.entries[0].title });
+        else tabs.push({ title: s.name, entries: s.entries, current: s.entries.some(e => e.current) });
+    });
+    const inOrder = place === 'side';
     return {
         title: siteProject.projectName || siteProject.name || 'Site',
         home: homeEntry ? { href: href(homeEntry), current: homeEntry.file === current } : null,
+        place,
+        tabs,
         sections,
-        prev: at > 0 ? link(files[at - 1]) : null,
-        next: at >= 0 && at < files.length - 1 ? link(files[at + 1]) : null,
+        prev: inOrder && at > 0 ? link(files[at - 1]) : null,
+        next: inOrder && at >= 0 && at < files.length - 1 ? link(files[at + 1]) : null,
     };
 }
 
