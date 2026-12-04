@@ -63,50 +63,70 @@ function elementItems(el) {
     return [...own, ...all];
 }
 
-/** Installs the menu; `onGoTo(target)` opens the inspector at a target. */
-export function initContextMenu({ onGoTo }) {
-    const menu = document.createElement('div');
+let menu = null;
+const hideMenu = () => menu && menu.classList.remove('open');
+
+/** The menu's element (made once, closed by a click elsewhere or Esc). */
+function menuElement() {
+    if (menu) return menu;
+    menu = document.createElement('div');
     menu.id = MENU_ID;
     document.body.appendChild(menu);
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) hideMenu(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideMenu(); });
+    return menu;
+}
 
-    const hide = () => menu.classList.remove('open');
+function menuButton({ icon = '', label, run, disabled = false }) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span></span><span></span>';
+    b.children[0].textContent = icon;
+    b.children[1].textContent = label;
+    b.disabled = Boolean(disabled);
+    b.addEventListener('click', () => { hideMenu(); run(); });
+    return b;
+}
 
-    const button = (icon, label, run) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.innerHTML = '<span></span><span></span>';
-        b.children[0].textContent = icon;
-        b.children[1].textContent = label;
-        b.addEventListener('click', () => { hide(); run(); });
-        return b;
-    };
+/** Opens the menu at { x, y } with entries [{ icon, label, run, disabled }] ('-': a line between). */
+export function openMenu(at, entries) {
+    const m = menuElement();
+    m.replaceChildren(...entries.filter(Boolean).map(item => {
+        if (item === '-') { const hr = document.createElement('div'); hr.className = 'gl-menu-sep'; return hr; }
+        return menuButton(item);
+    }));
+    m.classList.add('open');
+    const h = m.offsetHeight || 60;
+    m.style.left = `${Math.min(at.x, window.innerWidth - 205)}px`;
+    m.style.top = `${Math.min(at.y, window.innerHeight - h - 4)}px`;
+}
 
+// More entries for a right-click on the canvas: fn({ el, at }) -> [entries] (editor/linkClipboard.js: links)
+const extraItems = [];
+export function addCanvasMenuItems(fn) {
+    extraItems.push(fn);
+}
+
+/** Installs the menu; `onGoTo(target)` opens the inspector at a target. */
+export function initContextMenu({ onGoTo }) {
+    menuElement();
     document.addEventListener('contextmenu', (e) => {
         const target = targetFromEvent(e);
         if (!target) {
-            hide();
+            if (!e.defaultPrevented) hideMenu();
             return;
         }
         e.preventDefault();
-        menu.replaceChildren(button('📄', 'Go to Gluon file', () => onGoTo(target)));
         const el = targetElement(target);
         const at = { x: e.clientX, y: e.clientY };
-        elementItems(el).forEach(item => menu.appendChild(button(item.icon || '', item.label, () => item.run(el, at))));
+        const entries = [{ icon: '📄', label: 'Go to Gluon file', run: () => onGoTo(target) }];
+        elementItems(el).forEach(item => entries.push({ icon: item.icon || '', label: item.label, run: () => item.run(el, at) }));
+        if (!target.thumb) extraItems.forEach(fn => entries.push(...(fn({ el, at, event: e }) || [])));
         if (target.thumb) {
             // a slide's thumbnail: a new slide right after it
             const index = state.slides.findIndex(s => s.id === target.slideId);
-            if (index >= 0) menu.appendChild(button('＋', 'Add a slide after this one', () => pageHook('addPage', index)));
+            if (index >= 0) entries.push({ icon: '＋', label: 'Add a slide after this one', run: () => pageHook('addPage', index) });
         }
-        menu.classList.add('open');
-        const h = menu.offsetHeight || 60;
-        menu.style.left = `${Math.min(e.clientX, window.innerWidth - 205)}px`;
-        menu.style.top = `${Math.min(e.clientY, window.innerHeight - h - 4)}px`;
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!menu.contains(e.target)) hide();
-    });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') hide();
+        openMenu(at, entries);
     });
 }

@@ -48,7 +48,7 @@ page.on('dialog', d => { alerts.push(d.message()); d.dismiss(); });
 await page.addInitScript((f) => {
     const files = {
         '/p/S/site.gl': f.SITE, '/p/S/index.gl': f.INDEX, '/p/S/method.gl': f.METHOD,
-        '/p/S/results.gl': f.RESULTS, '/p/S/talks/talk.gl': f.TALK, '/p/S/extra.gl': f.RESULTS,
+        '/p/S/results.gl': f.RESULTS, '/p/S/talks/talk.gl': f.TALK, '/p/S/extra.gl': f.RESULTS, '/p/S/edit.gl': f.SITE,
     };
     window.__files = files;
     window.__systemOpened = [];
@@ -65,6 +65,7 @@ await page.addInitScript((f) => {
         load_text_file: (d, n) => files[`${d}/${n}`] !== undefined ? ok({ content: files[`${d}/${n}`] }) : Promise.resolve({ success: false, error: 'File not found' }),
         list_project_fonts: () => ok({ fonts: [] }), list_system_fonts: () => ok({ families: [] }),
         open_file_with_system: (p) => { window.__systemOpened.push(p); return ok(); },
+        set_clipboard_text: (t) => { window.__clipboard = t; return ok(); },
     } };
 }, { SITE, INDEX, METHOD, RESULTS, TALK });
 const out = [];
@@ -86,7 +87,20 @@ const rules = await app(async () => {
         siteRel: [S.siteRelative('/p/S', '/p/S/talks/t.gl'), S.siteRelative('/p/S', '/p/Other/x.gl')],
     };
 });
-check('.gl: home, sections and entries read', JSON.stringify(rules.site) === JSON.stringify({ home: 'index.gl', entries: [{ file: 'method.gl', title: 'How we measured', section: 'Results' }, { file: 'results.gl', section: 'Results' }, { file: 'talks/talk.gl', section: 'Talks' }] }), JSON.stringify(rules.site));
+check('.gl: its lines in order (home, sections, entries)', JSON.stringify(rules.site) === JSON.stringify({ items: [{ kind: 'home', file: 'index.gl' }, { kind: 'section', name: 'Results' }, { kind: 'entry', file: 'method.gl', title: 'How we measured' }, { kind: 'entry', file: 'results.gl' }, { kind: 'section', name: 'Talks' }, { kind: 'entry', file: 'talks/talk.gl' }] }), JSON.stringify(rules.site));
+const ops = await app(async () => {
+    const S = await import('/core/site.js');
+    const fresh = () => ({ items: [{ kind: 'home', file: 'i.gl' }, { kind: 'section', name: 'A' }, { kind: 'entry', file: 'a.gl' }, { kind: 'section', name: 'B' }, { kind: 'entry', file: 'b.gl' }] });
+    const files = (s) => s.items.map(i => i.file || `[${i.name}]`).join(' ');
+    const a = fresh(); S.moveItem(a, 3, 1);           // section B (with b.gl) before A
+    const b = fresh(); S.moveItem(b, 4, 2);           // b.gl into A
+    const c = fresh(); S.setHome(c, 2);               // a.gl home, i.gl an entry where it is
+    const d = fresh(); S.moveToSection(d, 2, 'B');    // a.gl to the end of B
+    const e = fresh(); S.moveToSection(e, 4, '');     // b.gl out of the sections
+    return [files(a), files(b), c.items.map(i => i.kind).join(), files(d), files(e), S.siteFiles(c).map(f => f.file).join(' ')];
+});
+check('editing the list: a section moves with its pages; a page into a section; home; out of the sections',
+    JSON.stringify(ops) === JSON.stringify(['i.gl [B] b.gl [A] a.gl', 'i.gl [A] b.gl a.gl [B]', 'entry,section,home,section,entry', 'i.gl [A] [B] b.gl a.gl', 'i.gl b.gl [A] a.gl [B]', 'a.gl i.gl b.gl']), JSON.stringify(ops));
 check('the menu: from a page in a folder, addresses lead back up', rules.nav.home.href === '../index.html' && rules.nav.sections[0].entries[0].href === '../method.html' && rules.nav.sections[1].entries[0].current, JSON.stringify(rules.nav));
 check('the menu: titles from the entry, else the page, else the file', JSON.stringify(rules.nav.sections.flatMap(s => s.entries.map(e => e.title))) === '["How we measured","Results","talk"]', JSON.stringify(rules.nav.sections));
 check('the menu: previous / next in the site\'s order (home first)', rules.nav.prev.href === '../results.html' && rules.nav.next === null, JSON.stringify([rules.nav.prev, rules.nav.next]));
@@ -119,31 +133,157 @@ const fresh = await app(async () => {
 });
 check('New site: a site file, no canvas, its (empty) list shown', fresh.type === 'site' && fresh.body === 'site' && fresh.canvas === 'none' && fresh.overview && /type:site/.test(fresh.file || ''), JSON.stringify({ ...fresh, file: undefined }));
 
+// editing a copy of the site (edit.gl)
+const st = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.site.items)));
+const files = (items) => items.map(i => (i.kind === 'section' ? `[${i.name}]` : `${i.kind === 'home' ? '⌂' : ''}${i.file}`)).join(' ');
+const card = (i) => `.site-overview .site-item[data-index="${i}"]`;
+await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/edit.gl'); });
+await page.waitForTimeout(600);
+const cards = await app(() => [...document.querySelectorAll('.site-overview .site-item')].map(c => c.textContent.replace(/\s+/g, ' ').trim()));
+check('the cards: its lines in order, each file\'s kind read from it', cards.length === 6 && /^▯ index\.gl Home$/.test(cards[0]) && cards[1] === 'Results' && /^▯ How we measured method\.gl$/.test(cards[2]) && /^▭ talks\/talk\.gl$/.test(cards[5]), JSON.stringify(cards));
+const side = await app(() => document.querySelectorAll('#slides-thumb-list .site-item').length);
+check('the sidebar lists them too', side === 6, String(side));
+
+// click: selected, its properties
+await page.click(card(2));
+await page.waitForTimeout(150);
+const props = await app(() => ({ title: document.querySelector('[data-site-prop="title"]')?.value, kind: document.querySelector('[data-site-prop="kind"]')?.value, section: document.querySelector('[data-site-prop="section"]')?.value, selected: document.querySelector('.site-overview .selected')?.dataset.index }));
+check('click: selected; the pane shows its title, role and section', JSON.stringify(props) === '{"title":"How we measured","kind":"entry","section":"Results","selected":"2"}', JSON.stringify(props));
+await page.fill('[data-site-prop="title"]', 'Our method');
+check('the title in the menu: typed', (await st())[2].title === 'Our method', JSON.stringify((await st())[2]));
+await page.selectOption('[data-site-prop="section"]', 'Talks');
+check('the section: chosen in the pane (moved to its end)', files(await st()) === '⌂index.gl [Results] results.gl [Talks] talks/talk.gl method.gl', files(await st()));
+await page.selectOption('[data-site-prop="kind"]', 'home');
+check('the role: made the home page (the old one an entry)', files(await st()) === 'index.gl [Results] results.gl [Talks] talks/talk.gl ⌂method.gl', files(await st()));
+
+// drag: a page, then a section with its pages
+const drag = async (from, to, below = false) => {
+    const a = await page.locator(card(from)).boundingBox(), b = await page.locator(card(to)).boundingBox();
+    await page.mouse.move(a.x + 20, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + 20, a.y + a.height / 2 + 12, { steps: 3 });
+    await page.mouse.move(b.x + 20, below ? b.y + b.height - 2 : b.y + 3, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+};
+await drag(5, 0);
+check('drag: a page moved (dropped before another)', files(await st()) === '⌂method.gl index.gl [Results] results.gl [Talks] talks/talk.gl', files(await st()));
+await drag(4, 2);
+check('drag: a section moves with its pages', files(await st()) === '⌂method.gl index.gl [Talks] talks/talk.gl [Results] results.gl', files(await st()));
+
+// right-click: the menu
+await page.click(card(3), { button: 'right' });
+await page.waitForTimeout(150);
+const menu = await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
+check('right-click: Open, home page, move to a section, copy link, remove', JSON.stringify(menu) === JSON.stringify(['↗Open', '⌂Make it the home page', '→Move to “Results”', '→Move out of its section', '🔗Copy link', '×Remove from the site (the file stays)']), JSON.stringify(menu));
+await page.click('#gl-context-menu.open button:has-text("Move to “Results”")');
+await page.waitForTimeout(150);
+check('…Move to a section', files(await st()) === '⌂method.gl index.gl [Talks] [Results] results.gl talks/talk.gl', files(await st()));
+
+// ＋ Section: named in place
+await page.click('.site-overview [data-site-section]');
+await page.waitForTimeout(150);
+await page.fill('.site-overview .site-rename', 'Notes');
+await page.press('.site-overview .site-rename', 'Enter');
+await page.waitForTimeout(150);
+check('＋ Section: added, named in place (kept with no pages yet)', files(await st()).endsWith('[Notes]'), files(await st()));
+
+// New page: a .gl next to the site's, added after the selected card
+await page.click('.site-overview [data-site-new="page"]');
+await page.fill('#site-new-name', 'Field notes');
+await page.press('#site-new-name', 'Enter');
+await page.waitForTimeout(400);
+const made = await app(() => window.__files['/p/S/Field_notes.gl'] || '');
+check('New page: Field_notes.gl, a page, next to the site\'s file', /type:page/.test(made) && /^\.page \{Field notes\}/m.test(made), made.split('\n').filter(l => l.startsWith('.')).join(' | '));
+check('…added in the last section (after the selected card)', files(await st()).endsWith('[Notes] Field_notes.gl'), files(await st()));
+await page.click('.site-overview [data-site-new="slides"]');
+await page.fill('#site-new-name', 'Field notes');
+await page.click('[data-site-create]');
+await page.waitForTimeout(300);
+check('New talk with a name taken: said, nothing written', /exists already/.test(await app(() => document.getElementById('site-new-error')?.textContent || '')), await app(() => document.getElementById('site-new-error')?.textContent || ''));
+await page.click('[data-site-cancel]');
+
+// remove (the file stays)
+const notesIndex = (await st()).findIndex(i => i.file === 'Field_notes.gl');
+await page.click(card(notesIndex), { button: 'right' });
+await page.click('#gl-context-menu.open button:has-text("Remove from the site")');
+await page.waitForTimeout(150);
+check('Remove from the site: out of the list, the file kept', !(await st()).some(i => i.file === 'Field_notes.gl') && Boolean(await app(() => window.__files['/p/S/Field_notes.gl'])), files(await st()));
+
+// double-click: opens it (a tab)
+await page.dblclick(card(0));
+await page.waitForTimeout(500);
+check('double-click: the file opens', await app(async () => (await import('/tests/e2e/page-api.js')).state.projectPath) === '/p/S/method.gl', '');
+
+// ---------- links by copying ----------
+// a site's card: Copy link; pasted on an object of another page
+await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/edit.gl'); });
+await page.waitForTimeout(400);
+const resultsCard = (await st()).findIndex(i => i.file === 'results.gl');
+await page.click(card(resultsCard), { button: 'right' });
+await page.click('#gl-context-menu.open button:has-text("Copy link")');
+await page.waitForTimeout(150);
+check('Copy link: the file\'s path on the system clipboard', await app(() => window.__clipboard) === '/p/S/results.gl', String(await app(() => window.__clipboard)));
+await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/talks/talk.gl'); });
+await page.waitForTimeout(500);
+await page.click('#slide-canvas .canvas-element', { button: 'right' });
+const pasteItems = await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
+check('right-click an object: Copy link to it, Paste link (worked out from this file)', pasteItems.includes('🔗Copy link to this object') && pasteItems.includes('📎Paste link (../results.gl)'), JSON.stringify(pasteItems));
+await page.click('#gl-context-menu.open button:has-text("Paste link")');
+await page.waitForTimeout(150);
+check('Paste link: the object\'s link', await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[0].link) === '../results.gl', '');
+
+// an object: Copy link to it (named first); pasted as a button elsewhere, and into a text being typed
+await page.click('#slide-canvas .canvas-element', { button: 'right' });
+await page.click('#gl-context-menu.open button:has-text("Copy link to this object")');
+await page.waitForTimeout(150);
+const named = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[0].name);
+check('Copy link to this object: named from its text (links go to names)', named === 'talk' && await app(() => window.__clipboard) === '/p/S/talks/talk.gl#talk', `${named} ${await app(() => window.__clipboard)}`);
+await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/index.gl'); });
+await page.waitForTimeout(500);
+const box = await page.locator('#slide-canvas').boundingBox();
+await page.mouse.click(box.x + box.width * 0.7, box.y + 300, { button: 'right' });
+await page.click('#gl-context-menu.open button:has-text("Paste link as a button")');
+await page.waitForTimeout(200);
+const button = await app(async () => { const els = (await import('/tests/e2e/page-api.js')).state.slides[0].elements; const b = els[els.length - 1]; return { link: b.link, content: b.content, type: b.type }; });
+check('right-click the canvas: Paste link as a button', JSON.stringify(button) === JSON.stringify({ link: 'talks/talk.gl#talk', content: 'Talk', type: 'text' }), JSON.stringify(button));
+const typed = await app(() => {
+    const host = document.createElement('div');
+    host.contentEditable = 'true';
+    document.getElementById('slide-canvas').appendChild(host);
+    host.focus();
+    const data = new DataTransfer();
+    data.setData('text/plain', window.__clipboard);
+    host.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    const text = host.textContent;
+    host.remove();
+    return text;
+});
+check('Ctrl+V while typing in a text: [title](target)', typed === '[Talk](talks/talk.gl#talk)', typed);
+
+// a tab: right-click → Copy link to this file
+await page.click('#project-tabs .project-tab.active', { button: 'right' });
+const tabMenu = await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
+check('right-click a tab: Copy link to this file', tabMenu[0] === '🔗Copy link to this file', JSON.stringify(tabMenu));
+await page.click('#gl-context-menu.open button:has-text("Copy link to this file")');
+await page.waitForTimeout(150);
+check('…its path copied', await app(() => window.__clipboard) === '/p/S/index.gl', String(await app(() => window.__clipboard)));
+
 await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/site.gl'); });
 await page.waitForTimeout(500);
-const rows = await app(() => [...document.querySelectorAll('#slides-thumb-list .site-open')].map(b => b.textContent.trim()));
-check('the sidebar: its pages in order', rows.length === 4 && rows[0].startsWith('⌂') && /How we measured/.test(rows[1]) && /talks\/talk\.gl/.test(rows[3]), JSON.stringify(rows));
-await page.click('#slides-thumb-list .site-add');
-await page.waitForTimeout(300);
-let site = await app(async () => (await import('/tests/e2e/page-api.js')).state.site);
-check('Add a page…: the chosen file joins the site (its last section)', JSON.stringify(site.entries[3]) === '{"file":"extra.gl","section":"Talks"}', JSON.stringify(site.entries));
-await page.click('#slides-thumb-list [data-remove="extra.gl"]');
-await page.waitForTimeout(300);
-site = await app(async () => (await import('/tests/e2e/page-api.js')).state.site);
-check('×: taken out of the site', site.entries.length === 3 && !site.entries.some(e => e.file === 'extra.gl'), JSON.stringify(site.entries));
 
 // ---------- the app's Export HTML: the whole site ----------
 await app(async () => { await (await import('/export/index.js')).projectExportHtml(); });
 await page.waitForTimeout(300);
-const files = await app(() => ({ ...window.__files }));
+const out_ = await app(() => ({ ...window.__files }));
 check('Export HTML says what it did', JSON.stringify(alerts) === JSON.stringify(['4 pages exported, each next to its .gl.']), JSON.stringify(alerts));
 const exported = ['/p/S/index.html', '/p/S/method.html', '/p/S/results.html', '/p/S/talks/talk.html'];
-check('Export HTML of a site: each file next to its .gl', exported.every(f => typeof files[f] === 'string'), Object.keys(files).filter(f => f.endsWith('.html')).join(', '));
-const method = files['/p/S/method.html'] || '';
+check('Export HTML of a site: each file next to its .gl', exported.every(f => typeof out_[f] === 'string'), Object.keys(out_).filter(f => f.endsWith('.html')).join(', '));
+const method = out_['/p/S/method.html'] || '';
 check('a page: the menu, its own entry marked', /class="gl-site-nav"/.test(method) && /class="current" href="method\.html" aria-current="page">How we measured/.test(method) && /class="gl-site-title" href="index\.html">Lab notes/.test(method), (method.match(/<header class="gl-site-nav">.*?<\/header>/s) || [''])[0].slice(0, 400));
 check('a page: previous and next', /class="prev" href="index\.html">← Welcome/.test(method) && /class="next" href="results\.html">Results →/.test(method), (method.match(/<footer class="gl-site-pager">.*?<\/footer>/s) || [''])[0]);
-check('a page in a folder: addresses lead back up', /href="\.\.\/method\.html"/.test(files['/p/S/talks/talk.html'] || '') === false && /class="gl-site-nav"/.test(files['/p/S/talks/talk.html'] || '') === false && /GluonViewer/.test(files['/p/S/talks/talk.html'] || ''), 'the deck: the slide viewer, no menu');
-check('the home page has no previous', !/class="prev"/.test(files['/p/S/index.html'] || '') && /class="next" href="method\.html"/.test(files['/p/S/index.html'] || ''), '');
+check('a page in a folder: addresses lead back up', /href="\.\.\/method\.html"/.test(out_['/p/S/talks/talk.html'] || '') === false && /class="gl-site-nav"/.test(out_['/p/S/talks/talk.html'] || '') === false && /GluonViewer/.test(out_['/p/S/talks/talk.html'] || ''), 'the deck: the slide viewer, no menu');
+check('the home page has no previous', !/class="prev"/.test(out_['/p/S/index.html'] || '') && /class="next" href="method\.html"/.test(out_['/p/S/index.html'] || ''), '');
 check('links between pages point to the .html', /href="results\.html"/.test(method), '');
 check('the home page opened afterwards', JSON.stringify(await app(() => window.__systemOpened)) === '["/p/S/index.html"]', JSON.stringify(await app(() => window.__systemOpened)));
 

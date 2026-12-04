@@ -40,6 +40,9 @@
     background: rgba(59, 130, 246, 0.2);
 }
 
+#gl-context-menu button:disabled { opacity: 0.45; cursor: default; background: transparent; }
+#gl-context-menu .gl-menu-sep { height: 1px; margin: 4px 6px; background: var(--border-color, #334155); }
+
 #gl-inspector-drawer {
     --gl-mono: Consolas, "Liberation Mono", Menlo, Courier, monospace;
     --gl-font-size: 13px;

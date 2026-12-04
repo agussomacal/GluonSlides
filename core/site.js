@@ -12,14 +12,72 @@ import { resolveLinkPath } from './links.js';
 export function siteFiles(site) {
     const out = [];
     const seen = new Set();
-    const add = (e, home = false) => {
-        if (!e || !e.file || seen.has(e.file)) return;
-        seen.add(e.file);
-        out.push({ file: e.file, title: e.title || null, section: e.section || null, home });
-    };
-    if (site && site.home) add({ file: site.home }, true);
-    ((site && site.entries) || []).forEach(e => add(e));
-    return out;
+    let section = null;
+    let home = null;
+    ((site && site.items) || []).forEach(i => {
+        if (i.kind === 'section') { section = i.name || null; return; }
+        if (!i.file || seen.has(i.file)) return;
+        seen.add(i.file);
+        const e = { file: i.file, title: i.title || null, section: i.kind === 'home' ? null : section, home: i.kind === 'home' };
+        if (e.home) home = e; else out.push(e);
+    });
+    return home ? [home, ...out] : out;
+}
+
+// ---------- Editing a site's list (the editor: types/site/editor/) ----------
+
+/** Indexes an item at `index` moves with: a section, its pages up to the next section; else itself. */
+export function itemBlock(site, index) {
+    const items = site.items;
+    if (!items[index]) return [];
+    if (items[index].kind !== 'section') return [index];
+    let end = index + 1;
+    while (end < items.length && items[end].kind !== 'section') end++;
+    return Array.from({ length: end - index }, (_, k) => index + k);
+}
+
+/** Moves the item at `from` (a section with its pages) to before the item now at `to` (items.length: the end). */
+export function moveItem(site, from, to) {
+    const block = itemBlock(site, from);
+    if (!block.length || (to > block[0] && to <= block[block.length - 1] + 1)) return false;
+    const moved = site.items.splice(block[0], block.length);
+    const at = to > block[0] ? to - block.length : to;
+    site.items.splice(at, 0, ...moved);
+    return true;
+}
+
+/** Item `index` becomes the home page (the previous one an entry where it is). */
+export function setHome(site, index) {
+    const item = site.items[index];
+    if (!item || item.kind === 'section') return false;
+    site.items.forEach(i => { if (i.kind === 'home') i.kind = 'entry'; });
+    item.kind = 'home';
+    return true;
+}
+
+/** The section item `index` is in (the name, '' for none). */
+export function sectionAt(site, index) {
+    for (let k = index - 1; k >= 0; k--) if (site.items[k].kind === 'section') return site.items[k].name || '';
+    return '';
+}
+
+/** Moves item `index` to the end of section `name` ('': before the first section). */
+export function moveToSection(site, index, name) {
+    const items = site.items;
+    if (!items[index] || items[index].kind === 'section') return false;
+    if (!name) {
+        const first = items.findIndex(i => i.kind === 'section');
+        return moveItem(site, index, first < 0 ? items.length : first);
+    }
+    const start = items.findIndex(i => i.kind === 'section' && i.name === name);
+    if (start < 0) return false;
+    const block = itemBlock(site, start);
+    return moveItem(site, index, block[block.length - 1] + 1);
+}
+
+/** The section names, in order. */
+export function sectionNames(site) {
+    return ((site && site.items) || []).filter(i => i.kind === 'section' && i.name).map(i => i.name);
 }
 
 /** The exported file of a site's file (method.gl -> method.html; others as they are). */

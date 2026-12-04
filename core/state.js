@@ -306,6 +306,23 @@ export function applyDocumentSize(p = state) {
     if (size && Number.isFinite(size.width)) p.slideWidth = size.width;
 }
 
+/** A new document's data, of type `docType` (slides, page, site), for applyProjectData. */
+export function newProjectData(docType = 'slides', name = 'Untitled Project') {
+    const page = docType === 'page'; // a long page (types/page/): one page, 1200 wide
+    return {
+        docType,
+        name,
+        // a site (types/site/) draws nothing: its list of pages only
+        slides: docType === 'site' ? [] : [page ? { id: 1, title: name, elements: [] } : { title: 'Title Slide', elements: [] }],
+        slideWidth: page ? DEFAULT_PAGE_WIDTH : DEFAULT_SLIDE_WIDTH,
+        slideHeight: DEFAULT_SLIDE_HEIGHT,
+        gridSize: DEFAULT_GRID_SIZE,
+        isDarkMode: false,
+        citestyle: 'numeric',
+        nextId: 1,
+    };
+}
+
 /**
  * Resets every project-scoped field to a fresh, empty project.
  * Use before starting a new project (or the sample) so nothing leaks
@@ -328,18 +345,7 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state._libraryImports = {};
     state._libraryThemes = {}; // imported libraries' palette, defaults, styles (core/theme.js)
     state.theme = null;
-    const page = docType === 'page'; // a long page (types/page/): one page, 1200 wide
-    applyProjectData({
-        docType,
-        // a site (types/site/) draws nothing: its list of pages only
-        slides: docType === 'site' ? [] : [page ? { id: 1, title: name, elements: [] } : { title: 'Title Slide', elements: [] }],
-        slideWidth: page ? DEFAULT_PAGE_WIDTH : DEFAULT_SLIDE_WIDTH,
-        slideHeight: DEFAULT_SLIDE_HEIGHT,
-        gridSize: DEFAULT_GRID_SIZE,
-        isDarkMode: false,
-        citestyle: 'numeric',
-        nextId: 1,
-    });
+    applyProjectData(newProjectData(docType, name));
     resetMacros();
     state.rawBib = '';
     state.bibEntries = {};
@@ -365,7 +371,7 @@ export function applyProjectData(data, p = state) {
     p.docType = data.docType || 'slides';
     // a site's list of pages (types/site/)
     if (data.site) p.site = structuredClone(data.site);
-    else if (p.docType === 'site') p.site = { home: null, entries: [] };
+    else if (p.docType === 'site') p.site = { items: [] };
     else delete p.site;
     p.nextId = Math.max(1, num(data.nextId, 1));
     p.author = data.author || '';

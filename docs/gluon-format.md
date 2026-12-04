@@ -318,7 +318,7 @@ A site (`type:site`) ties pages and talks together; it draws nothing. Each file 
 | Line | Meaning |
 |---|---|
 | `.home {file}` | the home page: the site's name in the menu links to it; first in previous / next |
-| `.section {Name}` | the following entries' section in the menu (a bare `.section` ends it) |
+| `.section {Name}` | the following entries' section in the menu (a bare `.section` ends it); kept with no entries too |
 | `.entry {file} title:"…"` | a page or a talk, in order; `title` in the menu (else the page's title, else the project's name) |
 
 Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu. The build warns about files that aren't there and about broken links in the pages.

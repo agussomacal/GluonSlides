@@ -12,8 +12,10 @@
 // The pages stay complete files (each opens, edits and exports on its
 // own); the site adds what concerns them together: one build of all of
 // them, and a menu with previous / next on each exported page
-// (core/site.js, export/site.js). Kept in project.site:
-// { home, entries: [{ file, title, section }] }. No state, no DOM.
+// (core/site.js, export/site.js). Kept in project.site as its lines in
+// order: { items: [{ kind: 'home' | 'entry', file, title } | { kind:
+// 'section', name }] } (a section with no pages yet is kept). No state,
+// no DOM.
 // ============================================================
 
 import { registerDocType } from '../../core/gl/doctypes.js';
@@ -28,42 +30,31 @@ export const SiteType = {
     start(project) {
         project.slides = []; // nothing drawn
         project.masters = [];
-        project.site = { home: null, entries: [] };
+        project.site = { items: [] };
     },
 
     directive(ctx, { kind, braceArg, params, lineNo }) {
-        const site = ctx.project.site;
-        const file = String(braceArg.value || '').trim();
+        const items = ctx.project.site.items;
+        const value = String(braceArg.value || '').trim();
         if (kind === 'section') {
-            ctx.siteSection = file || null; // the following entries
+            items.push({ kind: 'section', name: value }); // a bare .section ends the previous one
             return null;
         }
-        if (!file) throw new Error(`Line ${lineNo}: .${kind} needs a file, e.g. .${kind} {method.gl}`);
-        if (kind === 'home') {
-            site.home = file;
-            return null;
-        }
-        // .entry {file} title:…
-        const entry = { file };
-        if (params.title) entry.title = String(params.title);
-        if (ctx.siteSection) entry.section = ctx.siteSection;
-        site.entries.push(entry);
+        if (!value) throw new Error(`Line ${lineNo}: .${kind} needs a file, e.g. .${kind} {method.gl}`);
+        if (kind === 'home' && items.some(i => i.kind === 'home')) throw new Error(`Line ${lineNo}: a site has one .home`);
+        const item = { kind: kind === 'home' ? 'home' : 'entry', file: value };
+        if (params.title) item.title = String(params.title);
+        items.push(item);
         return null;
     },
 
     finish() {},
 
     write(project, h) {
-        const site = project.site || { home: null, entries: [] };
         const lines = [''];
-        if (site.home) lines.push(`.home {${h.braceArg(site.home)}}`);
-        let section = null;
-        (site.entries || []).forEach(e => {
-            if ((e.section || null) !== section) {
-                section = e.section || null;
-                lines.push(section ? `.section {${h.braceArg(section)}}` : '.section');
-            }
-            lines.push(`.entry {${h.braceArg(e.file)}}${e.title ? ` title:${h.param(e.title)}` : ''}`);
+        ((project.site && project.site.items) || []).forEach(i => {
+            if (i.kind === 'section') lines.push(i.name ? `.section {${h.braceArg(i.name)}}` : '.section');
+            else lines.push(`.${i.kind === 'home' ? 'home' : 'entry'} {${h.braceArg(i.file)}}${i.title ? ` title:${h.param(i.title)}` : ''}`);
         });
         return lines;
     },

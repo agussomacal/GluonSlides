@@ -176,6 +176,20 @@ function strip() {
                 if (tab) { e.preventDefault(); closeTab(Number(tab.dataset.tab)); }
             }
         });
+        // right-click: Copy link to this file (editor/linkClipboard.js: pasted as a link elsewhere), Close
+        el.addEventListener('contextmenu', async (e) => {
+            const tab = e.target.closest('[data-tab]');
+            if (!tab) return;
+            e.preventDefault();
+            const i = Number(tab.dataset.tab);
+            const t = tabs[i];
+            const path = pathOf(t, i);
+            const [{ openMenu }, { copyLinkTo }] = await Promise.all([import('../editor/inspector/contextMenu.js'), import('../editor/linkClipboard.js')]);
+            openMenu({ x: e.clientX, y: e.clientY }, [
+                { icon: '🔗', label: 'Copy link to this file', disabled: !path || t.empty, run: () => copyLinkTo(path, { title: nameOf(t, i) }) },
+                { icon: '×', label: 'Close', run: () => closeTab(i) },
+            ]);
+        });
         el.addEventListener('click', (e) => {
             const close = e.target.closest('[data-tab-close]');
             if (close) { closeTab(Number(close.dataset.tabClose)); return; }

@@ -4,6 +4,7 @@
 // and undo/redo.
 // ============================================================
 
+import { copiedLink, pasteAsButton } from './linkClipboard.js';
 import { remapConnectors } from '../core/connectors.js';
 import { clipboardSourceNow, fromAnotherProject, bringAlong } from './projectTransfer.js';
 import { busy } from '../ui/busy.js';
@@ -379,6 +380,7 @@ function addTableFromRows(rows) {
 
 /** Pasted text: a table for spreadsheet cells, else a text box. */
 function pasteOutsideText(text) {
+    if (copiedLink(text) && pasteAsButton()) return; // a link copied in the app (editor/linkClipboard.js)
     const rows = rowsFromClipboardText(text);
     if (rows) {
         addTableFromRows(rows);

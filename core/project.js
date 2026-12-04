@@ -7,7 +7,8 @@
 // all (`gluonslides build`).
 // ============================================================
 
-import { pyApi, applyProjectData, parseProjectContent, parseTexMacros, DEFAULT_TEX_MACROS, forEachElementDeep } from './state.js';
+import { pyApi, applyProjectData, parseProjectContent, parseTexMacros, DEFAULT_TEX_MACROS, forEachElementDeep, newProjectData } from './state.js';
+import { serializeGl } from './gl/glformat.js';
 import { parseBibtex } from './citations.js';
 import { MD_IMAGE_RE, markdownTexts } from './draw.js';
 import { loadImportedLibraries } from './macros.js';
@@ -53,6 +54,13 @@ export function projectFromText(content, { path = null, folder = null } = {}) {
     const p = emptyProject({ path, folder: folder ?? (path ? path.replace(/[/\\][^/\\]+$/, '') : null) });
     applyProjectData(data, p);
     return p;
+}
+
+/** The .gl text of a new document of type `docType` (slides, page, site) named `name` (a site's New page / New talk). */
+export function newProjectText(docType, name) {
+    const p = emptyProject({ name });
+    applyProjectData(newProjectData(docType, name), p);
+    return serializeGl({ ...p, projectName: name, macros: [], layouts: [] });
 }
 
 /** The project images its slides, masters and macros show (figures and Markdown images). */
