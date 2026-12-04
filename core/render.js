@@ -13,6 +13,10 @@ import { fontStack } from './fonts.js';
 import { forDrawing } from './defaults.js';
 import { applyTextCommands } from './textCommands.js';
 import { protectCode } from './codeSpans.js';
+import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles } from './draw.js';
+import { renderContext } from './renderContext.js';
+
+export { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles };
 
 // ---------- Markdown + KaTeX ----------
 
@@ -60,6 +64,11 @@ let imageResolver = null;
 
 export function setImageResolver(fn) {
     imageResolver = fn;
+}
+
+/** A project image for drawing (the render context's image()): a URL, or null while it loads. */
+export function markdownImage(path) {
+    return imageResolver ? imageResolver(path) : null;
 }
 
 function resolveImages(root) {
@@ -135,48 +144,13 @@ export function renderMarkdownAndKatexToString(el) {
     return tempDiv.innerHTML;
 }
 
-export function escapeHtml(s) {
-    return String(s)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-}
-
 // ---------- Alignment: single source of truth ----------
-
-export function getHAlign(el) {
-    return el.textAlign || 'center';
-}
-
-export function getVJustify(el) {
-    switch (el.verticalAlign || 'center') {
-        case 'top': return 'flex-start';
-        case 'bottom': return 'flex-end';
-        default: return 'center';
-    }
-}
 
 export function textElementSharedStyle(el) {
     return `font-size:${el.fontSize}px; font-family:${fontStack(el.fontFamily).replace(/"/g, "'")}; color:${el.fontColor};`
         + `display:flex; flex-direction:column;`
         + `justify-content:${getVJustify(el)};`
         + `text-align:${getHAlign(el)};`;
-}
-
-export function textElementClass(el) {
-    return `element-text align-${getHAlign(el)}`;
-}
-
-export function applyAlignmentStyles(domEl, el) {
-    domEl.style.textAlign = getHAlign(el);
-
-    domEl.classList.remove('align-left', 'align-center', 'align-right');
-    domEl.classList.add('align-' + getHAlign(el));
-
-    domEl.style.display = 'flex';
-    domEl.style.flexDirection = 'column';
-    domEl.style.justifyContent = getVJustify(el);
 }
 
 // ---------- Common element box styles ----------
@@ -226,13 +200,14 @@ export function buildStaticElement(raw, className = 'thumb-element') {
     domEl.className = `${className} ${def ? def.className : 'element-shape'}`;
     domEl.style.position = 'absolute';
     applyCommonBoxStyles(domEl, el);
-    if (def) def.renderDom(domEl, el, { context: 'thumb', elIndex: -1 });
+    if (def) def.renderDom(domEl, el, { context: 'thumb', elIndex: -1, rx: renderContext('thumb') });
     return domEl;
 }
 
 /** Positioned HTML for one element in HTML/PDF exports. */
 export function exportElementMarkup(raw) {
     const el = forDrawing(raw);
+    const ctx = { context: 'export', rx: renderContext('export') };
     const def = ElementRegistry.get(el.type);
     const geo = `position: absolute; left:${el.x}px; top:${el.y}px;`
         + `width:${el.width}px; height:${el.height}px;`
@@ -241,7 +216,7 @@ export function exportElementMarkup(raw) {
         + `box-sizing: border-box;`
         + (Number(el.rotate) ? `transform:rotate(${Number(el.rotate)}deg);` : '')
         + (raw.opacity !== undefined && Number(raw.opacity) < 1 ? `opacity:${Math.max(0, Number(raw.opacity))};` : '')
-        + (def && typeof def.exportStyle === 'function' ? def.exportStyle(el) : '');
+        + (def && typeof def.exportStyle === 'function' ? def.exportStyle(el, ctx) : '');
     // its id (connectors find their shapes by it), formulas, a connector's ends (redrawn as they move)
     const connect = def && typeof def.exportAttrs === 'function' ? def.exportAttrs(raw) : '';
     const bind = `${raw.id !== undefined ? ` data-glid="${escapeHtml(String(raw.id))}"` : ''}${bindAttr(raw)}${connect}`;
@@ -251,12 +226,12 @@ export function exportElementMarkup(raw) {
 
     if (!def) return `<div class="el${off}"${bind} style="${geo}${hide}"></div>`;
     if (el.type === 'text') {
-        return `<div class="el ${def.className} align-${el.textAlign || 'center'}${off}"${bind} style="${geo} ${textElementSharedStyle(el)}${hide}">${def.exportInner(el)}</div>`;
+        return `<div class="el ${def.className} align-${el.textAlign || 'center'}${off}"${bind} style="${geo} ${textElementSharedStyle(el)}${hide}">${def.exportInner(el, ctx)}</div>`;
     }
     // Columns, tables...: their text takes the element's font, size and
     // colour (on the canvas renderDom sets these on the box).
     const font = el.fontSize ? `font-size:${el.fontSize}px;font-family:${fontStack(el.fontFamily).replace(/"/g, "'")};color:${el.fontColor || 'inherit'};` : '';
-    return `<div class="el ${def.className}${off}"${bind} style="${geo}${font}${hide}">${def.exportInner(el)}</div>`;
+    return `<div class="el ${def.className}${off}"${bind} style="${geo}${font}${hide}">${def.exportInner(el, ctx)}</div>`;
 }
 
 // ---------- Grid + dimensions ----------

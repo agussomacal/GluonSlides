@@ -1,0 +1,61 @@
+// ============================================================
+// core/draw.js — What drawing an element may use: small pure helpers,
+// and the render context every element's drawing is given. Elements'
+// *.render.js import this (and other pure modules), never the app's
+// state: what depends on the open project comes through the context,
+// so another host (a command-line compiler, another app on the format)
+// draws them by giving its own (core/renderContext.js is the app's).
+//
+// RENDER CONTEXT CONTRACT — renderDom(domEl, el, ctx) and
+// exportInner(el, ctx), exportStyle(el, ctx) get ctx = { context, rx, … }:
+//   context      'canvas' | 'thumb' | 'export'
+//   rx.vars()    the variables' values (what inputs set now; in an
+//                export, where they start)
+//   rx.color(v)  a colour value as CSS (#hex, @palette/40, …)
+//   rx.font(family)  the CSS font stack of a font family
+//   rx.markdown(node, text)  fills node with the text drawn (Markdown,
+//                maths, citations, fields, variables, text commands)
+//   rx.markdownHtml(text)  the same as an HTML string
+//   rx.pagedText(el)  { content, more }: a text's first page and how many
+//                more it continues on (an automatic reference list)
+//   rx.image(path)  a project image as a URL (null while it loads)
+//   rx.data(path)  a project data file as a table (null while it loads)
+// The element is already completed (styles, defaults, colours resolved).
+// ============================================================
+
+export function escapeHtml(s) {
+    return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+// ---------- Alignment: single source of truth ----------
+
+export function getHAlign(el) {
+    return el.textAlign || 'center';
+}
+
+export function getVJustify(el) {
+    switch (el.verticalAlign || 'center') {
+        case 'top': return 'flex-start';
+        case 'bottom': return 'flex-end';
+        default: return 'center';
+    }
+}
+
+export function textElementClass(el) {
+    return `element-text align-${getHAlign(el)}`;
+}
+
+export function applyAlignmentStyles(domEl, el) {
+    domEl.style.textAlign = getHAlign(el);
+
+    domEl.classList.remove('align-left', 'align-center', 'align-right');
+    domEl.classList.add('align-' + getHAlign(el));
+
+    domEl.style.display = 'flex';
+    domEl.style.flexDirection = 'column';
+    domEl.style.justifyContent = getVJustify(el);
+}

@@ -10,13 +10,8 @@ import { fontStack, fontGroups, importProjectFonts, fontLicense } from '../../co
 import { colorField } from '../../ui/colorPicker.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { TextLang } from './text.lang.js';
-import {
-    renderMarkdownAndKatex,
-    renderMarkdownAndKatexToString,
-    applyAlignmentStyles,
-    escapeHtml,
-} from '../../core/render.js';
-import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from '../../core/bibPages.js';
+import { TextRender } from './text.render.js';
+import { escapeHtml } from '../../core/render.js';
 
 /**
  * Fills the licence notice under the font list (looked up async):
@@ -86,13 +81,33 @@ export function saveAndExitTextEditing(domEl, el) {
     notifyContentChanged();
 }
 
-function renderContentSafely(domEl, rawText) {
-    try {
-        renderMarkdownAndKatex(domEl, rawText);
-    } catch (e) {
-        console.error('Text element render failed:', e);
-        domEl.textContent = rawText; // graceful degradation
-    }
+/** Double-click to type in the text on the canvas; Esc or a click outside: done. */
+function bindEditing(domEl, el) {
+    domEl.ondblclick = (e) => {
+        e.stopPropagation();
+        // Already editing: the double-click selects a word, as in any text.
+        if (domEl.classList.contains('editing-mode')) return;
+        const word = clickedWord(domEl, e);
+        domEl.classList.add('editing-mode');
+        domEl.contentEditable = 'true';
+        domEl.innerText = el.content;
+        domEl.focus();
+        selectWord(domEl, word);
+    };
+    domEl.oninput = (e) => {
+        el.content = e.target.innerText;
+        markDirty();
+    };
+    domEl.onblur = () => {
+        if (domEl.classList.contains('editing-mode')) saveAndExitTextEditing(domEl, el);
+    };
+    domEl.onkeydown = (e) => {
+        if (e.key === 'Escape' || e.code === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            saveAndExitTextEditing(domEl, el);
+        }
+    };
 }
 
 /**
@@ -150,74 +165,12 @@ const TextElement = {
         },
     ],
 
+    // Drawing: text.render.js; on the canvas, editing it in place first
+    // (bound BEFORE drawing: a failure there can't take editing away).
     renderDom(domEl, el, ctx) {
-        domEl.style.fontSize = `${el.fontSize}px`;
-        domEl.style.fontFamily = fontStack(el.fontFamily);
-        domEl.style.color = el.fontColor;
-        applyAlignmentStyles(domEl, el);
-
-        // Bind editing handlers FIRST — a later render failure can
-        // never detach the editing lifecycle from a canvas element.
-        if (ctx.context === 'canvas') {
-            domEl.ondblclick = (e) => {
-                e.stopPropagation();
-                // Already editing: the double-click selects a word, as in any text.
-                if (domEl.classList.contains('editing-mode')) return;
-                const word = clickedWord(domEl, e);
-                domEl.classList.add('editing-mode');
-                domEl.contentEditable = 'true';
-                domEl.innerText = el.content;
-                domEl.focus();
-                selectWord(domEl, word);
-            };
-
-            domEl.oninput = (e) => {
-                el.content = e.target.innerText;
-                markDirty();
-            };
-
-            domEl.onblur = () => {
-                if (domEl.classList.contains('editing-mode')) {
-                    saveAndExitTextEditing(domEl, el);
-                }
-            };
-
-            domEl.onkeydown = (e) => {
-                if (e.key === 'Escape' || e.code === 'Escape') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    saveAndExitTextEditing(domEl, el);
-                }
-            };
-        }
-
-        if (ctx.context === 'thumb') {
-            // Like the canvas: only the part of a long reference list that fits.
-            renderContentSafely(domEl, hasAutoBibliography(el) ? bibliographyPageContent({ ...el }, 0) : el.content);
-            return;
-        }
-
-        const isEditing = state.selectedElementIndex === ctx.elIndex && domEl.classList.contains('editing-mode');
-
-        if (isEditing) {
-            domEl.contentEditable = 'true';
-            if (domEl.innerText !== el.content) {
-                domEl.innerText = el.content;
-            }
-        } else {
-            domEl.contentEditable = 'false';
-            // A reference list too long for the box: show the part that
-            // fits; the rest continues on extra slides when presenting.
-            const pages = hasAutoBibliography(el) ? bibliographyPages({ ...el }) : null;
-            if (pages && pages.length > 1) {
-                domEl.dataset.bibMore = String(pages.length - 1);
-                domEl.title = `The reference list continues on ${pages.length - 1} more slide${pages.length > 2 ? 's' : ''} when presenting and exporting.`;
-                renderContentSafely(domEl, bibliographyPageContent({ ...el }, 0));
-            } else {
-                delete domEl.dataset.bibMore;
-                renderContentSafely(domEl, el.content);
-            }
-        }
+        if (ctx.context === 'canvas') bindEditing(domEl, el);
+        const editing = ctx.context === 'canvas' && state.selectedElementIndex === ctx.elIndex && domEl.classList.contains('editing-mode');
+        TextRender.renderDom(domEl, el, { ...ctx, editing });
     },
 
     // Buttons in properties() call these via data-element-action.
@@ -239,9 +192,7 @@ const TextElement = {
         },
     },
 
-    exportInner(el) {
-        return renderMarkdownAndKatexToString(el);
-    },
+    exportInner: TextRender.exportInner,
 
     properties(el, elIndex) {
         // The panel HTML is inserted right after this returns.

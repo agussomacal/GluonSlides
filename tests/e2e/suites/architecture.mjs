@@ -18,7 +18,7 @@ const PURE = [ // no global state, no DOM: they will move into packages as they 
     'core/liveEngine.js', 'core/mplEngine.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
     'core/arrange.js', 'core/steps.js', 'core/registry.js', 'core/shortcuts.js', 'core/gl/glformat.js',
     'editor/inspector/tokenizer.js', 'editor/inspector/glNavigation.js',
-    'core/gl/doctypes.js', 'core/gl/glue.js', 'core/gl/elements.js', 'types/slides/lang.js', 'elements/lang.js',
+    'core/gl/doctypes.js', 'core/gl/glue.js', 'core/gl/elements.js', 'core/draw.js', 'types/slides/lang.js', 'elements/lang.js',
 ];
 // an element's language and its drawing: elements/<type>/<type>.lang.js, .render.js
 const LANG = /^elements\/[^/]+\/[^/]+\.lang\.js$/;

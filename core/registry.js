@@ -14,8 +14,9 @@
 //   defaults()   : optional; a new element when it depends on the open
 //                  project (else the language's: langDefaults(lang))
 //   renderDom(domEl, el, ctx) : paint the element (ctx.context =
-//                   'canvas' | 'thumb'; wire events only for canvas)
-//   exportInner(el) : return inner HTML string for exports
+//                   'canvas' | 'thumb'; ctx.rx: the render context,
+//                   core/draw.js; wire events only for canvas)
+//   exportInner(el, ctx) : return inner HTML string for exports
 //   properties(el, elIndex) : type-specific properties-panel HTML
 //   category     : optional toolbar group ('text' | 'shapes' | 'lines' |
 //                  'media' | any new id). Categories with several
@@ -55,6 +56,10 @@ import { glSpecOf } from './gl/elements.js';
 
 const definitions = new Map();
 
+// What drawing is given as ctx.rx when a caller doesn't (core/draw.js; set by core/renderContext.js).
+let renderContextFor = () => null;
+const withRx = (ctx, mode) => (ctx && ctx.rx ? ctx : { ...(ctx || {}), context: (ctx && ctx.context) || mode, rx: renderContextFor((ctx && ctx.context) || mode) });
+
 // What a language's defaults({ scale, dark }) are given (set by core/state.js).
 let langContext = () => ({ scale: 1, dark: false, usedVars: () => new Set() });
 
@@ -73,6 +78,16 @@ export const ElementRegistry = {
             if (!def.syncGeometry && lang.syncGeometry) def.syncGeometry = lang.syncGeometry;
             if (!def.propChanged && lang.propChanged) def.propChanged = lang.propChanged;
         }
+        // drawing always gets a render context (core/draw.js)
+        if (typeof def.renderDom === 'function') {
+            const draw = def.renderDom;
+            def.renderDom = (domEl, el, ctx) => draw.call(def, domEl, el, withRx(ctx, 'canvas'));
+        }
+        ['exportInner', 'exportStyle'].forEach(k => {
+            if (typeof def[k] !== 'function') return;
+            const fn = def[k];
+            def[k] = (el, ctx) => fn.call(def, el, withRx(ctx, 'export'));
+        });
         for (const key of REQUIRED) {
             if (typeof def[key] === 'undefined') {
                 throw new Error(`Element '${def.type || '?'}' missing required contract member: ${key}`);
@@ -90,6 +105,11 @@ export const ElementRegistry = {
      */
     langDefaults(lang) {
         return { type: lang.type, ...lang.defaults(langContext()) };
+    },
+
+    /** What drawing gets as ctx.rx: fn(context) (core/renderContext.js). */
+    setRenderContext(fn) {
+        renderContextFor = fn;
     },
 
     /** Where languages' defaults get the slide scale and dark mode from. */
