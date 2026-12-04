@@ -50,6 +50,7 @@ import {
     alignSelected, distributeSelected, reorderSelected,
 } from './editor/editor.js';
 import './types/slides/editor/index.js'; // the slides type's editor parts (editor/docEditor.js)
+import './types/page/editor/index.js'; // the page type's editor parts
 import { renameCurrentSlide } from './types/slides/editor/slideList.js';
 import { editMaster, newMaster, leaveMaster, deleteEditedMaster } from './types/slides/editor/masters.js';
 import { initGlInspector } from './editor/inspector/index.js';
@@ -68,7 +69,7 @@ import {
 // inputs carry data-change / data-input. One delegated listener each.
 
 const clickActions = {
-    'new-project': showNewProjectModal,
+    'new-project': (type) => showNewProjectModal(type),
     'open-project': openProjectFromFile,
     'choose-project-folder': chooseNewProjectFolder,
     'import-talk': showImportModal,

@@ -1,0 +1,79 @@
+// ============================================================
+// types/page/lang.js — The page document type (a long page: an
+// interactive blog post, a web page) in the .gl format
+// (core/gl/doctypes.js):
+//
+//   .project {Results explained} type:page width:1200
+//   .page {Results explained} id:1
+//   .element.text id:2 x:60 y:40 width:1080 height:120
+//   	# Results explained
+//
+// One page, as wide as the project's width; as tall as what is on it
+// (size()). An element with a step (step:2) appears when it is scrolled
+// into view. No state, no DOM.
+// ============================================================
+
+import { registerDocType } from '../../core/gl/doctypes.js';
+
+/** Space kept under the lowest object, and the least a page is tall. */
+export const PAGE_BOTTOM_MARGIN = 80;
+export const PAGE_MIN_HEIGHT = 600;
+
+/** How tall the page is: down to its lowest object (and a margin). */
+export function pageHeight(project) {
+    const page = (project.slides || [])[0];
+    let bottom = 0;
+    (page ? page.elements || [] : []).forEach(el => {
+        const b = Number(el.y) + Number(el.height);
+        if (Number.isFinite(b)) bottom = Math.max(bottom, b);
+    });
+    return Math.max(PAGE_MIN_HEIGHT, Math.ceil(bottom + PAGE_BOTTOM_MARGIN));
+}
+
+export const PageType = {
+    name: 'page',
+    label: 'page',
+    container: 'page', // in messages: "appears before any .page"
+    containers: ['page'],
+    directives: ['page'],
+
+    start(project) {
+        project.slides = []; // the page (one): the document's containers are its slides
+        project.masters = [];
+    },
+
+    directive(ctx, { kind, braceArg, params, lineNo }) {
+        const { project } = ctx;
+        if (kind !== 'page') throw new Error(`Line ${lineNo}: .${kind} isn't part of a page`);
+        if (project.slides.length) throw new Error(`Line ${lineNo}: a page document has one .page`);
+        const parsedId = Number(params.id);
+        const page = {
+            id: Number.isInteger(parsedId) && parsedId > 0 ? parsedId : 1,
+            title: braceArg.value || project.projectName || 'Page',
+            elements: [],
+        };
+        project.slides.push(page);
+        ctx.container = page;
+        return null;
+    },
+
+    finish(project) {
+        if (!project.slides.length) project.slides.push({ id: 1, title: project.projectName || 'Page', elements: [] });
+    },
+
+    write(project, h) {
+        const page = (project.slides || [])[0] || { id: 1, title: 'Page', elements: [] };
+        return [
+            '',
+            `.page {${h.braceArg(page.title || '')}} id:${h.param(page.id ?? 1)}`,
+            ...h.withGlueSizes(page, [], () => h.elements(page.elements || [])),
+        ];
+    },
+
+    /** Its size follows its content: the width is the project's, the height down to the lowest object. */
+    size(project) {
+        return { height: pageHeight(project) };
+    },
+};
+
+registerDocType(PageType);

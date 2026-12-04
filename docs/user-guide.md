@@ -34,6 +34,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
 - [Importing a talk](#importing-a-talk)
   - [Importing a talk (Beamer, Slidev, PowerPoint, Keynote, PDF)](#importing-a-talk-beamer-slidev-powerpoint-keynote-pdf)
 - [Projects and tabs](#projects-and-tabs)
+  - [Slides and pages](#slides-and-pages)
   - [Several projects: tabs](#several-projects-tabs)
 - [Help and shortcuts](#help-and-shortcuts)
   - [Help menu and keyboard shortcuts](#help-menu-and-keyboard-shortcuts)
@@ -475,6 +476,12 @@ A progress bar shows how far the import is (frames converted, the compiled PDF b
 The import lists anything worth checking (a figure not found, a very full slide, content that Beamer hides again later, slides not found in the compiled PDF).
 
 ## Projects and tabs
+
+### Slides and pages
+
+The start screen makes two kinds of document: **New slides** (a presentation) and **New page** (a long page that scrolls: an interactive post, a web page). The file says which it is (`.project … type:page`) and opening it brings up its editor; the recent projects show each one's kind (▭ slides, ▯ page) and the chips above them (**All**, **Slides**, **Pages**) filter them.
+
+A page is 1200 wide and grows down as you place things lower; the canvas fits the window's width and scrolls. New objects go where you are scrolled to. The sidebar is the page's **outline**: texts that start with `#` (headings), a click goes there. Select an object and set **On the page** to *Appears when scrolled into view* to have it fade in as the reader reaches it (its animations start then). **HTML** (bottom left) exports the page: on a narrower screen it is scaled down to fit. Everything else (text, figures, plots, sliders, variables, macros, styles) works as on slides.
 
 ### Several projects: tabs
 

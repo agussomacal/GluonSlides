@@ -75,7 +75,7 @@ async function hasSecondScreen() {
  *              when a second screen is connected
  */
 export async function startPresentation({ fromStart = false, presenter } = {}) {
-    if (overlay || !state.slides.length) return;
+    if (overlay || !state.slides.length || (state.docType || 'slides') !== 'slides') return; // only slides are presented
     // A text box being typed in saves on blur.
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 

@@ -59,7 +59,7 @@ async function openStart({ stage1Ms = null, stage2Ms = 0, event = true, slowMs =
     return page;
 }
 
-const recentNames = (page) => page.$$eval('#project-list .project-item', ns => ns.map(n => n.querySelector('span')?.textContent || n.textContent.trim()));
+const recentNames = (page) => page.$$eval('#project-list .project-item', ns => ns.map(n => n.querySelector('.project-item-name')?.textContent || n.textContent.trim()));
 // A real recent project shows its path (messages like "Loading" don't).
 const waitForRecents = (page, ms = 6000) => page.waitForFunction(
     () => document.querySelectorAll('#project-list .project-item-path').length > 0, null, { timeout: ms },

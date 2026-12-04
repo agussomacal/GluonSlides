@@ -30,7 +30,13 @@ function setNewProjectFolder(folder) {
     $('new-project-folder').textContent = folder || 'No folder selected';
 }
 
-export function showNewProjectModal() {
+/** The kind of document being created (core/gl/doctypes.js): 'slides' or 'page'. */
+let newProjectType = 'slides';
+
+export function showNewProjectModal(type = 'slides') {
+    newProjectType = type === 'page' ? 'page' : 'slides';
+    $('new-project-title').textContent = newProjectType === 'page' ? 'New Page' : 'New Slides';
+    $('new-project-name').placeholder = newProjectType === 'page' ? 'My Page' : 'My Presentation';
     $('new-project-name').value = '';
     $('new-project-error').textContent = '';
     $('new-project-create-btn').disabled = true;
@@ -70,7 +76,7 @@ export async function chooseNewProjectFolder() {
 }
 
 export async function confirmCreateProject() {
-    const res = await createProject($('new-project-name').value.trim(), newProjectFolder || null);
+    const res = await createProject($('new-project-name').value.trim(), newProjectFolder || null, newProjectType);
     if (res.success) {
         rememberProjectFolder(newProjectFolder);
         closeModal('new-project-modal');

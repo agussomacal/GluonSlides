@@ -41,7 +41,7 @@ export function findGlTargetLine(glText, { slideId = null, elementId = null } = 
     for (let i = 0; i < lines.length; i++) {
         const trimmed = lines[i].trimStart();
 
-        if (trimmed.startsWith('.slide')) {
+        if (/^\.(slide|page)\b/.test(trimmed)) {
             if (normSlideId === null) continue;
             if (hasIdParam(trimmed, normSlideId)) {
                 slideLineIndex = i;
@@ -73,7 +73,7 @@ export function findTargetAtLine(glText, lineIdx) {
     let elementId = null;
     for (let i = 0; i <= clamped; i++) {
         const trimmed = lines[i].trimStart();
-        if (trimmed.startsWith('.slide')) {
+        if (/^\.(slide|page)\b/.test(trimmed)) {
             slideId = extractIdFromDirective(trimmed);
             elementId = null;
         } else if (trimmed.startsWith('.define')) {

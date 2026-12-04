@@ -13,6 +13,11 @@
 //   selectionChanged()         the selection changed without a redraw
 //                              (slides: which thumbnail is marked)
 //   fitSidebar()               the sidebar's size changed
+//   fitCanvas(workspace, canvas)  places and scales the canvas in the
+//                              workspace itself: true when it did (a
+//                              page: fits the width, scrolls)
+//   placeNew(def)              where a new object goes: { x, y } (a page:
+//                              where it is scrolled to)
 //   decorateCanvas(canvas, page)  drawn with the page, under its objects,
 //                              not editable (slides: the master)
 //   guideExtras()              more objects a drag lines up with

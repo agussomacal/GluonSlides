@@ -1,0 +1,162 @@
+// The page document type (types/page/): a long page that scrolls. The
+// start screen's "New page", the .gl (.project … type:page, one .page),
+// its height following its content, the editor's parts (the outline,
+// a canvas that fits the width and scrolls, "Appears when scrolled into
+// view", new objects where it is scrolled to), the exported HTML (fits
+// the reader's width, reveals on scrolling) and recents by type.
+import { launchBrowser, BASE_URL } from '../helpers.mjs';
+
+const browser = await launchBrowser();
+const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+const out = [];
+const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' ? ' — ' + x : ''}`);
+const app = (fn, arg) => page.evaluate(fn, arg);
+
+const GL = `.project {Results explained} type:page version:2 width:1200 height:600 nextid:20
+.page {Results explained} id:1
+.element.text id:2 x:60 y:40 width:1080 height:120
+	# Results explained
+.element.text id:3 x:60 y:200 width:1080 height:200
+	Some words.
+.element.text id:4 x:60 y:1500 width:1080 height:100
+	## Further down
+.element.text id:5 x:60 y:1700 width:1080 height:300 step:2
+	Appears when scrolled to.
+`;
+
+// ---------- start screen: a new page ----------
+await page.goto(`${BASE_URL}/index.html`);
+const newButtons = await app(() => [...document.querySelectorAll('#welcome-view [data-action="new-project"]')].map(b => b.dataset.arg));
+check('start screen: New slides and New page', JSON.stringify(newButtons) === '["slides","page"]', JSON.stringify(newButtons));
+await page.click('#welcome-view [data-action="new-project"][data-arg="page"]');
+const title = await app(() => document.getElementById('new-project-title').textContent);
+check('the new-project window says what it makes', title === 'New Page', title);
+await page.fill('#new-project-name', 'My post');
+await page.click('#new-project-create-btn');
+// no bridge (a browser): made after waiting for one a moment
+await page.waitForFunction(() => !document.getElementById('new-project-modal').classList.contains('show'), null, { timeout: 8000 });
+await page.waitForTimeout(200);
+const created = await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    return { type: state.docType, width: state.slideWidth, pages: state.slides.length, body: document.body.dataset.docType,
+        heading: document.querySelector('.sidebar-header h3').textContent,
+        present: getComputedStyle(document.querySelector('.present-btn')).display };
+});
+check('New page: a page document, 1200 wide, one page', created.type === 'page' && created.width === 1200 && created.pages === 1, JSON.stringify(created));
+check('the editor shows a page (no Present, a page title)', created.body === 'page' && created.present === 'none' && created.heading === 'Page title', JSON.stringify(created));
+const newGl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
+check('its .gl: type:page and one .page', /^\.project [^\n]*type:page/m.test(newGl) && /^\.page \{My post\} id:1$/m.test(newGl) && !/^\.slide/m.test(newGl), newGl.split('\n').filter(l => l.startsWith('.')).join(' | '));
+
+// ---------- a page opened ----------
+await app(async (gl) => { await (await import('/ui/project.js')).openProjectByPath('/x/Results/Results.gl', gl); }, GL);
+await page.waitForTimeout(500);
+const opened = await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    return { type: state.docType, h: state.slideHeight, n: state.slides[0].elements.length };
+});
+check('opened: as tall as its content (lowest bottom + margin)', opened.type === 'page' && opened.h === 2000 + 80 && opened.n === 4, JSON.stringify(opened));
+const outline = await app(() => [...document.querySelectorAll('.page-outline-item')].map(b => b.textContent.trim()));
+check('the sidebar: the outline of its headings', JSON.stringify(outline) === '["Results explained","Further down"]', JSON.stringify(outline));
+const fit = await app(() => {
+    const ws = document.getElementById('workspace-area'), canvas = document.getElementById('slide-canvas');
+    const s = Number(canvas.style.getPropertyValue('--canvas-scale'));
+    return { s, wsW: ws.clientWidth, scrolls: ws.scrollHeight > ws.clientHeight + 100, overflow: getComputedStyle(ws).overflowY };
+});
+check('the canvas fits the width and scrolls down', Math.abs(fit.s * 1200 - (fit.wsW - 56)) < 2 && fit.scrolls && fit.overflow === 'auto', JSON.stringify(fit));
+await page.click('.page-outline-item >> nth=1');
+await page.waitForTimeout(200);
+const went = await app(async () => ({ top: document.getElementById('workspace-area').scrollTop, sel: (await import('/tests/e2e/page-api.js')).session.selectedElementIndex }));
+check('an outline item selects its heading and scrolls to it', went.sel === 2 && went.top > 500, JSON.stringify(went));
+
+// ---------- reveals ----------
+const badge = await app(() => [...document.querySelectorAll('#slide-canvas .canvas-element')].map(n => n.dataset.stepLabel || ''));
+check('on the canvas: a mark on what appears when scrolled to', JSON.stringify(badge) === '["","","","↓"]', JSON.stringify(badge));
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
+const field = await app(() => { const s = document.querySelector('#properties-body select[data-prop="step"]'); return s ? [...s.options].map(o => o.textContent) : null; });
+check('the panel: "On the page" with the two choices', JSON.stringify(field) === '["Always shown","Appears when scrolled into view"]', JSON.stringify(field));
+await page.selectOption('#properties-body select[data-prop="step"]', '2');
+const stepped = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].step);
+check('choosing "Appears when scrolled into view": step 2', stepped === 2, String(stepped));
+await page.selectOption('#properties-body select[data-prop="step"]', '1');
+const unstepped = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].step);
+check('back to "Always shown": no step stored', unstepped === undefined, String(unstepped));
+
+// ---------- growing, adding ----------
+await page.fill('#prop-y', '2600');
+const grown = await app(async () => (await import('/tests/e2e/page-api.js')).state.slideHeight);
+check('moving an object lower makes the page taller', grown === 2600 + 200 + 80, String(grown));
+const added = await app(async () => {
+    const ws = document.getElementById('workspace-area');
+    ws.scrollTop = 1000;
+    const scale = Number(document.getElementById('slide-canvas').style.getPropertyValue('--canvas-scale'));
+    await (await import('/tests/e2e/editor-api.js')).addElement('shape');
+    const { state, session } = await import('/tests/e2e/page-api.js');
+    const el = state.slides[0].elements[session.selectedElementIndex];
+    return { y: el.y, seenTop: (1000 - 28) / scale };
+});
+check('a new object goes where the page is scrolled to', Math.abs(added.y - (added.seenTop + 60)) < 2, JSON.stringify(added));
+
+// ---------- export ----------
+const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
+check('export: one page, no slide viewer', /class="slide gl-page"/.test(html) && !/GluonViewer = \{ slide/.test(html) && !/nav-hint/.test(html), html.length);
+const viewer = await browser.newPage({ viewport: { width: 600, height: 700 } });
+viewer.on('pageerror', e => errors.push('export: ' + e.message));
+await viewer.setContent(html);
+await viewer.waitForTimeout(300);
+const narrow = await viewer.evaluate(() => {
+    const p = document.getElementById('slide-0');
+    return { scale: p.getBoundingClientRect().width / 1200, scrollW: document.documentElement.scrollWidth, hidden: [...p.querySelectorAll('.gl-unrevealed')].length };
+});
+check('export: scaled to a narrower window, no sideways scrolling', Math.abs(narrow.scale - 0.5) < 0.05 && narrow.scrollW <= 600, JSON.stringify(narrow));
+check('export: what appears on scrolling waits, hidden', narrow.hidden === 1, JSON.stringify(narrow));
+await viewer.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+await viewer.waitForTimeout(500);
+const revealed = await viewer.evaluate(() => document.querySelectorAll('#slide-0 .gl-unrevealed').length);
+check('export: scrolled to, it appears', revealed === 0, String(revealed));
+await viewer.close();
+
+// ---------- source view: .page offered in a page only ----------
+const offered = await app(async () => {
+    const { completionsAt, contextAt } = await import('/code-editor/providers.js');
+    await import('/editor/inspector/providers/index.js');
+    const doc = (text) => { const lines = text.split('\n'); return { getLine: (i) => lines[i], lineCount: () => lines.length, getValue: () => text }; };
+    const at = (text) => { const d = doc(text); const n = d.lineCount() - 1; const r = completionsAt(contextAt(d, n, d.getLine(n).length)); return r ? r.list.map(c => c.text) : []; };
+    return { page: at('.project {P} type:page\n.pa'), slides: at('.project {S}\n.pa'), slideInPage: at('.project {P} type:page\n.sl') };
+});
+check('source view: .page offered in a page, not in slides', offered.page.includes('.page {') && !offered.slides.includes('.page {') && !offered.slideInPage.includes('.slide {'), JSON.stringify(offered));
+
+// ---------- back to slides ----------
+await app(async () => { await (await import('/ui/project.js')).openSampleProject(); });
+await page.waitForTimeout(400);
+const back = await app(() => ({ body: document.body.dataset.docType, heading: document.querySelector('.sidebar-header h3').textContent, present: getComputedStyle(document.querySelector('.present-btn')).display }));
+check('a slides project after it: the slides editor again', back.body === 'slides' && back.heading === 'Slide Name' && back.present !== 'none', JSON.stringify(back));
+await page.close();
+
+// ---------- recents: their type, filtered ----------
+const start = await browser.newPage({ viewport: { width: 1300, height: 850 } });
+start.on('pageerror', e => errors.push('start: ' + e.message));
+await start.addInitScript(() => {
+    const ok = (o = {}) => Promise.resolve({ success: true, ...o });
+    window.pywebview = { api: {
+        get_recent_projects: () => ok({ projects: [{ name: 'Deck', path: '/p/Deck.gl', type: 'slides' }, { name: 'Post', path: '/p/Post.gl', type: 'page' }, { name: 'Old', path: '/p/Old.gl' }] }),
+        add_recent_project: () => ok(), get_inspector_settings: () => ok({ settings: null }), save_inspector_settings: () => ok(),
+        list_project_fonts: () => ok({ fonts: [] }), list_system_fonts: () => ok({ families: [] }), load_text_file: () => Promise.resolve({ success: false }),
+    } };
+});
+await start.goto(`${BASE_URL}/index.html`);
+await start.waitForTimeout(600);
+const listed = () => start.evaluate(() => [...document.querySelectorAll('#project-list .project-item')].map(li => `${li.dataset.type}:${li.querySelector('.doc-type-icon').textContent} ${li.querySelector('.project-item-name').textContent}`));
+const all = await listed();
+check('recents: each with its type icon', JSON.stringify(all) === JSON.stringify(['slides:▭ Deck', 'page:▯ Post', 'slides:▭ Old']), JSON.stringify(all));
+await start.click('#recent-filters [data-filter="page"]');
+const pages = await listed();
+check('recents: filtered to pages', JSON.stringify(pages) === JSON.stringify(['page:▯ Post']), JSON.stringify(pages));
+await start.click('#recent-filters [data-filter="slides"]');
+const slides = await listed();
+check('recents: filtered to slides', JSON.stringify(slides) === JSON.stringify(['slides:▭ Deck', 'slides:▭ Old']), JSON.stringify(slides));
+
+console.log(out.join('\n'));
+console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
+await browser.close();

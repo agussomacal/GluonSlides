@@ -500,6 +500,11 @@ class UserSettingsTest(TempDirTest):
         self.assertTrue(user_settings.add_recent_project("Gone", os.path.join(self.tmp, "deleted.gl"))["success"])
         recents = user_settings.get_recent_projects()["projects"]
         self.assertEqual([r["name"] for r in recents], ["A"])  # missing files are dropped
+        self.assertEqual(recents[0]["type"], "slides")  # no type: slides
+        page = os.path.join(self.tmp, "P.gl")
+        Path(page).write_text("# a comment\n.project {P} type:page width:1200\n.page {P} id:1\n")
+        user_settings.add_recent_project("P", page)
+        self.assertEqual({r["name"]: r["type"] for r in user_settings.get_recent_projects()["projects"]}, {"P": "page", "A": "slides"})
 
     def test_inspector_settings(self):
         self.assertTrue(user_settings.save_inspector_settings('{"tabSize": 4}')["success"])

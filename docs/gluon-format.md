@@ -98,7 +98,7 @@ The header. One per file.
 | Parameter | Values | Default | Meaning |
 |---|---|---|---|
 | `{…}` | text | `Untitled Project` | the project's name (`\presentationtitle`) |
-| `type` | `slides` (also `slide`) | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
+| `type` | `slides` (also `slide`), `page` | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes); for a page: [`.page`](#page)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
 | `version` | `2` | `2` | format version |
 | `width`, `height` | pixels | `1920`, `1080` | slide size |
 | `grid` | pixels, `0` = off | `20` | the editor's snapping grid |
@@ -274,6 +274,19 @@ Speaker notes: an indented block right after the `.slide` line.
 	Then reveal the plot.
 .element.text id:4 x:100 y:80 width:1200 height:120
 	Accuracy went from 71% to **93%**
+```
+
+### `.page`
+
+A long page (`type:page`): one per file, holding its elements. It is as wide as the header's `width` (1200 for a new page) and as tall as what is on it (the lowest element's bottom, plus 80; at least 600): the header's `height` is written for the record and recomputed on reading. An element with `step:2` (any step above 1) appears when the reader scrolls it into view; `until` is not used.
+
+```gl
+.project {Results explained} type:page width:1200
+.page {Results explained} id:1
+.element.text id:2 x:60 y:40 width:1080 height:120
+	# Results explained
+.element.text id:3 x:60 y:1700 width:1080 height:300 step:2
+	This fades in when scrolled to.
 ```
 
 ### `.element.<type>`

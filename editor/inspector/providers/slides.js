@@ -10,12 +10,12 @@ import { valuesFor } from './format.js';
 
 export const slidesProvider = {
     name: 'slides',
-    directives: () => [
+    directives: (ctx) => (ctx && ctx.docType() !== 'slides' ? [] : [
         { text: '.slide {', displayText: '.slide {Title} id:' },
         { text: '.section {', displayText: '.section {Name}  (the following slides)' },
         { text: '.master {', displayText: '.master {Name} id:  (drawn under every slide)' },
         { text: '.notes', displayText: '.notes  (speaker notes, indented below)' },
-    ],
+    ]),
     complete(ctx) {
         const text = ctx.lineText.trim();
         const params = text.startsWith('.slide') ? ['id', 'master'] : text.startsWith('.master') ? ['id'] : null;

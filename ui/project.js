@@ -42,8 +42,20 @@ export function showView(viewId) {
 
 // ---------- Recents ----------
 
-/** The recent projects (app-wide, shared by every tab): [{ name, path }]. */
+/** The recent projects (app-wide, shared by every tab): [{ name, path, type }]. */
 let recentProjects = [];
+/** Which recents are shown: 'all', or a document type ('slides', 'page'). */
+let recentFilter = 'all';
+const TYPE_ICONS = { slides: '▭', page: '▯' };
+const TYPE_LABELS = { slides: 'Slides', page: 'Page' };
+
+document.getElementById('recent-filters')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-filter]');
+    if (!chip) return;
+    recentFilter = chip.dataset.filter;
+    document.querySelectorAll('#recent-filters [data-filter]').forEach(c => c.classList.toggle('active', c === chip));
+    renderRecents();
+});
 
 function renderRecents(message = null) {
     const ul = document.getElementById('project-list');
@@ -54,17 +66,21 @@ function renderRecents(message = null) {
         return;
     }
 
-    const recents = recentProjects.filter(r => r && r.path);
+    const all = recentProjects.filter(r => r && r.path);
+    const recents = all.filter(r => recentFilter === 'all' || (r.type || 'slides') === recentFilter);
     recents.forEach(r => {
+        const type = r.type || 'slides';
         const li = document.createElement('li');
         li.className = 'project-item';
-        li.innerHTML = `<span>${escapeHtml(r.name || 'Untitled')}</span>`
+        li.dataset.type = type;
+        li.innerHTML = `<span><span class="doc-type-icon" title="${escapeHtml(TYPE_LABELS[type] || type)}">${TYPE_ICONS[type] || '◇'}</span> <span class="project-item-name">${escapeHtml(r.name || 'Untitled')}</span></span>`
             + `<span class="project-item-path">${escapeHtml(r.path)}</span>`;
         li.addEventListener('click', () => openProjectByPath(r.path));
         ul.appendChild(li);
     });
     if (recents.length === 0) {
-        ul.innerHTML = '<li class="project-item" style="cursor: default;">No recent projects found</li>';
+        const none = all.length && recentFilter !== 'all' ? `No recent ${recentFilter === 'page' ? 'pages' : 'slides'}` : 'No recent projects found';
+        ul.innerHTML = `<li class="project-item" style="cursor: default;">${none}</li>`;
     }
 }
 
@@ -104,9 +120,9 @@ export async function initRecents() {
     renderRecents();
 }
 
-function addRecent(name, path) {
+function addRecent(name, path, type = 'slides') {
     if (!path) return;
-    recentProjects = [{ name: name || 'Untitled', path }, ...recentProjects.filter(r => r && r.path !== path)]
+    recentProjects = [{ name: name || 'Untitled', path, type }, ...recentProjects.filter(r => r && r.path !== path)]
         .slice(0, 10);
     const api = pyApi();
     if (api) {
@@ -204,12 +220,12 @@ setTabHooks({
  * creates `<folder>/<name>/<name>.gl` plus macros.tex and an empty
  * bibliography. Returns { success, error? }.
  */
-export async function createProject(name, parent = null) {
+export async function createProject(name, parent = null, docType = 'slides') {
     await prepareTabFor();
     clearFigureCache();
     const api = await whenApiReady(RECENTS_QUICK_WAIT_MS);
     if (!api) {
-        resetProjectState({ name: name || 'Untitled Project' });
+        resetProjectState({ name: name || 'Untitled Project', docType });
         enterEditor();
         return { success: true };
     }
@@ -219,14 +235,14 @@ export async function createProject(name, parent = null) {
 
     // Reset *before* the first save so the new file never contains the
     // previously opened project.
-    resetProjectState({ name: name || 'Untitled Project', path: res.path, folder: res.folder });
+    resetProjectState({ name: name || 'Untitled Project', path: res.path, folder: res.folder, docType });
     await saveMacrosFiles();
     await api.save_text_file(state.projectFolder, 'bibliography.bib', '');
 
     const saveRes = await api.save_project_data(state.projectPath, serializeProject());
     if (!saveRes || !saveRes.success) return { success: false, error: saveRes ? saveRes.error : 'Save failed' };
 
-    addRecent(state.projectName, state.projectPath);
+    addRecent(state.projectName, state.projectPath, state.docType);
     enterEditor();
     return { success: true };
 }
@@ -259,7 +275,7 @@ export async function openProjectByPath(path, content) {
         ]);
         await hydrateFigures([...state.slides, ...(state.masters || []), ...macroSlides()], state.projectFolder);
 
-        addRecent(state.projectName, path);
+        addRecent(state.projectName, path, state.docType);
         enterEditor();
     } catch (e) {
         alert(`Could not open project: ${e.message}`);

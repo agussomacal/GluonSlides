@@ -17,6 +17,7 @@ import { withSlideContext, invalidateNumbering } from '../core/fields.js';
 import { startingVariables } from '../core/variables.js';
 import { palette, resolveColor, COLOR_KEYS } from '../core/colors.js';
 import { applyFormulas, syncThemeColors } from '../core/bindings.js';
+import { pageHtml } from './page.js';
 
 const KATEX_CDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
 
@@ -97,6 +98,7 @@ function syncAnimations() {
         const [from, until] = stepsOf(node);
         const spec = specOf(node);
         if (!spec || from > pos.step || pos.step > until) return;
+        if (node.closest('.gl-unrevealed')) return; // a page: not scrolled into view yet (export/page.js)
         const key = pos.slide + ':' + i;
         active[key] = spec;
         if (!playing[key]) player.start(key, spec);
@@ -194,6 +196,14 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
         fontCss = await exportFontCss(p);
     } catch (e) {
         console.warn('Could not embed fonts for export:', e);
+    }
+
+    // A page (types/page/): one long page, not slides.
+    if (p.docType === 'page') {
+        return pageHtml(p, {
+            styles: `<style>${katexCss}</style><style>${textStyles}</style><style>${fontCss}</style>`,
+            liveScript: (needed, mpl) => liveScript(needed, mpl, p),
+        });
     }
 
     // Formula-driven settings at the starting values (sliders move them from there).

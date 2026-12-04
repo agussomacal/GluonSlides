@@ -5,7 +5,7 @@
 // indicator. Whether it changed since saved: session.isDirty.
 // ============================================================
 
-import { state, pyApi, currentSnapshot, serializeProject, repairGeometry } from '../core/state.js';
+import { state, pyApi, currentSnapshot, serializeProject, repairGeometry, applyDocumentSize } from '../core/state.js';
 import { reconcileFormulas } from '../core/bindings.js';
 import { syncOpenSessions, saveChangedLibraries } from '../core/macros.js';
 import { session, currentSlide } from './session.js';
@@ -18,6 +18,7 @@ export function markDirty() {
     session.isDirty = true;
     const slide = currentSlide();
     if (slide) repairGeometry(slide.elements); // never saved or kept in the history as NaN
+    applyDocumentSize(); // a page: as tall as its content
     reconcileFormulas(); // a moved formula-driven object: its formula's constant follows
     syncOpenSessions(currentSlide()); // canvas edits inside a macro -> overrides / definition
     recordUndoCheckpoint();

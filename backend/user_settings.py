@@ -6,6 +6,7 @@ Files left in the repo root by older versions are copied over on first use.
 
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -71,6 +72,20 @@ def save_inspector_settings(settings_data):
         return {"success": False, "error": str(e)}
 
 
+_PROJECT_TYPE = re.compile(r"^\.project\b.*?(?:^|\s)type:([\w-]+)", re.M)
+
+
+def project_type(project_path):
+    """The document type a .gl declares on its .project line (type:page), else 'slides'."""
+    try:
+        with open(project_path, encoding="utf-8", errors="replace") as f:
+            head = f.read(8192)
+    except OSError:
+        return "slides"
+    m = _PROJECT_TYPE.search(head)
+    return {"slide": "slides"}.get(m.group(1), m.group(1)) if m else "slides"
+
+
 def get_recent_projects():
     """Recent projects whose files still exist; prunes the file only if needed."""
     path = settings_path(RECENTS_FILE)
@@ -86,7 +101,8 @@ def get_recent_projects():
         ]
         if len(valid) != len(projects):
             _write_json(path, valid)
-        return {"success": True, "projects": valid}
+        # what kind each is, read from the file (it can change: the list keeps name and path only)
+        return {"success": True, "projects": [dict(p, type=project_type(p["path"])) for p in valid]}
     except Exception as e:
         return {"success": False, "error": str(e), "projects": []}
 

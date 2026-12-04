@@ -43,7 +43,7 @@ const results = await page.evaluate(async (blocks) => {
             if (/^\.(element|macro)\./.test(first)) text = `.project {T}\n.slide {S} id:9000\n${text}`;
             else text = `.project {T}\n${text}`;
         }
-        if (!/^\.slide\b/m.test(text)) text += '\n.slide {S} id:9001\n';
+        if (!/^\.(slide|page)\b/m.test(text)) text += '\n.slide {S} id:9001\n';
         const r = { i, first: first.slice(0, 50), errors: [] };
         try {
             const p = parseProjectContent(text);

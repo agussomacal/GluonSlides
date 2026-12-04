@@ -12,6 +12,8 @@
 //   name           'slides' (written in the file), aliases: ['slide']
 //   label          for messages ("slides")
 //   directives     the words it adds: ['master', 'section', 'slide', 'notes']
+//   containers     those of them that hold elements (with an id:):
+//                  ['slide', 'master'] (the source view finds them)
 //   bodyDirectives those of them followed by an indented text: ['notes']
 //   start(project) adds its own empty containers to a project being read
 //   directive(ctx, d)  reads one of its directives d = { kind, braceArg,
@@ -24,6 +26,9 @@
 //   write(project, h)  its lines, after the header and the language's
 //                  own blocks; h has the format's helpers (elements,
 //                  braceArg, param, indentBody, withGlueSizes)
+//   size(project)  optional: a size that follows the content, { height }
+//                  (a page: down to its lowest object); kept in the
+//                  project's slideHeight (core/state.js applyDocumentSize)
 // })
 // ============================================================
 
@@ -56,6 +61,11 @@ export function docTypes() {
 /** Every directive word some type adds (for the parser and the code editor's colours). */
 export function docTypeDirectives() {
     return [...new Set(docTypes().flatMap(t => t.directives))];
+}
+
+/** The directive words that hold elements, in any type (.slide, .master, .page). */
+export function docTypeContainers() {
+    return [...new Set(docTypes().flatMap(t => t.containers || []))];
 }
 
 /** Those followed by an indented text (a slide's .notes). */

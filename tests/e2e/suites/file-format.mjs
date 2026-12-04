@@ -170,9 +170,9 @@ const typed = await page.evaluate(async () => {
         reread: m.parseGl(saved).docType,
     };
 });
-check('document types: slides registered; no type: means slides; type:slide is the same', JSON.stringify(typed.types) === '["slides"]' && typed.plain === 'slides' && typed.alias === 'slides', JSON.stringify(typed));
+check('document types: slides and page registered; no type: means slides; type:slide is the same', JSON.stringify(typed.types) === '["slides","page"]' && typed.plain === 'slides' && typed.alias === 'slides', JSON.stringify(typed));
 check('type:slides is written first in the header and read back', /^\.project \{P\} type:slides version:2 /.test(typed.header) && typed.reread === 'slides', typed.header);
-check('an unknown type: a clear message, not a parse error', /“board” document \(type:board\); this version of GluonSlides reads slides only/.test(typed.board || ''), typed.board);
+check('an unknown type: a clear message, not a parse error', /“board” document \(type:board\); this version of GluonSlides reads slides, page only/.test(typed.board || ''), typed.board);
 check('an element before any container names the type\'s container', /appears before any \.slide/.test(typed.stray || ''), typed.stray);
 
 // ---------- a box that isn't a number (x:NaN): where the canvas shows it, the type's size ----------

@@ -13,6 +13,7 @@ export const SlidesType = {
     aliases: ['slide'],
     label: 'slides',
     container: 'slide', // in messages: "appears before any .slide"
+    containers: ['slide', 'master'],
     directives: ['master', 'section', 'slide', 'notes'],
     bodyDirectives: ['notes'],
 

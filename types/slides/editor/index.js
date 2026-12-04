@@ -16,7 +16,13 @@ import { panelPage } from './slidePanel.js';
 import { decorateElement, stepSection, updateStepPreview } from './steps.js';
 
 registerDocEditor('slides', {
-    renderSidebar,
+    renderSidebar(list) {
+        const heading = document.querySelector('.sidebar-header h3');
+        if (heading) heading.textContent = 'Slide Name';
+        const input = document.getElementById('slide-title-input');
+        if (input) input.placeholder = 'Slide Title';
+        renderSidebar(list);
+    },
     refreshCurrentPage: updateThumbnailLive,
     selectionChanged: updateSlideThumbSelectionUI,
     fitSidebar: fitThumbnails,

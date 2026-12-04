@@ -8,7 +8,7 @@
 
 import { visualBox } from '../core/arrange.js';
 import { updateAllConnectors, updateConnectors, isConnector, parseEnd, findTarget, anchor, formatEnd } from '../core/connectors.js';
-import { state, allocateElementId } from '../core/state.js';
+import { state, allocateElementId, applyDocumentSize } from '../core/state.js';
 
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas, setFormula } from '../core/bindings.js';
@@ -89,8 +89,10 @@ export async function addElement(type, variantId = null) {
     const elements = activeElements(); // inside the group being edited, if any
     const stagger = elements.length * 30;
     const offset = isEditingGroup() ? 20 : 200;
+    // where the document type puts it (a page: where it is scrolled to), else staggered
+    const spot = (!isEditingGroup() && pageHook('placeNew', def)) || { x: offset + stagger, y: offset + stagger };
     // on a slide with a layout: in the next slot (core/layouts.js), not at a spot
-    insertNewElement(def, variantId, { x: offset + stagger, y: offset + stagger, ...picked }, { layout: true });
+    insertNewElement(def, variantId, { ...spot, ...picked }, { layout: true });
 }
 
 /** Adds an element of `type` with `props` (e.g. a pasted image), selected; on a slide with a layout, in the slot under it. */
@@ -522,6 +524,7 @@ export function fitCanvas() {
     const ws = document.getElementById('workspace-area');
     const canvas = document.getElementById('slide-canvas');
     if (!ws || !canvas || !ws.clientWidth) return;
+    if (pageHook('fitCanvas', ws, canvas)) return; // the type's own (a page: fits the width, scrolls)
     const s = Math.max(0.05, Math.min(1.5, Math.min((ws.clientWidth - 2 * FIT_MARGIN) / state.slideWidth,
         (ws.clientHeight - 2 * FIT_MARGIN) / state.slideHeight)));
     canvas.style.setProperty('--canvas-scale', String(s));
@@ -544,6 +547,7 @@ export function redrawCanvas() {
 
 function renderCanvas() {
     applyFormulas(); // formula-driven settings (core/bindings.js) for the variables now
+    applyDocumentSize(); // a page: as tall as its content (moved further down while dragging, say)
     updateAllConnectors(); // a moved / turned shape: its lines follow
     watchSizes();
     pageHook('beforeCanvas');
@@ -1448,6 +1452,7 @@ export function renderEditor() {
     updateAllConnectors(); // lines attached to shapes follow them (core/connectors.js)
     beginCitationPass();
     invalidateNumbering(); // slides may have changed: recount \slidenumber
+    document.body.dataset.docType = state.docType || 'slides'; // style.css: what each type shows
     updateDimensionsCSS();
     renderToolbarButtons();
     syncGridSizeSelect();

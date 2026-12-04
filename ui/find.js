@@ -30,8 +30,8 @@ function placeOf(lines, lineIdx) {
         const t = raw.trimStart();
         const depth = raw.length - t.length;
         const id = (t.match(/(?:^|\s)id:(\d+)/) || [])[1];
-        if (/^\.(slide|master)\b/.test(t) && depth === 0) {
-            slide = { id: id ? Number(id) : null, title: (t.match(/\{([^}]*)\}/) || [])[1] || '', master: t.startsWith('.master') };
+        if (/^\.(slide|master|page)\b/.test(t) && depth === 0) {
+            slide = { id: id ? Number(id) : null, title: (t.match(/\{([^}]*)\}/) || [])[1] || '', master: t.startsWith('.master'), kind: (t.match(/^\.(\w+)/) || [])[1] };
             element = null;
         } else if (/^\.(project|palette|style|defaults|vars|import|define|section)\b/.test(t) && depth === 0) {
             slide = null;
@@ -45,7 +45,7 @@ function placeOf(lines, lineIdx) {
     return {
         elementId: element ? element.id : null,
         slideId: slide ? slide.id : null,
-        label: slide ? `${slide.master ? 'master' : 'slide'} “${slide.title}”${element ? ` · ${element.type}` : ''}` : 'project settings / definitions',
+        label: slide ? `${slide.kind || 'slide'} “${slide.title}”${element ? ` · ${element.type}` : ''}` : 'project settings / definitions',
     };
 }
 

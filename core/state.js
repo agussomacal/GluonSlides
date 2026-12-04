@@ -8,6 +8,7 @@
 
 import { ElementRegistry } from './registry.js';
 import {serializeGl, parseGl, looksLikeGl, GL_FORMAT_VERSION} from './gl/glformat.js';
+import { getDocType } from './gl/doctypes.js';
 
 export const PROJECT_SCHEMA_VERSION = GL_FORMAT_VERSION;
 
@@ -289,13 +290,26 @@ export function serializeProjectJson() {
 const DEFAULT_SLIDE_WIDTH = 1920;
 const DEFAULT_SLIDE_HEIGHT = 1080;
 const DEFAULT_GRID_SIZE = 20;
+const DEFAULT_PAGE_WIDTH = 1200;
+
+/**
+ * A document whose size follows its content (a page: as tall as what is
+ * on it; core/gl/doctypes.js size()) takes that size. Done when it is
+ * loaded, after each edit and before it is drawn or exported.
+ */
+export function applyDocumentSize(p = state) {
+    const type = getDocType(p.docType);
+    const size = type && typeof type.size === 'function' ? type.size(p) : null;
+    if (size && Number.isFinite(size.height)) p.slideHeight = size.height;
+    if (size && Number.isFinite(size.width)) p.slideWidth = size.width;
+}
 
 /**
  * Resets every project-scoped field to a fresh, empty project.
  * Use before starting a new project (or the sample) so nothing leaks
  * over from a previously opened one.
  */
-export function resetProjectState({ name = 'Untitled Project', path = null, folder = null } = {}) {
+export function resetProjectState({ name = 'Untitled Project', path = null, folder = null, docType = 'slides' } = {}) {
     state.projectName = name;
     state.projectPath = path;
     state.projectFolder = folder;
@@ -310,9 +324,11 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.vars = {};
     state._loadedLibraries = {};
     state._libraryImports = {};
+    const page = docType === 'page'; // a long page (types/page/): one page, 1200 wide
     applyProjectData({
-        slides: [{ title: 'Title Slide', elements: [] }],
-        slideWidth: DEFAULT_SLIDE_WIDTH,
+        docType,
+        slides: [page ? { id: 1, title: name, elements: [] } : { title: 'Title Slide', elements: [] }],
+        slideWidth: page ? DEFAULT_PAGE_WIDTH : DEFAULT_SLIDE_WIDTH,
         slideHeight: DEFAULT_SLIDE_HEIGHT,
         gridSize: DEFAULT_GRID_SIZE,
         isDarkMode: false,
@@ -359,6 +375,7 @@ export function applyProjectData(data, p = state) {
         p.vars = structuredClone(data.vars || {});
     }
     ensureIds(p);
+    applyDocumentSize(p); // a page: as tall as its content
 }
 
 /**

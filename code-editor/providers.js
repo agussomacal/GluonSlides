@@ -5,7 +5,7 @@
 // fields, macros, layouts, plots… The editor itself knows only text.
 //
 // A provider is { name, complete?, definition?, variables?, directives?, bodyText? }:
-//   directives()     [{ text, displayText }]: the directives it adds,
+//   directives(ctx)  [{ text, displayText }]: the directives it adds,
 //                    offered at a line start (directivesProvider)
 //   complete(ctx)    suggestions at the cursor: undefined/null to leave
 //                    it to the next provider, or ctx.result(list, fromCh)
@@ -56,6 +56,16 @@ export function contextAt(doc, line, ch, extra = {}) {
         getLine: (i) => doc.getLine(i),
         lineCount: () => (doc.lineCount ? doc.lineCount() : line + 1),
         value: () => (doc.getValue ? doc.getValue() : ''),
+        /** The document type its .project line declares (type:page), else 'slides'. */
+        docType() {
+            const n = doc.lineCount ? doc.lineCount() : line + 1;
+            for (let i = 0; i < n; i++) {
+                const m = String(doc.getLine(i) ?? '').match(/^\.project\b.*?(?:^|\s)type:([\w-]+)/);
+                if (m) return m[1] === 'slide' ? 'slides' : m[1];
+                if (/^\.(?!project\b)\w/.test(String(doc.getLine(i) ?? ''))) break; // past the header
+            }
+            return 'slides';
+        },
         result(list, fromCh) {
             return { list, from: { line, ch: fromCh }, to: { line, ch } };
         },
@@ -102,7 +112,7 @@ export const directivesProvider = {
     complete(ctx) {
         if (!/^\.[\w.-]*$/.test(ctx.text)) return undefined;
         const t = ctx.text.toLowerCase();
-        const list = providers.flatMap(p => (typeof p.directives === 'function' ? p.directives() || [] : []))
+        const list = providers.flatMap(p => (typeof p.directives === 'function' ? p.directives(ctx) || [] : []))
             .filter(c => { const s = String(c.text).toLowerCase(); return s.startsWith(t) && s !== t; });
         return ctx.result(list, ctx.indent.length);
     },
