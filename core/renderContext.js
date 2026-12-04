@@ -20,6 +20,7 @@ function make(mode) {
     return Object.freeze({
         mode,
         vars: mode === 'export' ? startingVariables : allVariables,
+        startVars: startingVariables,
         color: resolveColor,
         font: fontStack,
         markdown: (node, text) => renderMarkdownAndKatex(node, text),

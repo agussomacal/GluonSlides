@@ -11,6 +11,7 @@
 //   context      'canvas' | 'thumb' | 'export'
 //   rx.vars()    the variables' values (what inputs set now; in an
 //                export, where they start)
+//   rx.startVars()  where they start (what a plot's ranges are found at)
 //   rx.color(v)  a colour value as CSS (#hex, @palette/40, …)
 //   rx.font(family)  the CSS font stack of a font family
 //   rx.markdown(node, text)  fills node with the text drawn (Markdown,
