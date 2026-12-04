@@ -84,7 +84,12 @@ export const state = {
 };
 
 // A new element's defaults (an element language's defaults({ scale, dark })) follow the slide's size and dark mode.
-ElementRegistry.setLangContext(() => ({ scale: state.slideWidth / 1920, dark: state.isDarkMode }));
+ElementRegistry.setLangContext(() => ({
+    scale: state.slideWidth / 1920,
+    dark: state.isDarkMode,
+    // the variables the slides' elements set (keep: which elements count), for a new input's fresh name
+    usedVars: (keep = () => true) => new Set((state.slides || []).flatMap(s => s.elements || []).filter(e => e.var && keep(e)).map(e => e.var)),
+}));
 
 /** Returns the pywebview API object or null in browser preview. */
 export function pyApi() {

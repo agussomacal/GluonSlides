@@ -22,6 +22,7 @@
 import { state, activeElements, markDirty, pyApi, flashSaveIndicator } from '../../core/state.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { CheckboxLang, NumberboxLang, TextboxLang, ChoiceLang } from './inputs.lang.js';
 import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
 import { fontStack } from '../../core/fonts.js';
 import { resolveColor } from '../../core/colors.js';
@@ -74,28 +75,6 @@ const styleFields = (el) => `
     </div>`;
 const hint = (el, what) => `<p class="prop-hint">${what} In formulas <code>${escapeHtml(el.var || 'x')}</code>, in text <code>.${escapeHtml(el.var || 'x')}</code>. Using it on the canvas or while presenting doesn't change the file; <em>Starts at</em> does.</p>`;
 
-/** A new variable name for an input: `base`, base2, base3… not used yet. */
-function freshName(base) {
-    const used = new Set();
-    (state.slides || []).forEach(s => (s.elements || []).forEach(e => { if (e.var) used.add(e.var); }));
-    if (!used.has(base)) return base;
-    let i = 2;
-    while (used.has(`${base}${i}`)) i++;
-    return `${base}${i}`;
-}
-
-const base = (type, extra, size) => (ctx) => {
-    void ctx;
-    const scale = state.slideWidth / 1920;
-    return {
-        type, x: 0, y: 0, width: Math.round(size[0] * scale), height: Math.round(size[1] * scale),
-        fontSize: Math.round(30 * scale), fontFamily: 'sans-serif', fontColor: state.isDarkMode ? '#f8fafc' : '#0f172a',
-        bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid', ...extra(),
-    };
-};
-
-const COMMON_PROPS = ['x', 'y', 'width', 'height', 'var', 'label', 'value', 'accent', 'fontSize', 'fontFamily', 'fontColor', 'bg', 'borderCol', 'borderWidth', 'borderStyle'];
-const COMMON_NUMERIC = ['x', 'y', 'width', 'height', 'fontSize', 'borderWidth'];
 const exportStyle = (el) => `font-family:${fontStack(el.fontFamily)}; color:${el.fontColor};`;
 function renderBox(domEl, el) {
     domEl.style.fontFamily = fontStack(el.fontFamily);
@@ -113,9 +92,7 @@ const checkboxMarkup = (el, on) => {
 };
 
 ElementRegistry.register({
-    type: 'checkbox', label: 'Add Checkbox', icon: '☑️', className: 'element-checkbox', category: 'interactive',
-    gl: { props: COMMON_PROPS, numericProps: COMMON_NUMERIC, body: null },
-    defaults: base('checkbox', () => ({ var: freshName('show'), value: 'yes', label: 'Show it' }), [420, 60]),
+    lang: CheckboxLang, label: 'Add Checkbox', icon: '☑️', className: 'element-checkbox', category: 'interactive',
     renderDom(domEl, el, ctx) { renderBox(domEl, el); domEl.innerHTML = checkboxMarkup(el, Boolean(current(el))); bindOnCanvas(domEl, ctx); },
     exportStyle,
     exportInner: (el) => checkboxMarkup(el, Boolean(inputStart(el))),
@@ -131,9 +108,7 @@ const numberMarkup = (el, v) => frame(el, `<input type="number" data-glinput="${
     style="flex:1; min-width:0; font:inherit; padding:0.1em 0.3em; border:1px solid currentColor; border-radius:0.2em; background:transparent; color:inherit; ${accentStyle(el)}">`);
 
 ElementRegistry.register({
-    type: 'numberbox', label: 'Add Number box', icon: '🔢', className: 'element-numberbox', category: 'interactive',
-    gl: { props: [...COMMON_PROPS, 'min', 'max', 'step'], numericProps: [...COMMON_NUMERIC, 'min', 'max', 'step', 'value'], body: null },
-    defaults: base('numberbox', () => ({ var: freshName('n'), value: 10, min: 0, max: 100, step: 1, label: '$n$' }), [380, 70]),
+    lang: NumberboxLang, label: 'Add Number box', icon: '🔢', className: 'element-numberbox', category: 'interactive',
     renderDom(domEl, el, ctx) { renderBox(domEl, el); domEl.innerHTML = numberMarkup(el, current(el)); bindOnCanvas(domEl, ctx); },
     exportStyle,
     exportInner: (el) => numberMarkup(el, inputStart(el)),
@@ -149,9 +124,7 @@ const textMarkup = (el, v) => frame(el, `<input type="text" data-glinput="${esca
     style="flex:1; min-width:0; font:inherit; padding:0.1em 0.3em; border:1px solid currentColor; border-radius:0.2em; background:transparent; color:inherit;">`);
 
 ElementRegistry.register({
-    type: 'textbox', label: 'Add Text box', icon: '🔤', className: 'element-textbox', category: 'interactive',
-    gl: { props: COMMON_PROPS, numericProps: COMMON_NUMERIC, body: null },
-    defaults: base('textbox', () => ({ var: freshName('name'), value: '', label: 'Name' }), [520, 70]),
+    lang: TextboxLang, label: 'Add Text box', icon: '🔤', className: 'element-textbox', category: 'interactive',
     renderDom(domEl, el, ctx) { renderBox(domEl, el); domEl.innerHTML = textMarkup(el, current(el)); bindOnCanvas(domEl, ctx); },
     exportStyle,
     exportInner: (el) => textMarkup(el, inputStart(el)),
@@ -251,9 +224,7 @@ function keepFileOptions(el) {
 }
 
 ElementRegistry.register({
-    type: 'choice', label: 'Add Choice', icon: '📋', className: 'element-choice', category: 'interactive',
-    gl: { props: [...COMMON_PROPS, 'options', 'multiple', 'source', 'use', 'skip', 'original'], numericProps: COMMON_NUMERIC, body: null },
-    defaults: base('choice', () => ({ var: freshName('choice'), options: 'A, B, C', value: 'A', multiple: 'no', label: 'Choose' }), [460, 70]),
+    lang: ChoiceLang, label: 'Add Choice', icon: '📋', className: 'element-choice', category: 'interactive',
     renderDom(domEl, el, ctx) { keepFileOptions(el); renderBox(domEl, el); domEl.innerHTML = choiceMarkup(el, current(el)); bindOnCanvas(domEl, ctx); },
     exportStyle,
     exportInner: (el) => choiceMarkup(el, inputStart(el)),

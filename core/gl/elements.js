@@ -24,8 +24,9 @@
 //   directive(el)  optional: a directive other than element.<type>
 //   omit(el)    optional: a Set of params not written for this element
 //   afterParse(el)  optional: completes an element just read
-//   defaults({ scale, dark })  a new element's values (scale: slide
-//               width / 1920; dark: dark mode)
+//   defaults({ scale, dark, usedVars })  a new element's values (scale:
+//               slide width / 1920; dark: dark mode; usedVars(keep?): the
+//               variables the slides' elements set, for a fresh name)
 //   syncGeometry(el), propChanged(el, prop, before)  optional: model
 //               rules (a circle's centre and radius kept with its box)
 //   files(el)   optional: the project files it uses (paths)

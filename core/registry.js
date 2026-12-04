@@ -53,7 +53,7 @@ import { setRegisteredElementSpec } from './gl/glformat.js';
 const definitions = new Map();
 
 // What a language's defaults({ scale, dark }) are given (set by core/state.js).
-let langContext = () => ({ scale: 1, dark: false });
+let langContext = () => ({ scale: 1, dark: false, usedVars: () => new Set() });
 
 const REQUIRED = ['type', 'label', 'icon', 'defaults', 'renderDom', 'exportInner', 'properties'];
 

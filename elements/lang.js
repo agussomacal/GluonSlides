@@ -15,3 +15,5 @@ import './table/table.lang.js';
 import './figure/figure.lang.js';
 import './path/path.lang.js';
 import './plot/plot.lang.js';
+import './slider/slider.lang.js';
+import './inputs/inputs.lang.js';

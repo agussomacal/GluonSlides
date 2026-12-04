@@ -11,6 +11,7 @@
 
 import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { SliderLang } from './slider.lang.js';
 import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
 import { fontStack } from '../../core/fonts.js';
 import { resolveColor } from '../../core/colors.js';
@@ -42,7 +43,7 @@ function markup(el, value) {
 }
 
 const SliderElement = {
-    type: 'slider',
+    lang: SliderLang, // what it is in a .gl file: slider.lang.js
     label: 'Add Slider',
     icon: '🎚️',
     className: 'element-slider',
@@ -54,36 +55,6 @@ const SliderElement = {
             const start = sliderStart(el);
             if (Number(el.value) !== start) el.value = start;
         }
-    },
-
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'var', 'min', 'max', 'step', 'value', 'label', 'format', 'showValue', 'accent',
-            'fontSize', 'fontFamily', 'fontColor', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
-        numericProps: ['x', 'y', 'width', 'height', 'min', 'max', 'step', 'value', 'fontSize', 'borderWidth'],
-        body: null,
-    },
-
-    defaults() {
-        const scale = state.slideWidth / 1920;
-        // a new variable name: a, b, c... not used by another slider
-        const used = new Set();
-        (state.slides || []).forEach(s => (s.elements || []).forEach(e => { if (e.type === 'slider') used.add(e.var); }));
-        const name = ['mu', 'sigma', 'a', 'b', 'c', 'k', 'n', 't'].find(n => !used.has(n)) || `v${used.size + 1}`;
-        return {
-            type: 'slider',
-            x: 0, y: 0,
-            width: Math.round(600 * scale),
-            height: Math.round(70 * scale),
-            var: name, min: name === 'sigma' ? 0.2 : -3, max: 3, step: 0.1, value: name === 'sigma' ? 1 : 0,
-            label: ['mu', 'sigma'].includes(name) ? `$\\${name}$` : `$${name}$`,
-            fontSize: Math.round(30 * scale),
-            fontFamily: 'sans-serif',
-            fontColor: state.isDarkMode ? '#f8fafc' : '#0f172a',
-            bg: 'transparent',
-            borderCol: 'transparent',
-            borderWidth: 0,
-            borderStyle: 'solid',
-        };
     },
 
     renderDom(domEl, el, ctx) {
