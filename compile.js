@@ -31,7 +31,8 @@ async function fontsLoaded() {
  */
 export async function compileProject(path, api = pyApi(), options = {}) {
     await loadLayoutLibraries(api); // the app's layouts and the user's
-    const p = await loadProject(path, api);
+    // linked figures, tables and data files follow their originals first, as in the app
+    const p = await loadProject(path, api, { refresh: true });
     installFontFaces(p);
     await fontsLoaded();
     // drawn once to start reading the plots' data files, then with them

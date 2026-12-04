@@ -24,6 +24,7 @@
 // ============================================================
 
 import { linkedCopies } from '../../core/projectLinks.js';
+import { refreshLinkedTables } from '../../core/linkedFiles.js';
 import { state, markDirty, pyApi, flashSaveIndicator, forEachElementDeep } from '../../core/state.js';
 import { clickedWord, selectWord } from '../clickedWord.js';
 import { colorField } from '../host.js';
@@ -197,38 +198,14 @@ function sizeToFit(el) {
     if (want > el.height) el.height = Math.min(want, state.slideHeight - el.y);
 }
 
-function linkedTables() {
-    const out = [];
-    const lists = [...(state.slides || []).map(s => s.elements), ...(state.masters || []).map(m => m.elements)];
-    lists.forEach(list => forEachElementDeep(list || [], el => {
-        if (el.type === 'table' && el.data && el.data.src) out.push(el);
-    }));
-    return out;
-}
-
 let syncBusy = false;
 
 /** Re-reads linked CSVs that changed (force: all of them). */
 export async function syncLinkedTables({ force = false } = {}) {
-    const api = pyApi();
-    if (syncBusy || !api || typeof api.refresh_tables !== 'function' || !state.projectFolder) return 0;
-    const tables = linkedTables().filter(t => force || t.data.sync !== 'no');
-    if (!tables.length) return 0;
+    if (syncBusy) return 0;
     syncBusy = true;
     try {
-        const items = tables.map(t => ({ src: t.data.src, original: t.data.original || '', mtime: force ? 0 : (t._mtime || 0), rows: t.data.rows || null }));
-        const res = await api.refresh_tables(state.projectFolder, items);
-        let changed = 0;
-        (res && res.updated || []).forEach(u => {
-            tables.filter(t => t.data.src === u.src).forEach(t => {
-                const before = JSON.stringify(t.rows);
-                t._mtime = u.mtime;
-                t._total = u.total;
-                // the backend answers per file: a table showing fewer rows keeps its count
-                t.rows = t.data.rows ? u.rows.slice(0, t.data.rows) : u.rows;
-                if (JSON.stringify(t.rows) !== before) changed++;
-            });
-        });
+        const changed = await refreshLinkedTables(state, pyApi(), { force }); // core/linkedFiles.js
         if (changed) {
             markDirty();
             notifyContentChanged();

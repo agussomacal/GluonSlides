@@ -94,6 +94,47 @@ for (const [name, gl] of Object.entries(decks)) {
     check(`${name}: the project is left as it was (only the HTML added)`, readFileSync(gl, 'utf-8') === glText && JSON.stringify(added) === JSON.stringify([`${name}.html`]), added);
 }
 
+// ---------- linked files follow their originals before compiling ----------
+{
+    const dir = join(WORK, 'linked');
+    const orig = join(WORK, 'linked-originals');
+    mkdirSync(join(dir, 'data'), { recursive: true });
+    mkdirSync(join(dir, 'figures'), { recursive: true });
+    mkdirSync(orig, { recursive: true });
+    // the project's copies: old; the originals elsewhere: new (another size, so they count as changed)
+    writeFileSync(join(dir, 'data', 'table.csv'), 'name,value\nold,1\n');
+    writeFileSync(join(orig, 'table.csv'), 'name,value\nfreshrow,22\nsecond,33\n');
+    writeFileSync(join(dir, 'data', 'curve.csv'), 'x,y\n0,0\n1,1\n');
+    writeFileSync(join(orig, 'curve.csv'), 'x,y\n0,0\n1,4\n2,98765\n');
+    const OLD_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+    const NEW_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mP8z8DwnwEJMBIAACuJAfXkbCx3AAAAAElFTkSuQmCC';
+    writeFileSync(join(dir, 'figures', 'pic.png'), Buffer.from(OLD_PNG, 'base64'));
+    writeFileSync(join(orig, 'pic.png'), Buffer.from(NEW_PNG, 'base64'));
+    const gl = join(dir, 'linked.gl');
+    const q = (p) => JSON.stringify(p.split('\\').join('/'));
+    const glText = `.project {Linked} version:2 width:1920 height:1080 nextid:20
+.slide {One} id:1
+.element.table id:2 x:100 y:100 width:800 height:300 header:yes
+\t.data {data/table.csv} sync:yes original:${q(join(orig, 'table.csv'))}
+\t| name | value |
+\t| old | 1 |
+.element.plot id:3 x:100 y:500 width:800 height:500
+\t.line data:{data/curve.csv} original:${q(join(orig, 'curve.csv'))} x:x y:y
+.element.figure id:4 x:1000 y:100 width:400 height:300 filePath:figures/pic.png originalPath:${q(join(orig, 'pic.png'))} sync:yes
+`;
+    writeFileSync(gl, glText);
+    const r = build(gl);
+    const html = existsSync(join(dir, 'linked.html')) ? readFileSync(join(dir, 'linked.html'), 'utf-8') : '';
+    check('linked: built', r.status === 0 && html.length > 0, (r.stderr || '').slice(-500));
+    check('linked: a table shows its original\'s cells', html.includes('freshrow') && !/>old</.test(html));
+    check('linked: a plot draws its data file\'s original', html.includes('98765'));
+    check('linked: a figure shows its original', html.includes(NEW_PNG) && !html.includes(OLD_PNG));
+    check('linked: the copies in the project follow their originals', readFileSync(join(dir, 'data', 'table.csv'), 'utf-8').includes('freshrow')
+        && readFileSync(join(dir, 'data', 'curve.csv'), 'utf-8').includes('98765')
+        && readFileSync(join(dir, 'figures', 'pic.png')).toString('base64') === NEW_PNG);
+    check('linked: the .gl file is not written', readFileSync(gl, 'utf-8') === glText);
+}
+
 // ---------- the same twice; a PDF; a missing file ----------
 const first = readFileSync(decks.features.replace(/\.gl$/, '.html'), 'utf-8');
 const again = build(decks.features, ['--pdf']);

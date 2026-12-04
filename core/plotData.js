@@ -68,7 +68,7 @@ export async function linkDataFile(path) {
 }
 
 /** The data files the project's plots use: [{ file, original }]. */
-function usedFiles() {
+function usedFiles(p = state) {
     const files = new Map();
     const visit = (els) => forEachElementDeep(els || [], el => {
         // a choice whose options come from a file
@@ -81,27 +81,38 @@ function usedFiles() {
             if (file && !files.has(file)) files.set(file, m[4] || '');
         }
     });
-    (state.slides || []).forEach(s => visit(s.elements));
-    (state.masters || []).forEach(s => visit(s.elements));
+    (p.slides || []).forEach(s => visit(s.elements));
+    (p.masters || []).forEach(s => visit(s.elements));
     return [...files].map(([file, original]) => ({ file, original }));
 }
 
 let busy = false;
-async function sync() {
+
+/**
+ * Data files whose original changed are copied into the project again,
+ * and those read already that changed are read again (`all`: every data
+ * file the project uses, read or not: a build, before compiling).
+ */
+export async function refreshDataFiles(p = state, { all = false } = {}) {
     const api = pyApi();
-    if (busy || !api || typeof api.refresh_plot_data !== 'function' || !state.projectFolder) return;
-    const files = usedFiles().filter(f => cache.has(keyOf(f.file)) && cache.get(keyOf(f.file)) !== 'loading');
+    if (!api || typeof api.refresh_plot_data !== 'function' || !p.projectFolder) return;
+    // a refresh under way: a build waits for it, the editor's next look is soon
+    while (busy && all) await new Promise(r => setTimeout(r, 30));
+    if (busy) return;
+    const held = (f) => cache.has(keyOf(f.file, p)) && cache.get(keyOf(f.file, p)) !== 'loading';
+    const files = usedFiles(p).filter(f => all || held(f));
     if (!files.length) return;
     busy = true;
     try {
-        const res = await api.refresh_plot_data(state.projectFolder, files.map(f => ({ src: f.file, original: f.original, mtime: cache.get(keyOf(f.file)).mtime || 0 })));
+        const res = await api.refresh_plot_data(p.projectFolder, files.map(f => ({ src: f.file, original: f.original, mtime: held(f) ? cache.get(keyOf(f.file, p)).mtime || 0 : 0 })));
         const updated = (res && res.updated) || [];
-        updated.forEach(u => cache.set(keyOf(u.src), u.success ? kept(u) : { error: u.error, mtime: -1 }));
+        updated.forEach(u => cache.set(keyOf(u.src, p), u.success ? kept(u) : { error: u.error, mtime: -1 }));
         if (updated.length) changed();
     } catch (e) { /* tried again later */ } finally {
         busy = false;
     }
 }
+const sync = () => refreshDataFiles(state);
 
 let timer = null;
 export function startPlotDataSync(intervalMs = 3000) {

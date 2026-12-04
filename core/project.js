@@ -13,6 +13,8 @@ import { MD_IMAGE_RE, markdownTexts } from './draw.js';
 import { loadImportedLibraries } from './macros.js';
 import { syncVarFiles } from './variables.js';
 import { projectFontFiles } from './fonts.js';
+import { refreshLinkedFigures, refreshLinkedTables } from './linkedFiles.js';
+import { refreshDataFiles } from './plotData.js';
 
 /** A fresh, empty project (what resetProjectState gives the open one). */
 export function emptyProject({ name = 'Untitled Project', path = null, folder = null } = {}) {
@@ -74,12 +76,27 @@ function imagePaths(p) {
 }
 
 /**
+ * Linked files follow their originals, as in the app while the editor is
+ * open: figures set to follow theirs and tables copied again when their
+ * original changed (and the tables' cells read again), every plot data
+ * file too. The copies in the project's folder are updated.
+ */
+export async function refreshLinkedFiles(p, api = pyApi()) {
+    const figures = await refreshLinkedFigures(p, api);
+    figures.forEach(u => p.images.set(u.filePath, u.data_uri));
+    await refreshLinkedTables(p, api);
+    await refreshDataFiles(p, { all: true });
+}
+
+/**
  * Reads the files a project uses besides its .gl (with the app's file
  * API): macros.tex, bibliography.bib, imported libraries, variable
- * files, fonts and images. Data files for plots are read as they are
- * drawn (core/plotData.js whenDataLoaded).
+ * files (from their originals when those changed), fonts and images.
+ * With `refresh`, linked figures, tables and data files follow their
+ * originals first (refreshLinkedFiles). Data files for plots are read as
+ * they are drawn (core/plotData.js whenDataLoaded).
  */
-export async function loadProjectFiles(p, api = pyApi()) {
+export async function loadProjectFiles(p, api = pyApi(), { refresh = false } = {}) {
     const folder = p.projectFolder;
     const text = async (file) => {
         if (!api || !folder) return null;
@@ -93,6 +110,7 @@ export async function loadProjectFiles(p, api = pyApi()) {
     p._citationOrder = [];
     await loadImportedLibraries(p);
     await syncVarFiles({ force: true, project: p });
+    if (refresh) await refreshLinkedFiles(p, api);
     p.fontFaces = await projectFontFiles(folder);
     await Promise.all(imagePaths(p).map(async (path) => {
         const res = api && typeof api.load_figure_data_uri === 'function'
@@ -103,9 +121,9 @@ export async function loadProjectFiles(p, api = pyApi()) {
     return p;
 }
 
-/** The project in .gl file `path`, with its files (the app's file API). */
-export async function loadProject(path, api = pyApi()) {
+/** The project in .gl file `path`, with its files (the app's file API; options: loadProjectFiles'). */
+export async function loadProject(path, api = pyApi(), options = {}) {
     const res = await api.load_project_at(path);
     if (!res || !res.success) throw new Error(`could not open ${path}: ${res ? res.error : 'no answer'}`);
-    return loadProjectFiles(projectFromText(res.content, { path }), api);
+    return loadProjectFiles(projectFromText(res.content, { path }), api, options);
 }

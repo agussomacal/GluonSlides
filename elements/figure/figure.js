@@ -11,6 +11,7 @@
 // ============================================================
 
 import { linkedCopies } from '../../core/projectLinks.js';
+import { refreshLinkedFigures } from '../../core/linkedFiles.js';
 import { state, pyApi, markDirty, activeElements, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { FigureLang } from './figure.lang.js';
@@ -145,18 +146,6 @@ export async function hydrateFigures(slides, projectFolder) {
 
 // ---------- Linked figures: follow the original file ----------
 
-/** Every figure in the project (slides, masters, macro definitions). */
-function allFigures() {
-    const lists = [
-        ...(state.slides || []).map(s => s.elements),
-        ...(state.masters || []).map(m => m.elements),
-        ...Object.values(state.macros || {}).map(m => m.children),
-    ];
-    const out = [];
-    lists.forEach(list => forEachElementDeep(list || [], el => { if (el.type === 'figure') out.push(el); }));
-    return out;
-}
-
 let syncBusy = false;
 
 /**
@@ -165,16 +154,10 @@ let syncBusy = false;
  * (the ↻ button), linked or not.
  */
 export async function syncLinkedFigures({ force = false } = {}) {
-    const api = pyApi();
-    if (syncBusy || !api || typeof api.refresh_linked_figures !== 'function' || !state.projectFolder) return 0;
-    const items = allFigures()
-        .filter(el => (force || el.sync === 'yes') && el.originalPath && el.filePath && el.originalPath !== el.filePath)
-        .map(el => ({ filePath: el.filePath, originalPath: el.originalPath }));
-    if (!items.length) return 0;
+    if (syncBusy) return 0;
     syncBusy = true;
     try {
-        const res = await api.refresh_linked_figures(state.projectFolder, items);
-        const updated = (res && res.updated) || [];
+        const updated = await refreshLinkedFigures(state, pyApi(), { force }); // core/linkedFiles.js
         updated.forEach(u => figureSources.set(u.filePath, u.data_uri));
         if (updated.length) notifyFullRender();
         return updated.length;

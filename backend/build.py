@@ -8,8 +8,9 @@ The app's own code does the work, so the result is what File > Export
 gives: a small local server hands the app's files to a headless
 Chromium-family browser (the one PDF export already uses), and answers
 the page's calls to Python (window.pywebview.api) with the same Api the
-window uses. Only calls that read the project are answered: nothing is
-saved. The page is compile.html, which loads the model, the elements'
+window uses. Only calls that read the project, and that copy linked
+files from their originals again (as the app does), are answered: the
+.gl file is never written. The page is compile.html, which loads the model, the elements'
 drawing and the export but no editor (compile.js): it builds the
 project as an object, exports it, and posts the HTML back.
 """
