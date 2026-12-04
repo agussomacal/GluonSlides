@@ -29,14 +29,15 @@ import { clickedWord, selectWord } from '../../editor/clickedWord.js';
 import { fontStack } from '../../core/fonts.js';
 import { colorField } from '../../ui/colorPicker.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { TableLang, STYLE_KEYS, splitRow, rowsOf, stylesOf } from './table.lang.js';
 import { renderMarkdownAndKatex, escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
 import { resolveColor } from '../../core/colors.js';
 import { busy } from '../../ui/busy.js';
 
-const STYLE_KEYS = ['bold', 'italic', 'color', 'bg', 'align', 'format'];
 // A big CSV shows its first rows (header included): a slide can't show
 // thousands, and drawing them would freeze the app. `rows:N` on .data.
+export { splitRow, rowsOf };
 export const DEFAULT_CSV_ROWS = 20;
 const MIN_SHARE = 0.05;
 
@@ -47,14 +48,6 @@ let panelTable = null;
 
 function notifyContentChanged() {
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
-}
-
-export function rowsOf(el) {
-    if (!Array.isArray(el.rows) || !el.rows.length) el.rows = [['']];
-    // padded in place: editors keep a reference to this array
-    const n = Math.max(...el.rows.map(r => r.length));
-    el.rows.forEach(r => { while (r.length < n) r.push(''); });
-    return el.rows;
 }
 
 function colCount(el) {
@@ -69,11 +62,6 @@ function shares(el) {
 }
 
 // ---------- styles ----------
-
-function stylesOf(el) {
-    if (!Array.isArray(el.styles)) el.styles = [];
-    return el.styles;
-}
 
 function findStyle(el, scope, index) {
     const key = JSON.stringify(index);
@@ -292,33 +280,6 @@ function deleteCol(el, c) {
 }
 
 // ---------- .gl ----------
-
-function quote(v) {
-    return /[\s"]/.test(v) ? `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : v;
-}
-
-function params(text) {
-    const out = {};
-    for (const m of text.matchAll(/(\w+):(?:"((?:\\.|[^"\\])*)"|(\S+))/g)) {
-        out[m[1]] = m[2] !== undefined ? m[2].replace(/\\(.)/g, '$1') : m[3];
-    }
-    return out;
-}
-
-function encodeCell(text) {
-    return String(text ?? '').replace(/\|/g, '\\|').replace(/\n/g, '<br>');
-}
-
-function decodeCell(text) {
-    return text.replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, '\n').trim();
-}
-
-export function splitRow(line) {
-    let s = line.trim();
-    if (s.startsWith('|')) s = s.slice(1);
-    if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
-    return s.split(/(?<!\\)\|/).map(decodeCell);
-}
 
 // ---------- CSV ----------
 
@@ -574,7 +535,7 @@ document.addEventListener('change', (e) => {
 // ---------- the element ----------
 
 const TableElement = {
-    type: 'table',
+    lang: TableLang, // what it is in a .gl file: table.lang.js
     label: 'Add Table',
     icon: '▦',
     className: 'element-table',
@@ -608,77 +569,6 @@ const TableElement = {
         const { rows, cols } = gridForBox(width, height);
         const cells = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => (r === 0 ? `Column ${c + 1}` : '')));
         return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height), rows: cells };
-    },
-
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'header', 'borders', 'stripes', 'headerBg', 'ruleColor',
-            'fontSize', 'fontFamily', 'fontColor', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
-        numericProps: ['x', 'y', 'width', 'height', 'fontSize', 'borderWidth'],
-        body: 'rows',
-        serializeBody(el) {
-            const lines = [];
-            if (el.data && el.data.src) {
-                const extra = [`sync:${el.data.sync === 'no' ? 'no' : 'yes'}`];
-                if (el.data.original) extra.push(`original:${quote(el.data.original)}`);
-                if (el.data.rows) extra.push(`rows:${el.data.rows}`);
-                lines.push(`\t.data {${el.data.src}} ${extra.join(' ')}`);
-            }
-            if (Array.isArray(el.widths) && el.widths.length) lines.push(`\t.widths ${el.widths.map(w => Math.round(Number(w) * 10) / 10).join(',')}`);
-            stylesOf(el).forEach(s => {
-                const idx = s.scope === 'cell' ? s.index.join(',') : String(s.index);
-                const props = STYLE_KEYS.filter(k => s.props[k] !== undefined).map(k => `${k}:${quote(s.props[k])}`);
-                if (props.length) lines.push(`\t.${s.scope} ${idx} ${props.join(' ')}`);
-            });
-            rowsOf(el).forEach(r => lines.push(`\t| ${r.map(encodeCell).join(' | ')} |`));
-            return lines.join('\n');
-        },
-        parseBody(text, el) {
-            const rows = [];
-            const styles = [];
-            text.split('\n').forEach(line => {
-                const t = line.trim();
-                let m;
-                if ((m = t.match(/^\.data\s*\{([^}]*)\}(.*)$/))) {
-                    const p = params(m[2]);
-                    el.data = { src: m[1].trim(), sync: p.sync === 'no' ? 'no' : 'yes' };
-                    if (p.original) el.data.original = p.original;
-                    if (Number(p.rows) > 0) el.data.rows = Math.round(Number(p.rows));
-                } else if ((m = t.match(/^\.widths\s+([\d.,\s]+)$/))) {
-                    el.widths = m[1].split(',').map(Number).filter(v => v > 0);
-                } else if ((m = t.match(/^\.(row|col|cell)\s+(\d+)(?:\s*,\s*(\d+))?(.*)$/))) {
-                    const index = m[1] === 'cell' ? [Number(m[2]), Number(m[3] || 1)] : Number(m[2]);
-                    const p = params(m[4]);
-                    const props = {};
-                    STYLE_KEYS.forEach(k => { if (p[k] !== undefined) props[k] = p[k]; });
-                    if (Object.keys(props).length) styles.push({ scope: m[1], index, props });
-                } else if (t.startsWith('|')) {
-                    rows.push(splitRow(t));
-                }
-            });
-            el.rows = rows.length ? rows : [['']];
-            if (styles.length) el.styles = styles;
-        },
-    },
-
-    defaults() {
-        const scale = state.slideWidth / 1920;
-        return {
-            type: 'table',
-            x: 0, y: 0,
-            width: Math.round(1000 * scale),
-            height: Math.round(320 * scale),
-            rows: [['Column 1', 'Column 2', 'Column 3'], ['', '', ''], ['', '', '']],
-            header: 'yes',
-            borders: 'horizontal',
-            stripes: 'no',
-            fontSize: Math.round(28 * scale),
-            fontFamily: 'sans-serif',
-            fontColor: state.isDarkMode ? '#f8fafc' : '#0f172a',
-            bg: 'transparent',
-            borderCol: 'transparent',
-            borderWidth: 0,
-            borderStyle: 'solid',
-        };
     },
 
     renderDom(domEl, el, ctx) {

@@ -11,3 +11,4 @@ import './group/group.lang.js';
 import './macro/macro.lang.js';
 import './text/text.lang.js';
 import './columns/columns.lang.js';
+import './table/table.lang.js';
