@@ -10,11 +10,10 @@
 //   ui/help.js            the ? menu: tour, tutorial, keyboard shortcuts
 // ============================================================
 
-import { startAutosave, flushPendingSave, whenApiReady } from './core/state.js';
+import { whenApiReady } from './core/state.js';
 import { loadLayoutLibraries } from './core/layouts.js';
-import {
-    bindMarkDirtyAndRender, changeGridSize, changeSlideSizePreset, syncProjectChrome,
-} from './core/render.js';
+import { startAutosave, flushPendingSave } from './editor-core/saving.js';
+import { bindMarkDirtyAndRender, changeGridSize, changeSlideSizePreset, syncProjectChrome } from './editor/projectChrome.js';
 import { initKeyboardShortcuts } from './editor/clipboard.js';
 import { initStyledSelects } from './ui/selectMenu.js';
 import { loadSystemFonts } from './core/fonts.js';
@@ -38,7 +37,10 @@ import { initHelpMenu, runHelp } from './ui/help.js';
 import './ui/find.js'; // Ctrl+F: find in the project
 import { startVarSync } from './core/variables.js';
 import { startPlotDataSync } from './core/plotData.js';
-import { showImportModal, chooseImportSource, chooseImportSourceFolder, chooseImportFolder, confirmImport, onImportNameInput } from './ui/importTalk.js';
+import {
+    showImportModal, chooseImportSource, chooseImportSourceFolder, chooseImportFolder,
+    confirmImport, onImportNameInput,
+} from './ui/importTalk.js';
 
 import {
     renderEditor, renameCurrentSlide, groupSelected, ungroupSelected, enterSelectedGroup, leaveGroup,

@@ -9,7 +9,7 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 await page.evaluate(async () => (await import('/ui/project.js')).createProject('S'));
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.state.gridSize = 0; (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.state.gridSize = 0; (await import('/editor/editor.js')).renderEditor(); });
 
 // Toolbar layout
 const toolbar = await page.$$eval('[data-role="add-element"]', ns => ns.map(n => n.dataset.type || `[${n.dataset.category}]`));
@@ -32,7 +32,7 @@ const add = async (label) => {
 };
 for (const l of ['Rectangle', 'Rounded rectangle', 'Ellipse', 'Circle', 'Dot']) await add(l);
 const S = () => page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), gl: m.serializeProject() };
 });
 let st = await S();
@@ -61,7 +61,7 @@ const dragSlide = async (from, to, mods = []) => {
 };
 // Move shapes apart so they don't overlap
 await page.evaluate(async () => {
-    const m = await import('/core/state.js'); const e = m.state.slides[0].elements;
+    const m = await import('/tests/e2e/page-api.js'); const e = m.state.slides[0].elements;
     [[100, 100], [600, 100], [1100, 100], [100, 600], [800, 700]].forEach(([x, y], i) => { e[i].x = x; e[i].y = y; });
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -100,7 +100,7 @@ const d1 = st.els[4];
 check('dot drags (moves) from its middle', d1.width === 24 && Math.abs(d1.x - (d0.x + 100)) < 1 && Math.abs(d1.y - (d0.y + 50)) < 1, `${d1.x},${d1.y} ${d1.width}`);
 
 // Properties panel: kind select, radius disabled, checkbox, locked width
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
 await page.fill('[data-prop="radius"]', '60');
 st = await S();
 check('radius input', st.els[1].radius === 60 && (await page.$eval('#slide-canvas > .canvas-element.selected > .shape-fill', n => n.style.borderRadius)) === '60px');
@@ -122,7 +122,7 @@ check('uncheck -> no', st.els[1].lockAspect === 'no');
 // Export
 const exp = await page.evaluate(async () => {
     const { exportElementMarkup } = await import('/core/render.js');
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     return m.state.slides[0].elements.map(el => exportElementMarkup(el));
 });
 check('export border-radius', exp[3].includes('border-radius:50%') && !exp[0].includes('border-radius'));
@@ -132,7 +132,7 @@ const rt = await page.evaluate(async (gl) => { const f = await import('/core/gl/
 check('round-trip stable', rt);
 
 // Shapes inside a group still work (scale via group)
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([3, 4]); (await import('/editor/editor.js')).groupSelected(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([3, 4]); (await import('/editor/editor.js')).groupSelected(); });
 st = await S();
 check('circle+dot groupable', st.els.some(e => e.type === 'group' && e.children.length === 2));
 

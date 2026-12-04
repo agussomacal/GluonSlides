@@ -1,10 +1,12 @@
 // ============================================================
 // ui/tabs.js — Several projects open at once, one tab each.
 //
-// The editor works on one project: `state` (core/state.js) and the
-// figure images (elements/figure/figure.js). Switching tabs saves the
-// project being left, keeps its state and images aside, and puts the
-// other tab's back. The clipboards and the recent projects are shared,
+// The editor works on one project: `state` (core/state.js), its editing
+// session (editor-core/session.js) and the figure images
+// (elements/figure/figure.js). Switching tabs saves the project being
+// left, keeps its state, session and images aside, and puts the other
+// tab's back. The clipboards and the recent projects are shared (not
+// kept in either),
 // so objects and slides copied in one tab paste into another
 // (core/projectTransfer.js brings their files, macros and styles along).
 //
@@ -15,15 +17,15 @@
 //   Ctrl+Tab / Ctrl+Shift+Tab                next / previous tab
 // ============================================================
 
-import { state, flushPendingSave } from '../core/state.js';
+import { state } from '../core/state.js';
 import { takeFigureCache, putFigureCache } from '../elements/figure/figure.js';
 import { escapeHtml } from '../core/render.js';
 import { matches } from '../core/shortcuts.js';
+import { flushPendingSave } from '../editor-core/saving.js';
+import { session, takeSession, putSession, newSession } from '../editor-core/session.js';
 
-// Shared by every tab (not part of a project).
-const SHARED_KEYS = new Set(['elementClipboard', 'slideClipboard', 'clipboardSource', 'recents']);
 // A new tab starts from these (nothing shared with the tab set aside).
-const INITIAL = structuredClone(Object.fromEntries(Object.entries(state).filter(([k]) => !SHARED_KEYS.has(k))));
+const INITIAL = structuredClone(state);
 
 /** [{ id, fields, figures, empty }]: `fields` and `figures` are kept for tabs not shown. */
 const tabs = [];
@@ -36,19 +38,19 @@ export function setTabHooks(h) {
     hooks = { ...hooks, ...h };
 }
 
+/** The open project and its session, to keep aside. */
 function takeState() {
-    const fields = {};
-    Object.keys(state).forEach(k => { if (!SHARED_KEYS.has(k)) fields[k] = state[k]; });
-    return fields;
+    return { project: { ...state }, session: takeSession() };
 }
 
-function putState(fields) {
-    Object.keys(state).forEach(k => { if (!SHARED_KEYS.has(k)) delete state[k]; });
-    Object.assign(state, fields);
+function putState({ project, session: kept }) {
+    Object.keys(state).forEach(k => delete state[k]);
+    Object.assign(state, project);
+    putSession(kept || newSession());
 }
 
-const nameOf = (t, i) => (i === active ? (state.projectName || 'Untitled') : (t.fields && t.fields.projectName) || 'Untitled');
-const pathOf = (t, i) => (i === active ? state.projectPath : t.fields && t.fields.projectPath);
+const nameOf = (t, i) => (i === active ? (state.projectName || 'Untitled') : (t.fields && t.fields.project.projectName) || 'Untitled');
+const pathOf = (t, i) => (i === active ? state.projectPath : t.fields && t.fields.project.projectPath);
 
 /** The open tabs, for tests: [{ name, path, active }]. */
 export function tabList() {
@@ -61,7 +63,7 @@ async function stashActive() {
     await flushPendingSave();
     tabs[active].fields = takeState();
     tabs[active].figures = takeFigureCache();
-    putState(structuredClone(INITIAL));
+    putState({ project: structuredClone(INITIAL) });
 }
 
 /**
@@ -194,7 +196,7 @@ export function renderTabs() {
     el.innerHTML = tabs.map((t, i) => {
         const name = t.empty ? 'New tab' : nameOf(t, i);
         const path = pathOf(t, i) || '';
-        const dirty = i === active && !t.empty && state.isDirty;
+        const dirty = i === active && !t.empty && session.isDirty;
         return `<div class="project-tab${i === active ? ' active' : ''}" role="tab" aria-selected="${i === active}" data-tab="${i}" title="${escapeHtml(path || name)}">
             <span class="project-tab-name">${escapeHtml(name)}${dirty ? ' •' : ''}</span>
             <button type="button" class="project-tab-close" data-tab-close="${i}" title="Close (Ctrl+W)">×</button>

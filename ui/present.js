@@ -22,6 +22,7 @@ import { state, pyApi } from '../core/state.js';
 import { getExportHtmlString } from '../export/html.js';
 import { selectSlide } from '../editor/editor.js';
 import { matches } from '../core/shortcuts.js';
+import { session } from '../editor-core/session.js';
 
 let overlay = null;
 let mode = null;            // 'audience' | 'presenter'
@@ -78,7 +79,7 @@ export async function startPresentation({ fromStart = false, presenter } = {}) {
     // A text box being typed in saves on blur.
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 
-    const startSlide = fromStart ? 0 : state.currentSlideIndex;
+    const startSlide = fromStart ? 0 : session.currentSlideIndex;
     // source: slide of the project; at: index among the presented slides
     // (long reference lists add continuation pages).
     lastPosition = { source: startSlide, at: null, step: 1 };
@@ -135,7 +136,7 @@ export function stopPresentation() {
         if (api && api.close_audience_window) api.close_audience_window();
     }
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    if (lastPosition && lastPosition.source !== state.currentSlideIndex) selectSlide(lastPosition.source);
+    if (lastPosition && lastPosition.source !== session.currentSlideIndex) selectSlide(lastPosition.source);
 }
 
 // ---------- Messages ----------

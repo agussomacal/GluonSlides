@@ -7,7 +7,7 @@
 // only that layer's line or formula: the .gl text (Ctrl+E) stays as typed.
 // ============================================================
 
-import { state, markDirty, activeElements, pyApi, flashSaveIndicator } from '../../core/state.js';
+import { state, pyApi } from '../../core/state.js';
 import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
 import { resolveColor } from '../../core/colors.js';
 import { colorField, goToVariable, attachFormulaInput } from '../host.js';
@@ -17,6 +17,8 @@ import { PALETTE, LANGUAGES, plotErrors, formulaNames, expandPlot } from '../../
 import { matplotlibNames } from '../../core/mplEngine.js';
 import { allVariables } from '../../core/variables.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { session, activeElements } from '../../editor-core/session.js';
 
 /** Ctrl+click on a variable's name in a formula or script editor: its definition. */
 function ctrlClickToVariable(cm) {
@@ -37,7 +39,7 @@ const openSet = (el) => {
 };
 
 function selectedPlot() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     return el && el.type === 'plot' ? el : null;
 }
 

@@ -15,7 +15,7 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     const box = (id, x, y, width, height) => ({ type: 'shape', id, kind: 'rect', x, y, width, height, bg: '#38f', borderWidth: 0, borderStyle: 'solid' });
     state.slides = [{ id: 1, title: 'One', elements: [box(2, 100, 100, 200, 100), box(3, 500, 300, 100, 100), box(4, 1200, 150, 300, 200)] }];
     state.masters = [];
@@ -24,17 +24,17 @@ await app(async () => {
     (await import('/editor/editor.js')).selectSlide(0);
 });
 
-const els = () => app(async () => (await import('/core/state.js')).state.slides[0].elements.map(e => ({ id: e.id, x: e.x, y: e.y, w: e.width, h: e.height, locked: e.locked })));
+const els = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.map(e => ({ id: e.id, x: e.x, y: e.y, w: e.width, h: e.height, locked: e.locked })));
 const byId = async (id) => (await els()).find(e => e.id === id);
 const select = (indices) => app(async (ix) => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.setSelectedElementIndices(ix, ix[ix.length - 1]);
     (await import('/editor/editor.js')).renderEditor();
 }, indices);
 const setPos = (list) => app(async (l) => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     l.forEach(([id, x, y]) => Object.assign(state.slides[0].elements.find(e => e.id === id), { x, y }));
-    (await import('/core/state.js')).markDirty();
+    (await import('/tests/e2e/page-api.js')).markDirty();
     (await import('/editor/editor.js')).renderEditor();
 }, list);
 const toClient = (x, y) => app(([x, y]) => {
@@ -91,7 +91,7 @@ check('already at the back: To back / Backward disabled', await page.$eval('[dat
     && !(await page.$eval('[data-action="reorder"][data-arg="front"]', b => b.disabled)));
 await page.click('[data-action="reorder"][data-arg="front"]');
 let order = (await els()).map(e => e.id);
-let selNow = await app(async () => (await import('/core/state.js')).getSelectedElementIndices());
+let selNow = await app(async () => (await import('/tests/e2e/page-api.js')).getSelectedElementIndices());
 check('To front: drawn last, still selected', JSON.stringify(order) === '[3,4,2]' && JSON.stringify(selNow) === '[2]', JSON.stringify({ order, selNow }));
 check('…and on top on the canvas', await app(() => [...document.querySelectorAll('#slide-canvas > [data-element-id]')].map(n => n.dataset.elementId).join(',')) === '3,4,2');
 await page.mouse.click(700, 920); // focus away from the panel
@@ -110,7 +110,7 @@ await page.click('[data-action="reorder"][data-arg="back"]');
 order = (await els()).map(e => e.id);
 check('several to back keep their order', JSON.stringify(order) === '[3,4,2]', JSON.stringify(order));
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.sort((p, q) => p.id - q.id);
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -132,11 +132,11 @@ check('a locked object is not dragged', a.x === 100 && a.y === 100, JSON.stringi
 const [qx, qy] = await toClient(620, 420);
 await page.mouse.move(px, py); await page.mouse.down(); await page.mouse.move(qx, qy, { steps: 6 }); await page.mouse.up();
 await page.waitForTimeout(100);
-selNow = await app(async () => (await import('/core/state.js')).getSelectedElementIndices());
+selNow = await app(async () => (await import('/tests/e2e/page-api.js')).getSelectedElementIndices());
 check('a drag starting on it selects with a rectangle, without it', JSON.stringify(selNow) === '[1]', JSON.stringify(selNow));
 [px, py] = await toClient(200, 150);
 await page.mouse.click(px, py);
-selNow = await app(async () => (await import('/core/state.js')).getSelectedElementIndices());
+selNow = await app(async () => (await import('/tests/e2e/page-api.js')).getSelectedElementIndices());
 check('a click selects it', JSON.stringify(selNow) === '[0]', JSON.stringify(selNow));
 await page.keyboard.press('ArrowRight');
 a = await byId(2);
@@ -145,9 +145,9 @@ await select([0, 1]);
 await page.click('[data-action="align"][data-arg="left"]');
 all = await els();
 check('align: the locked one is the anchor and stays', all[0].x === 100 && all[1].x === 100, JSON.stringify(all.map(e => e.x)));
-const saved = await app(async () => (await import('/core/state.js')).serializeProject());
+const saved = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('.gl: locked:yes', /\.element\.shape id:2 locked:yes /.test(saved), saved.split('\n').find(l => l.includes('id:2')));
-const back = await app(async (t) => (await import('/core/state.js')).parseProjectContent(t).slides[0].elements[0].locked, saved);
+const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0].locked, saved);
 check('.gl: read back', back === 'yes');
 await page.mouse.click(700, 920);
 await select([0]);
@@ -201,7 +201,7 @@ a = await byId(2);
 check('resizing: the edge snaps to a guide', a.x === 100 && a.x + a.w === 1200, JSON.stringify(a));
 // Several objects move together and snap as one box
 await setPos([[2, 100, 100], [3, 500, 300]]);
-await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements[0].width = 200; });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements[0].width = 200; });
 await select([0, 1]);
 [px, py] = await toClient(200, 150);
 await page.mouse.move(px, py); await page.mouse.down();

@@ -15,7 +15,7 @@
 // dividers to change the widths.
 // ============================================================
 
-import { state, markDirty } from '../../core/state.js';
+import { state } from '../../core/state.js';
 import { clickedWord, selectWord } from '../clickedWord.js';
 import { colorField } from '../host.js';
 import { ElementRegistry } from '../../core/registry.js';
@@ -24,6 +24,7 @@ import { ColumnsRender, buildColumns, shares } from './columns.render.js';
 import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
+import { markDirty } from '../../editor-core/saving.js';
 
 const MIN_SHARE = 0.08;             // a column keeps at least 8% of the width
 

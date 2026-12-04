@@ -1,17 +1,15 @@
 // ============================================================
-// core/state.js — Application state + persistence (.gl format
-// with legacy-JSON fallback) + macros + undo/redo history.
-// No DOM manipulation here except the save indicator.
+// core/state.js — The open document (`state`, a project object as
+// core/project.js makes them) and reading and writing it (.gl format,
+// legacy JSON): ids, element walking, snapshots, loading data into it.
+// Where the editor is in it, its history and its saving are the
+// editing session's: editor-core/ (session.js, history.js, saving.js).
 // ============================================================
 
 import { ElementRegistry } from './registry.js';
 import {serializeGl, parseGl, looksLikeGl, GL_FORMAT_VERSION} from './gl/glformat.js';
-import {saveChangedLibraries, syncOpenSessions, closeSessionsExcept} from './macros.js';
 
-export const AUTOSAVE_INTERVAL_MS = 5000;   // safety-net interval
-export const AUTOSAVE_DEBOUNCE_MS = 800;    // save this long after the last change
 export const PROJECT_SCHEMA_VERSION = GL_FORMAT_VERSION;
-export const MAX_HISTORY_ENTRIES = 100;
 
 export const DEFAULT_TEX_MACROS = `\\usepackage{amssymb}
 \\usepackage{amsfonts}
@@ -22,11 +20,6 @@ export const DEFAULT_TEX_MACROS = `\\usepackage{amssymb}
 
 export const state = {
     slides: [],
-    currentSlideIndex: 0,
-    selectedSlideIndices: [0],
-    selectedElementIndex: null,
-    selectedElementIndices: [],
-    editingGroupId: null,   // group entered by double-click (UI only)
     slideWidth: 1920,
     slideHeight: 1080,
     gridSize: 20,
@@ -35,14 +28,6 @@ export const state = {
     // Monotonic element-ID counter. IDs are never reused; the
     // counter travels with the project (.gl header param `nextid`).
     nextId: 1,
-
-    elementClipboard: null, // Array of cloned element objects
-    slideClipboard: null,   // Array of cloned slide objects
-
-    undoStack: [],
-    redoStack: [],
-    _isApplyingHistory: false,
-    _historyAnchorSnapshot: '',
 
     // Element macros (core/macros.js): name -> { name, width, height,
     // children, source } and the library files the project imports.
@@ -74,13 +59,8 @@ export const state = {
     projectFolder: null,
     projectName: '',
 
-    // Master slides (core/masters.js); the one being edited (UI only).
+    // Master slides (core/masters.js).
     masters: [],
-    editingMasterIndex: null,
-
-    isDirty: false,
-    lastSnapshot: '',
-    recents: [],
 };
 
 // A new element's defaults (an element language's defaults({ scale, dark })) follow the slide's size and dark mode.
@@ -93,7 +73,6 @@ ElementRegistry.setLangContext(() => ({
 
 // The Python side (core/pyApi.js; state's users import it from here too).
 export { pyApi, whenApiReady } from './pyApi.js';
-import { pyApi } from './pyApi.js';
 
 // ---------- IDs ----------
 
@@ -180,241 +159,6 @@ export function findElementPath(slide, id) {
     return slide ? walk(slide.elements, []) : null;
 }
 
-/** The slide being edited: a slide, or the master slide being edited. */
-export function currentSlide() {
-    if (state.editingMasterIndex !== null && state.editingMasterIndex !== undefined) {
-        const m = (state.masters || [])[state.editingMasterIndex];
-        if (m) return m;
-        state.editingMasterIndex = null;
-    }
-    return state.slides[state.currentSlideIndex] || null;
-}
-
-/**
- * The group the user has entered (double-clicked into), or null.
- * Transient UI state: never saved, cleared when it no longer exists.
- */
-export function activeGroup() {
-    if (state.editingGroupId === null) return null;
-    const slide = currentSlide();
-    let found = null;
-    forEachElementDeep(slide ? slide.elements : [], el => {
-        // A group, or a macro instance with an open editing session.
-        const editable = el.type === 'group' || (el.type === 'macro' && Array.isArray(el.children));
-        if (el.id === state.editingGroupId && editable) found = el;
-    });
-    if (!found) state.editingGroupId = null;
-    return found;
-}
-
-/** Groups from the slide down to the active group ([] at slide level). */
-export function activeGroupPath() {
-    const group = activeGroup();
-    if (!group) return [];
-    return [...findElementPath(currentSlide(), group.id), group];
-}
-
-/**
- * The element list that selection, dragging, arrow keys, delete,
- * copy/paste and the properties panel act on: the active group's
- * children, or the current slide's elements.
- */
-export function activeElements() {
-    const group = activeGroup();
-    if (group) return group.children;
-    const slide = currentSlide();
-    return slide ? slide.elements : [];
-}
-
-/** Enters a group (id) or leaves group editing (null). Clears selection. */
-export function setEditingGroup(id) {
-    // Close macro editing sessions that are not on the way to `id`.
-    const keep = new Set();
-    if (id !== null) {
-        keep.add(id);
-        (findElementPath(currentSlide(), id) || []).forEach(g => keep.add(g.id));
-    }
-    closeSessionsExcept(keep);
-    state.editingGroupId = id;
-    state.selectedElementIndices = [];
-    state.selectedElementIndex = null;
-}
-
-export function getSelectedElementIndices() {
-    const elements = activeElements();
-    const valid = (state.selectedElementIndices || [])
-        .filter(idx => Number.isInteger(idx) && idx >= 0 && idx < elements.length);
-    if (valid.length > 0) return [...new Set(valid)].sort((a, b) => a - b);
-    if (state.selectedElementIndex !== null && elements[state.selectedElementIndex]) {
-        return [state.selectedElementIndex];
-    }
-    return [];
-}
-
-export function setSelectedElementIndices(indices, primaryIndex = null) {
-    const maxLen = activeElements().length;
-    const cleaned = [...new Set(
-        (indices || []).filter(idx => Number.isInteger(idx) && idx >= 0 && idx < maxLen)
-    )].sort((a, b) => a - b);
-
-    state.selectedElementIndices = cleaned;
-    if (cleaned.length === 0) {
-        state.selectedElementIndex = null;
-    } else if (primaryIndex !== null && cleaned.includes(primaryIndex)) {
-        state.selectedElementIndex = primaryIndex;
-    } else {
-        state.selectedElementIndex = cleaned[cleaned.length - 1];
-    }
-}
-
-export function getSelectedSlideIndices() {
-    const valid = (state.selectedSlideIndices || [])
-        .filter(idx => Number.isInteger(idx) && idx >= 0 && idx < state.slides.length);
-    if (valid.length > 0) return [...new Set(valid)].sort((a, b) => a - b);
-    if (state.slides[state.currentSlideIndex]) return [state.currentSlideIndex];
-    return [];
-}
-
-export function setSelectedSlideIndices(indices) {
-    const cleaned = [...new Set(
-        (indices || []).filter(idx => Number.isInteger(idx) && idx >= 0 && idx < state.slides.length)
-    )].sort((a, b) => a - b);
-    state.selectedSlideIndices = cleaned.length > 0
-        ? cleaned
-        : (state.slides.length > 0 ? [Math.max(0, Math.min(state.currentSlideIndex, state.slides.length - 1))] : []);
-}
-
-export function selectedElement() {
-    const indices = getSelectedElementIndices();
-    if (indices.length === 0) return null;
-    const idx = (state.selectedElementIndex !== null && indices.includes(state.selectedElementIndex))
-        ? state.selectedElementIndex
-        : indices[indices.length - 1];
-    return activeElements()[idx] || null;
-}
-
-// ---------- Undo / Redo history ----------
-
-function buildHistoryEntry() {
-    return {
-        snapshot: currentSnapshot(),
-        currentSlideIndex: state.currentSlideIndex,
-        selectedSlideIndices: [...getSelectedSlideIndices()],
-        selectedElementIndex: state.selectedElementIndex,
-        selectedElementIndices: [...getSelectedElementIndices()],
-    };
-}
-
-export function resetHistory() {
-    state.undoStack = [];
-    state.redoStack = [];
-    state._isApplyingHistory = false;
-    state._historyAnchorSnapshot = currentSnapshot();
-}
-
-export function recordUndoCheckpoint() {
-    if (state._isApplyingHistory) return;
-    const currentSnap = currentSnapshot();
-    if (!state._historyAnchorSnapshot) {
-        state._historyAnchorSnapshot = currentSnap;
-    }
-    if (currentSnap === state._historyAnchorSnapshot) return;
-
-    const prevEntry = {
-        snapshot: state._historyAnchorSnapshot,
-        currentSlideIndex: state.currentSlideIndex,
-        selectedSlideIndices: [...getSelectedSlideIndices()],
-        selectedElementIndex: state.selectedElementIndex,
-        selectedElementIndices: [...getSelectedElementIndices()],
-    };
-
-    state.undoStack.push(prevEntry);
-    if (state.undoStack.length > MAX_HISTORY_ENTRIES) {
-        state.undoStack.shift();
-    }
-    state.redoStack = [];
-    state._historyAnchorSnapshot = currentSnap;
-}
-
-function applyHistoryEntry(entry) {
-    if (!entry) return false;
-    state._isApplyingHistory = true;
-    try {
-        const parsed = JSON.parse(entry.snapshot);
-        applyProjectData(parsed, { resetSelection: false });
-        if (typeof parsed.rawTexMacros === 'string') {
-            state.rawTexMacros = parsed.rawTexMacros;
-            state.projectMacros = parseTexMacros(state.rawTexMacros);
-        }
-
-        if (state.slides.length === 0) {
-            state.currentSlideIndex = 0;
-            state.selectedSlideIndices = [];
-            state.selectedElementIndex = null;
-            state.selectedElementIndices = [];
-        } else {
-            const clampedSlideIdx = Math.max(0, Math.min(entry.currentSlideIndex ?? 0, state.slides.length - 1));
-            state.currentSlideIndex = clampedSlideIdx;
-
-            const validSlides = (entry.selectedSlideIndices || [])
-                .filter(i => Number.isInteger(i) && i >= 0 && i < state.slides.length);
-            state.selectedSlideIndices = validSlides.length > 0 ? [...new Set(validSlides)].sort((a, b) => a - b) : [clampedSlideIdx];
-
-            activeGroup(); // drops editingGroupId if the group no longer exists
-            const elCount = activeElements().length;
-            const validEls = (entry.selectedElementIndices || [])
-                .filter(i => Number.isInteger(i) && i >= 0 && i < elCount);
-            state.selectedElementIndices = [...new Set(validEls)].sort((a, b) => a - b);
-
-            if (Number.isInteger(entry.selectedElementIndex) && state.selectedElementIndices.includes(entry.selectedElementIndex)) {
-                state.selectedElementIndex = entry.selectedElementIndex;
-            } else {
-                state.selectedElementIndex = state.selectedElementIndices.length > 0
-                    ? state.selectedElementIndices[state.selectedElementIndices.length - 1]
-                    : null;
-            }
-        }
-
-        state._historyAnchorSnapshot = entry.snapshot;
-        state.isDirty = currentSnapshot() !== state.lastSnapshot;
-        return true;
-    } finally {
-        state._isApplyingHistory = false;
-    }
-}
-
-export function canUndo() {
-    return state.undoStack.length > 0;
-}
-
-export function canRedo() {
-    return state.redoStack.length > 0;
-}
-
-export function undo() {
-    if (!canUndo()) return false;
-    const currentEntry = buildHistoryEntry();
-    const targetEntry = state.undoStack.pop();
-    state.redoStack.push(currentEntry);
-    const applied = applyHistoryEntry(targetEntry);
-    if (applied) {
-        flashSaveIndicator('Undo ✓');
-    }
-    return applied;
-}
-
-export function redo() {
-    if (!canRedo()) return false;
-    const currentEntry = buildHistoryEntry();
-    const targetEntry = state.redoStack.pop();
-    state.undoStack.push(currentEntry);
-    const applied = applyHistoryEntry(targetEntry);
-    if (applied) {
-        flashSaveIndicator('Redo ✓');
-    }
-    return applied;
-}
-
 // ---------- LaTeX macros ----------
 
 export function parseTexMacros(texText) {
@@ -440,24 +184,6 @@ export function parseTexMacros(texText) {
 export function resetMacros() {
     state.rawTexMacros = DEFAULT_TEX_MACROS;
     state.projectMacros = parseTexMacros(state.rawTexMacros);
-}
-
-// ---------- Dirty tracking / autosave ----------
-
-import { reconcileFormulas } from './bindings.js';
-
-export function markDirty() {
-    state.isDirty = true;
-    reconcileFormulas(); // a moved formula-driven object: its formula's constant follows
-    syncOpenSessions(); // canvas edits inside a macro -> overrides / definition
-    recordUndoCheckpoint();
-    scheduleAutosave();
-}
-
-let autosaveTimer = null;
-function scheduleAutosave() {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(autoSaveTick, AUTOSAVE_DEBOUNCE_MS);
 }
 
 export function currentSnapshot() {
@@ -568,18 +294,15 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.rawBib = '';
     state.bibEntries = {};
     state._citationOrder = [];
-    state.elementClipboard = null;
-    state.slideClipboard = null;
 }
 
 /**
  * The single place that copies parsed project data (from .gl, legacy
  * JSON, an undo snapshot or the inspector) into `state` (or into project
- * object `p`: core/project.js).
- * With resetSelection=false the current slide index is clamped instead
- * of reset (the caller restores selection itself).
+ * object `p`: core/project.js). The document only: the editor puts its
+ * session back itself (editor-core/session.js resetSelection).
  */
-export function applyProjectData(data, { resetSelection = true } = {}, p = state) {
+export function applyProjectData(data, p = state) {
     const num = (v, fallback) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : fallback);
 
     p.slides = Array.isArray(data.slides) ? data.slides : [];
@@ -607,15 +330,6 @@ export function applyProjectData(data, { resetSelection = true } = {}, p = state
         p.vars = structuredClone(data.vars || {});
     }
     ensureIds(p);
-
-    if (p !== state) return; // the editor's selection: the open project's only
-    const lastIdx = Math.max(0, p.slides.length - 1);
-    p.currentSlideIndex = resetSelection ? 0 : Math.max(0, Math.min(p.currentSlideIndex, lastIdx));
-    p.selectedSlideIndices = p.slides.length > 0 ? [p.currentSlideIndex] : [];
-    p.selectedElementIndex = null;
-    p.selectedElementIndices = [];
-    if (resetSelection) p.editingGroupId = null;
-    if (resetSelection || !p.masters[p.editingMasterIndex]) p.editingMasterIndex = null;
 }
 
 /**
@@ -655,59 +369,4 @@ export function deserializeProject(content) {
     const data = parseProjectContent(content);
     if (!data.name && !data.projectName) data.name = 'Untitled Project';
     applyProjectData(data);
-}
-
-export function flashSaveIndicator(text) {
-    const el = document.getElementById('save-indicator');
-    if (!el) return;
-    el.textContent = text;
-    el.classList.add('visible');
-    clearTimeout(flashSaveIndicator._t);
-    flashSaveIndicator._t = setTimeout(() => el.classList.remove('visible'), 1600);
-}
-
-/**
- * Writes the project if it changed since the last save. The snapshot
- * and text are captured *before* awaiting, so edits made while the
- * write is in flight stay marked dirty and are saved next time.
- */
-async function saveIfChanged({ flash = null, force = false } = {}) {
-    const api = pyApi();
-    if (!state.projectPath || !api) return false;
-    const snap = currentSnapshot();
-    if (!force && snap === state.lastSnapshot) {
-        state.isDirty = false;
-        return false;
-    }
-    const res = await api.save_project_data(state.projectPath, serializeProject());
-    if (!res || !res.success) {
-        console.error('Save failed:', res && res.error);
-        return false;
-    }
-    state.lastSnapshot = snap;
-    state.isDirty = currentSnapshot() !== snap;
-    await saveChangedLibraries(); // e.g. macros.gl, when a definition changed
-    if (flash) flashSaveIndicator(flash);
-    return true;
-}
-
-async function autoSaveTick() {
-    if (!state.isDirty) return;
-    await saveIfChanged({ flash: 'Autosaved ✓' });
-}
-
-export function startAutosave() {
-    setInterval(autoSaveTick, AUTOSAVE_INTERVAL_MS);
-}
-
-export async function flushPendingSave() {
-    if (!state.isDirty) return;
-    await saveIfChanged();
-}
-
-export async function renameProject(value) {
-    state.projectName = (value || '').trim() || 'Untitled Project';
-    markDirty();
-    // The name is not part of the snapshot, so force the write.
-    await saveIfChanged({ flash: 'Saved ✓', force: true });
 }

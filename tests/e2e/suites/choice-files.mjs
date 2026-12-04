@@ -42,7 +42,7 @@ await page.addInitScript(() => {
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.projectFolder = '/home/me/talk';
     state.gridSize = 0;
     state.vars = { 'results.adam.acc': 0.91, 'results.sgd.acc': 0.85 };
@@ -100,7 +100,7 @@ check('use:keys:meta.runs: a list inside', uses.nested === 'r1,r2', uses.nested)
 check('a column or a key not there: said', /no column “nope”/.test(uses.noColumn) && /no “nope”/.test(uses.noPath), [uses.noColumn, uses.noPath]);
 check('a file of names only (one per line, or one row): those names', uses.namesLines === 'Input,Output' && uses.namesRow === 'Input,Output', [uses.namesLines, uses.namesRow]);
 check('a file that can\'t be read: the written options are kept', uses.missing === 'kept,these', uses.missing);
-const kept = await app(async () => (await import('/core/state.js')).state.slides[0].elements[0].options);
+const kept = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[0].options);
 check('the options a file gave are kept written too', kept === 'step, loss_adam, loss_sgd, optimizer', kept);
 
 // ---------- a plot's column picked by the choice ----------
@@ -123,7 +123,7 @@ check('choosing sgd: the text shows results.sgd.acc', (await textNow()) === 'Acc
 
 // ---------- the cards: the column a variable names ----------
 await app(async () => {
-    const { setSelectedElementIndices } = await import('/core/state.js');
+    const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     setSelectedElementIndices([2], 2);
     (await import('/editor/editor.js')).renderEditor();
     // one layer: its card is open already
@@ -135,7 +135,7 @@ check('the y column\'s list: the columns, then the variables naming one', yOptio
 
 // ---------- the choice's panel ----------
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     const el = state.slides[0].elements[1];
     delete el.source; el.options = 'a, b';
     setSelectedElementIndices([1], 1);
@@ -145,7 +145,7 @@ await page.waitForTimeout(150);
 await page.locator('#properties-body [data-choice-op="pick"]').click();
 await page.waitForTimeout(300);
 const panel = await app(async () => {
-    const el = (await import('/core/state.js')).state.slides[0].elements[1];
+    const el = (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1];
     return {
         source: el.source, original: el.original,
         take: [...document.querySelectorAll('#properties-body select[data-prop="use"] option')].map(o => o.textContent),
@@ -161,16 +161,16 @@ await page.waitForTimeout(200);
 check('…taking meta.runs: its items are the options', JSON.stringify(await opts(4)) === '["r1","r2"]', await opts(4));
 await page.locator('#properties-body [data-choice-op="clear"]').click();
 await page.waitForTimeout(200);
-const cleared = await app(async () => { const el = (await import('/core/state.js')).state.slides[0].elements[1]; return { source: el.source, options: el.options }; });
+const cleared = await app(async () => { const el = (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1]; return { source: el.source, options: el.options }; });
 check('✕: back to written options (the ones it had)', cleared.source === undefined && cleared.options === 'r1, r2', cleared);
 
 // ---------- the file ----------
-const gl = await app(async () => (await import('/core/state.js')).serializeProject());
+const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('written in the .gl: source and use', /\.element\.choice id:2 [^\n]*source:data\/runs\.csv[^\n]*use:header/.test(gl), gl.split('\n').filter(l => l.includes('choice')));
 
 // ---------- long format: a line per value of a column ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides.push({ id: 20, title: 'Long', elements: [
         { type: 'choice', id: 21, x: 100, y: 950, width: 500, height: 200, var: 'pick', source: 'data/long.csv', use: 'column:run', value: 'adam, sgd', multiple: 'yes' },
         { type: 'plot', id: 22, x: 100, y: 100, width: 1200, height: 700, lang: 'python', code: '.line data:{data/long.csv} group:run show:"=pick" label:"loss"' },
@@ -188,7 +188,7 @@ await page.selectOption('#slide-canvas [data-element-id="21"] select', ['ngd']);
 await page.waitForTimeout(150);
 check('…picking ngd: only its line and its legend row', JSON.stringify(await longLines()) === '["#16a34a"]' && JSON.stringify(await longLegend()) === '["loss adam:none","loss sgd:none","loss ngd:flex"]', [await longLines(), await longLegend()]);
 await app(async () => {
-    const { setSelectedElementIndices } = await import('/core/state.js');
+    const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     setSelectedElementIndices([1], 1);
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -204,7 +204,7 @@ await page.waitForTimeout(200);
 
 // ---------- the exported HTML ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[1].source = 'data/results.json'; // keys again: adam, sgd, meta
     delete state.slides[0].elements[1].use;
     (await import('/core/variables.js')).resetLiveValues();

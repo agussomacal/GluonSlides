@@ -24,17 +24,17 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 const S = () => page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), macros: JSON.parse(JSON.stringify(m.state.macros)), imports: [...m.state.imports], sel: m.getSelectedElementIndices(), gl: m.serializeProject() };
 });
 const save = () => page.evaluate(async () => {
-    const m = await import('/core/state.js'); m.markDirty(); await m.flushPendingSave();
+    const m = await import('/tests/e2e/page-api.js'); m.markDirty(); await m.flushPendingSave();
 });
 const files = () => page.evaluate(() => ({ ...window.__files }));
 
 await page.evaluate(async () => {
     await (await import('/ui/project.js')).createProject('Deck');
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.state.gridSize = 0;
     const els = m.state.slides[0].elements;
     els.push(
@@ -77,7 +77,7 @@ await page.click('[data-category="macros"] .toolbar-menu button');
 st = await S();
 check('second instance inserted', st.els.length === 2 && st.els[1].ref === 'card' && st.els[1].width === 400);
 await page.evaluate(async () => {
-    const m = await import('/core/state.js'); const e = m.state.slides[0].elements[1];
+    const m = await import('/tests/e2e/page-api.js'); const e = m.state.slides[0].elements[1];
     e.x = 700; e.y = 100; e.width = 800; e.height = 600; m.markDirty(); (await import('/editor/editor.js')).renderEditor();
 });
 const sizes = await page.$$eval('#slide-canvas .element-macro .shape-fill', ns => ns.map(n => Math.round(n.getBoundingClientRect().width)));
@@ -131,7 +131,7 @@ await page.click('[data-action="close"]');
 
 // 6. hidden + extras
 await page.evaluate(async () => {
-    const m = await import('/core/state.js'); const e = m.state.slides[0].elements[0];
+    const m = await import('/tests/e2e/page-api.js'); const e = m.state.slides[0].elements[0];
     e.overrides = [{ target: 'shape1', props: { hidden: 'yes' } }];
     e.extras = [{ type: 'shape', x: 0, y: 0, width: 50, height: 50, bg: '#000', borderCol: '#000', borderWidth: 0, borderStyle: 'solid' }];
     m.markDirty(); (await import('/editor/editor.js')).renderEditor();
@@ -161,10 +161,10 @@ await page.evaluate(async () => (await import('/ui/project.js')).openProjectByPa
 await page.waitForTimeout(300);
 
 // 9. Detach -> group with the resolved contents
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
 if (!(await page.$('[data-action="detach-macro"]'))) {
     console.log(out.join('\n'));
-    console.log('DEBUG', JSON.stringify(await page.evaluate(async () => { const m = await import('/core/state.js'); return { els: m.state.slides.map(s => s.elements.map(e => e.type + ':' + (e.ref || ''))), sel: m.getSelectedElementIndices(), macros: Object.keys(m.state.macros), panel: document.getElementById('properties-body').textContent.slice(0, 200) }; })));
+    console.log('DEBUG', JSON.stringify(await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); return { els: m.state.slides.map(s => s.elements.map(e => e.type + ':' + (e.ref || ''))), sel: m.getSelectedElementIndices(), macros: Object.keys(m.state.macros), panel: document.getElementById('properties-body').textContent.slice(0, 200) }; })));
     console.log(errors.join('\n')); process.exit(1);
 }
 await page.click('[data-action="detach-macro"]');
@@ -181,7 +181,7 @@ check('undo restores instance', st.els[1].type === 'macro');
 
 // 11. Group -> macro uses the group's frame; project-local define (hybrid)
 await page.evaluate(async () => {
-    const m = await import('/core/state.js'); const ed = await import('/editor/editor.js');
+    const m = await import('/tests/e2e/page-api.js'); const ed = await import('/editor/editor.js');
     const els = m.state.slides[0].elements;
     els.push({ id: m.allocateElementId(), type: 'shape', x: 100, y: 600, width: 100, height: 100, bg: '#f00', borderCol: '#000', borderWidth: 0, borderStyle: 'solid' },
              { id: m.allocateElementId(), type: 'shape', x: 300, y: 600, width: 100, height: 100, bg: '#0f0', borderCol: '#000', borderWidth: 0, borderStyle: 'solid' });
@@ -195,11 +195,11 @@ await page.waitForTimeout(300);
 st = await S();
 check('group -> macro keeps frame + size', st.macros.pair && st.macros.pair.width === 300 && st.macros.pair.height === 100 && st.els.find(e => e.ref === 'pair').width === 600);
 const local = await page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     const f = await import('/core/gl/glformat.js');
     const text = m.serializeProject().replace(/(\.project [^\n]*\n)/, '$1\n.define {badge} width:100 height:100\n\t.element.shape name:dot x:0 y:0 width:100 height:100 kind:ellipse bg:#facc15\n');
     const p = m.parseProjectContent(text);
-    m.applyProjectData(p, { resetSelection: false });
+    m.applyProjectData(p);
     return { src: m.state.macros.badge && m.state.macros.badge.source, keepsLib: !!m.state.macros.card, again: m.serializeProject().includes('.define {badge}') };
 });
 check('project-local .define (hybrid)', local.src === 'project' && local.keepsLib && local.again, JSON.stringify(local));
@@ -215,7 +215,7 @@ const loop = await page.evaluate(async () => {
 });
 check('macro loop does not hang', loop === 'ok', loop);
 const exp = await page.evaluate(async () => {
-    const m = await import('/core/state.js'); const { exportElementMarkup } = await import('/core/render.js');
+    const m = await import('/tests/e2e/page-api.js'); const { exportElementMarkup } = await import('/core/render.js');
     const mac = await import('/core/macros.js');
     m.state.macros.card = { name: 'card', width: 400, height: 300, source: 'macros.gl', children: [{ type: 'shape', name: 's', x: 0, y: 0, width: 400, height: 300, bg: '#abc', borderCol: '#000', borderWidth: 1, borderStyle: 'solid' }] };
     return exportElementMarkup({ type: 'macro', ref: 'card', x: 0, y: 0, width: 800, height: 300, overrides: [], extras: [] });

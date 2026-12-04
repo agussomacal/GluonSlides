@@ -11,11 +11,11 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 await page.evaluate(async () => {
     await (await import('/ui/project.js')).createProject('L');
-    const m = await import('/core/state.js'); m.state.gridSize = 0;
+    const m = await import('/tests/e2e/page-api.js'); m.state.gridSize = 0;
     (await import('/editor/editor.js')).renderEditor();
 });
 const S = () => page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     return { els: JSON.parse(JSON.stringify(m.activeElements())), sel: m.getSelectedElementIndices(), gl: m.serializeProject() };
 });
 const toClient = (x, y) => page.evaluate(([x, y]) => {
@@ -151,7 +151,7 @@ check('Esc cancels tool without creating', st.els.length === 6 && !(await page.i
 check('no preview left', (await page.$$('.tool-preview')).length === 0);
 
 // 12. Properties
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
 check('no background/border section for paths', !(await page.$('[data-prop="bg"]')));
 await page.fill('[data-prop="strokeWidth"]', '9');
 await page.selectOption('[data-prop="dash"]', 'dashed');
@@ -159,7 +159,7 @@ await page.selectOption('[data-prop="end"]', 'dot');
 st = await S();
 check('stroke props', st.els[0].strokeWidth === 9 && st.els[0].dash === 'dashed' && st.els[0].end === 'dot');
 check('dash rendered', (await page.$eval('#slide-canvas .canvas-element.selected svg path', p => p.getAttribute('stroke-dasharray'))) === '27 18');
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([4], 4); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([4], 4); (await import('/editor/editor.js')).renderEditor(); });
 await page.click('.color-field[data-prop="fill"]');
 await page.click('.color-popover [data-none]');
 st = await S();
@@ -174,19 +174,19 @@ check('No fill via the color picker', st.els[4].fill === 'transparent' && unfill
 }
 const rt = await page.evaluate(async (gl) => { const f = await import('/core/gl/glformat.js'); const p = f.parseGl(gl); return f.serializeGl({ ...p, projectName: p.name }) === gl; }, st.gl);
 check('round-trip stable', rt);
-const exp = await page.evaluate(async () => { const { exportElementMarkup } = await import('/core/render.js'); const m = await import('/core/state.js'); return m.state.slides[0].elements.map(el => exportElementMarkup(el)).join(''); });
+const exp = await page.evaluate(async () => { const { exportElementMarkup } = await import('/core/render.js'); const m = await import('/tests/e2e/page-api.js'); return m.state.slides[0].elements.map(el => exportElementMarkup(el)).join(''); });
 check('export has svg + markers', exp.includes('<svg') && exp.includes('<marker') && !exp.includes('path-hit'));
 
 // 14. Grouping a path scales its stroke with the group
 await page.evaluate(async () => {
-    const m = await import('/core/state.js'); m.setSelectedElementIndices([0, 1]);
+    const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1]);
     const ed = await import('/editor/editor.js'); ed.groupSelected();
     const g = m.state.slides[0].elements.find(e => e.type === 'group'); g.width *= 2; g.height *= 2; ed.renderEditor();
 });
 const strokePx = await page.evaluate(async () => {
     // User units of the line's SVG equal box px, so stroke on screen =
     // strokeWidth × (screen width of the svg / box width), in slide px.
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     const g = m.state.slides[0].elements.find(e => e.type === 'group');
     const line = g.children.find(c => c.strokeWidth === 9);
     const svg = document.querySelectorAll('#slide-canvas .element-group .group-frame > .group-child')[g.children.indexOf(line)].querySelector('svg');

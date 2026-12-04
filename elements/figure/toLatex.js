@@ -9,8 +9,10 @@
 // brings it back.
 // ============================================================
 
-import { state, pyApi, markDirty, currentSlide, findElementPath, flashSaveIndicator } from '../../core/state.js';
+import { state, pyApi, findElementPath } from '../../core/state.js';
 import { busy, progressBar } from '../host.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { currentSlide } from '../../editor-core/session.js';
 
 const RASTER = /\.(png|jpe?g|gif|webp|bmp)$/i;
 

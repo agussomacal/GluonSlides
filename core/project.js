@@ -42,7 +42,7 @@ export function emptyProject({ name = 'Untitled Project', path = null, folder = 
         images: new Map(),   // path -> URL (figures, Markdown images)
         fontFaces: [],       // the project's fonts/ (core/fonts.js)
     };
-    applyProjectData({ slides: [], isDarkMode: false, citestyle: 'numeric', nextId: 1 }, {}, p);
+    applyProjectData({ slides: [], isDarkMode: false, citestyle: 'numeric', nextId: 1 }, p);
     return p;
 }
 
@@ -51,7 +51,7 @@ export function projectFromText(content, { path = null, folder = null } = {}) {
     const data = parseProjectContent(content);
     if (!data.name && !data.projectName) data.name = 'Untitled Project';
     const p = emptyProject({ path, folder: folder ?? (path ? path.replace(/[/\\][^/\\]+$/, '') : null) });
-    applyProjectData(data, {}, p);
+    applyProjectData(data, p);
     return p;
 }
 

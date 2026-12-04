@@ -34,7 +34,7 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(500);
 await page.evaluate(async () => {
     await (await import('/ui/project.js')).createProject('L');
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.state.slides[0].elements.push({ id: m.allocateElementId(), type: 'text', x: 200, y: 200, width: 900, height: 200, content: 'Hello', fontSize: 48, fontFamily: 'sans-serif', fontColor: '#000', textAlign: 'center', verticalAlign: 'center', bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid' });
     m.setSelectedElementIndices([0], 0);
     (await import('/editor/editor.js')).renderEditor();

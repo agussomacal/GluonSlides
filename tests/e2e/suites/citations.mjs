@@ -34,7 +34,7 @@ const BIB = String.raw`
 await page.goto(`${BASE_URL}/index.html`);
 await page.evaluate(async (bib) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     const { setBibSource } = await import('/core/citations.js');
     state.slides[0].elements = [
         { type: 'text', id: 10, x: 100, y: 100, width: 1600, height: 200, content: String.raw`As \citet{goedel1931} showed \cite[p.~5]{knuth1984,goedel1931}; see \citep{vaswani2017} and \cite{nobody}.` },
@@ -80,7 +80,7 @@ check('adding the entry clears the warning', !(await page.isVisible('#bib-warnin
 const dialogs = [];
 page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
 await page.evaluate(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[0].content += String.raw` \cite{ghost}`;
     (await import('/editor/editor.js')).renderEditor();
     window.pywebview = { api: {
@@ -107,14 +107,14 @@ menu = await page.$$eval('.cite-menu-item', ns => ns.map(n => n.querySelector('.
 check('canvas: typing filters by key, author or title', menu.join(',') === 'vaswani2017', menu.join(','));
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
-let content = await page.evaluate(async () => (await import('/core/state.js')).state.slides[0].elements[1].content);
+let content = await page.evaluate(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].content);
 check('canvas: Enter inserts the key and closes the brace', content.endsWith(String.raw`\cite{vaswani2017}`) && !(await page.$('.cite-menu')), JSON.stringify(content));
 check('canvas: still editing the text box', await page.$eval('[data-element-id="11"]', n => n.classList.contains('editing-mode')));
 await page.keyboard.press('Backspace'); // remove "}"
 await page.keyboard.type(',kn');
 await page.waitForTimeout(100);
 await page.keyboard.press('Tab');
-content = await page.evaluate(async () => (await import('/core/state.js')).state.slides[0].elements[1].content);
+content = await page.evaluate(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].content);
 check('canvas: after a comma, Tab inserts the next key', content.endsWith(String.raw`\cite{vaswani2017,knuth1984}`), JSON.stringify(content));
 await page.keyboard.type(String.raw` \citet{`);
 await page.waitForTimeout(100);
@@ -144,7 +144,7 @@ check('inspector: Enter inserts the key and the brace', line.endsWith(String.raw
 await page.keyboard.press('Escape');
 await page.evaluate(async () => {
     (await import('/editor/inspector/index.js')).closeGlInspector();
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     const { setBibSource } = await import('/core/citations.js');
     let bib = '';
     const keys = [];
@@ -173,7 +173,7 @@ check('the thumbnail shows the same part', await page.$$eval('.slide-thumb:nth-o
 const expanded = await page.evaluate(async () => (await import('/core/bibPages.js')).expandSlides().map(e => [e.source, e.slide.elements.find(x => x.id === 5)?.content || '']));
 check('continuation: the slide is repeated with the rest of the list', expanded.length === 4 && expanded[1][0] === 1 && expanded[2][0] === 1
     && expanded[1][1] === `\\printbibliography[1-${shown}]` && expanded[2][1] === `\\printbibliography[${shown + 1}-15]`, JSON.stringify(expanded));
-const unsaved = await page.evaluate(async () => (await import('/core/state.js')).serializeProject());
+const unsaved = await page.evaluate(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('the .gl file is unchanged (one References slide, plain \\printbibliography)', (unsaved.match(/\.slide /g) || []).length === 3 && unsaved.includes('\t\\printbibliography\n'));
 
 const exported = await page.evaluate(async () => (await import('/export/html.js')).getExportHtmlString());
@@ -203,11 +203,11 @@ const pp = await pf.evaluate(() => window.GluonViewer.position());
 check('presenting: the second reference page comes after the first', pp.slide === 2 && pp.source === 1 && pp.total === 4, JSON.stringify(pp));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(150);
-check('presenting: Esc on a continuation page selects the References slide', (await page.evaluate(async () => (await import('/core/state.js')).state.currentSlideIndex)) === 1);
+check('presenting: Esc on a continuation page selects the References slide', (await page.evaluate(async () => (await import('/tests/e2e/page-api.js')).session.currentSlideIndex)) === 1);
 
 // Choosing the split by hand: [from-to]
 await page.evaluate(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[1].elements[1].content = '\\printbibliography[3-4]';
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -217,7 +217,7 @@ check('manual range: only those references, numbered 3 and 4', await page.$$eval
 check('manual range: no automatic continuation', await page.getAttribute('[data-element-id="5"]', 'data-bib-more') === null
     && (await page.evaluate(async () => (await import('/core/bibPages.js')).expandSlides().length)) === 3);
 await page.evaluate(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[1].elements[1].content = '\\printbibliography[14-]';
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -225,7 +225,7 @@ check('manual range [14-]: to the end', await page.$$eval('[data-element-id="5"]
 
 // Fewer citations: everything fits again, the badge goes
 await page.evaluate(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[1].elements[1].content = '\\printbibliography';
     state.slides[0].elements[0].content = '\\cite{k1,k2}';
     (await import('/editor/editor.js')).renderEditor();
@@ -237,10 +237,10 @@ check('when it fits again, no continuation', await page.getAttribute('[data-elem
 // ---------- Code is shown as written: nothing is replaced inside `…` or ```…``` ----------
 {
     const r = await page.evaluate(async () => {
-        const { state } = await import('/core/state.js');
+        const { state, session } = await import('/tests/e2e/page-api.js');
         const { beginCitationPass } = await import('/core/citations.js');
         const { hasAutoBibliography } = await import('/core/bibPages.js');
-        const slide = state.slides[state.currentSlideIndex];
+        const slide = state.slides[session.currentSlideIndex];
         const keep = slide.elements;
         slide.elements = [
             { type: 'text', id: 20, x: 100, y: 100, width: 1600, height: 200, content: 'Type `\\printbibliography` or `\\cite{knuth1984}` or `\\slidenumber`; real one: \\cite{goedel1931}.\n\n```\n\\cite{vaswani2017}\n```' },
@@ -263,9 +263,9 @@ check('when it fits again, no continuation', await page.getAttribute('[data-elem
 // ---------- Citations in columns, table cells and masters count too ----------
 {
     const r = await page.evaluate(async () => {
-        const { state } = await import('/core/state.js');
+        const { state, session } = await import('/tests/e2e/page-api.js');
         const { collectCitationKeys } = await import('/core/citations.js');
-        const slide = state.slides[state.currentSlideIndex];
+        const slide = state.slides[session.currentSlideIndex];
         const keep = slide.elements, keepMasters = state.masters;
         slide.elements = [
             { type: 'columns', id: 30, x: 0, y: 0, width: 800, height: 100, columns: [{ width: 50, content: 'See \\cite{colkey}' }, { width: 50, content: '' }] },

@@ -26,7 +26,7 @@ await page.addInitScript(() => {
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.projectFolder = '/home/me/talk';
     state.slides = [{ id: 1, title: 'One', elements: [] }];
     state.masters = [];
@@ -34,7 +34,7 @@ await app(async () => {
     state.nextId = 10;
     (await import('/editor/editor.js')).selectSlide(0);
 });
-const el = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements[0])));
+const el = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements[0])));
 const colTexts = () => app(() => [...document.querySelectorAll('#slide-canvas .gl-column-text')].map(n => n.textContent.trim()));
 
 // ---------- Adding ----------
@@ -74,7 +74,7 @@ check('a click outside saves the column', e.columns[0].content === 'Left text mo
 
 // ---------- Divider handle ----------
 await app(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.setSelectedElementIndices([0], 0);
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -105,20 +105,20 @@ check('back to two: the third column\'s text is kept in the second', e.columns.l
 
 // ---------- .gl format ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     const c = state.slides[0].elements[0];
     c.columns = [{ width: 60, content: 'Left\n\n.column is text here\n.dot line' }, { width: 40, valign: 'center', align: 'right', content: 'Right' }];
     c.divider = 'line';
 });
-const gl = await app(async () => (await import('/core/state.js')).serializeProject());
+const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 const block = gl.slice(gl.indexOf('.element.columns'));
 check('.gl: .column lines with their settings', /\n\t\.column width:60\n\tLeft\n\n\t\\\\\.column is text here\n\t\\\.dot line\n\t\.column width:40 valign:center align:right\n\tRight/.test(block), block.slice(0, 200));
-const back = await app(async (t) => (await import('/core/state.js')).parseProjectContent(t).slides[0].elements[0], gl);
+const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0], gl);
 check('.gl: read back exactly', JSON.stringify(back.columns) === JSON.stringify([{ width: 60, content: 'Left\n\n.column is text here\n.dot line' }, { width: 40, content: 'Right', valign: 'center', align: 'right' }]) && back.divider === 'line', JSON.stringify(back.columns));
 
 // ---------- Markdown images, export, project font ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[0].columns[0].content = 'Plot:\n\n![a plot](figures/plot.png)';
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
 });
@@ -129,13 +129,13 @@ const html = await app(async () => (await import('/export/html.js')).getExportHt
 check('export: the columns and the image (embedded)', html.includes('gl-columns') && /<img[^>]+src="data:image\/png/.test(html) && html.includes('.gl-columns {'));
 {
     // in an export the columns' text has the element's size (not the page default)
-    const size = await app(async () => (await import('/core/defaults.js')).forDrawing((await import('/core/state.js')).state.slides[0].elements[0]).fontSize);
+    const size = await app(async () => (await import('/core/defaults.js')).forDrawing((await import('/tests/e2e/page-api.js')).state.slides[0].elements[0]).fontSize);
     const tag = (html.match(/<div class="el element-columns"[^>]*>/) || [''])[0];
     check('export: the columns keep their font size', size > 0 && tag.includes(`font-size:${size}px`), `${size} ${tag.slice(0, 300)}`);
 }
 // A display equation follows its column's alignment on the canvas, as in exports
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[0].columns[0] = { width: 60, content: '$$x = y$$' };
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
 });
@@ -144,18 +144,18 @@ const mathAlign = () => app(() => getComputedStyle(document.querySelector('#slid
 check('$$…$$ is centred even in a left column (as in LaTeX)', await mathAlign() === 'center', await mathAlign());
 // Project setting: equations aligned with the text
 await app(async () => {
-    const m = await import('/core/state.js');
-    m.applyProjectData({ ...JSON.parse(m.currentSnapshot()), equations: 'text' }, { resetSelection: false });
+    const m = await import('/tests/e2e/page-api.js');
+    m.applyProjectData({ ...JSON.parse(m.currentSnapshot()), equations: 'text' });
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
 });
 await page.waitForTimeout(200);
 check('equations:text — the equation follows the column (left)', ['left', 'start'].includes(await mathAlign()), await mathAlign());
-const eqGl = await app(async () => (await import('/core/state.js')).serializeProject());
-const eqBack = await app(async (t) => (await import('/core/state.js')).parseProjectContent(t).equations, eqGl);
+const eqGl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
+const eqBack = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).equations, eqGl);
 const eqHtml = await app(async () => (await import('/export/html.js')).getExportHtmlString());
 check('equations:text in the .gl header, read back, and in exports', /^\.project .* equations:text/m.test(eqGl) && eqBack === 'text' && eqHtml.includes('data-equations="text"'), eqBack);
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.defaults = { text: { fontFamily: 'Merriweather' } };
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
 });

@@ -30,12 +30,12 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(500);
 await page.evaluate(async () => {
     await (await import('/ui/project.js')).createProject('F');
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.state.slides[0].elements.push({ id: m.allocateElementId(), type: 'text', x: 200, y: 200, width: 900, height: 200, content: 'Hello **world** $x^2$', fontSize: 48, fontFamily: 'sans-serif', fontColor: '#000', textAlign: 'center', verticalAlign: 'center', bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid' });
     m.setSelectedElementIndices([0], 0);
     (await import('/editor/editor.js')).renderEditor();
 });
-const el0 = () => page.evaluate(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements[0])));
+const el0 = () => page.evaluate(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements[0])));
 
 // 1. Font list: sections, previews, search
 await page.click('[data-prop="fontFamily"]');
@@ -60,7 +60,7 @@ const applied = await page.evaluate(async () => {
 check('canvas text uses EB Garamond', applied.css.includes('EB Garamond') && applied.loaded, JSON.stringify(applied));
 
 // 2. .gl keeps the quoted name
-const gl = await page.evaluate(async () => (await import('/core/state.js')).serializeProject());
+const gl = await page.evaluate(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('.gl stores fontFamily:"EB Garamond"', gl.includes('fontFamily:"EB Garamond"'));
 
 // 3. Export embeds only the used fonts
@@ -88,7 +88,7 @@ await page.click('.select-menu-item[data-value="My Brand"]');
 await page.waitForTimeout(200);
 const brand = await page.evaluate(async () => {
     await document.fonts.ready;
-    return { el: (await import('/core/state.js')).state.slides[0].elements[0].fontFamily, loaded: document.fonts.check('48px "My Brand"') };
+    return { el: (await import('/tests/e2e/page-api.js')).state.slides[0].elements[0].fontFamily, loaded: document.fonts.check('48px "My Brand"') };
 });
 check('project font applied and loaded', brand.el === 'My Brand' && brand.loaded, JSON.stringify(brand));
 html = await page.evaluate(async () => (await import('/export/html.js')).getExportHtmlString());
@@ -96,7 +96,7 @@ check('project font embedded in export', html.includes('font-family: "My Brand"'
 
 // 6. Unknown font in a hand-edited file still shows as current
 await page.evaluate(async () => {
-    const m = await import('/core/state.js'); m.state.slides[0].elements[0].fontFamily = 'Comic Neue';
+    const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].elements[0].fontFamily = 'Comic Neue';
     (await import('/editor/editor.js')).renderEditor();
 });
 check('unknown current font listed', (await page.$eval('[data-prop="fontFamily"]', s => s.value)) === 'Comic Neue');

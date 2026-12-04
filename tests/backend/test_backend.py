@@ -1981,7 +1981,7 @@ class PackagingTest(unittest.TestCase):
 
     def test_bundle_lists_every_folder_the_page_loads(self):
         spec = (REPO / "packaging" / "gluonslides.spec").read_text()
-        for folder in ("core", "code-editor", "editor", "elements", "export", "ui", "present", "libs"):
+        for folder in ("core", "code-editor", "editor", "editor-core", "elements", "export", "ui", "present", "libs"):
             self.assertIn(f'"{folder}"', spec)
         # Every local file the pages load (the app; the build's compile.html) is inside a bundled folder or listed.
         for page in ("index.html", "compile.html"):

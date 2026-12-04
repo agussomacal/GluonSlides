@@ -54,7 +54,7 @@ check('a line width as a formula', engine.width);
 const CODE = ".hist samples:1000 bins:30 color:@muted label:\"draws\"\ny = normal(mu, 1)\n.curve color:@primary label:\"Gaussian\" visible:\"=model == 'Gaussian'\"\ny = exp(-(x-mu)**2/2)/sqrt(2*pi)";
 await app(async (code) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.gridSize = 0;
     state.slides = [{ id: 1, title: 'P', elements: [
         { type: 'slider', id: 2, x: 100, y: 950, width: 600, height: 70, var: 'mu', min: -3, max: 3, step: 0.1, value: 0 },
@@ -82,7 +82,7 @@ await app(async () => {
 });
 
 // ---------- the layer cards take formulas ----------
-const code = () => app(async () => (await import('/core/state.js')).state.slides[0].elements[2].code);
+const code = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[2].code);
 await app(() => document.querySelector('[data-layer-toggle="0"]')?.click());
 await page.waitForTimeout(150);
 const samplesField = page.locator('#properties-body input[data-layer-field="samples"][data-layer="0"]');
@@ -123,7 +123,7 @@ check('…emptied: always shown (the setting removed)', !(await code()).includes
 
 // ---------- Follow a variable… on a plot ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[2].code = '.hist samples:1000 bins:30 color:@muted\ny = normal(mu, 1)\n.vline x:mu label:"μ"';
     (await import('/editor/editor.js')).renderEditor();
     (await import('/ui/followVariable.js')).openFollow(state.slides[0].elements[2], { x: 300, y: 200 });
@@ -161,7 +161,7 @@ check('…Esc: as it was', (await code()).startsWith('.hist samples:1000 bins:30
 
 // an axis range follows
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     (await import('/ui/followVariable.js')).openFollow(state.slides[0].elements[2], { x: 300, y: 200 });
 });
 await page.keyboard.type('x axis from');
@@ -171,7 +171,7 @@ await app(() => document.querySelector('.formula-menu')?.remove());
 await page.locator('.follow-formula').fill('=mu - 3');
 await page.locator('.follow-formula').press('Enter');
 await page.waitForTimeout(150);
-const xmin = await app(async () => (await import('/core/state.js')).state.slides[0].elements[2].xmin);
+const xmin = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[2].xmin);
 check('an axis range follows (xmin:"=mu - 3")', xmin === '=mu - 3', xmin);
 
 check('no page errors', errors.length === 0, errors);

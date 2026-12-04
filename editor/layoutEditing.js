@@ -14,7 +14,7 @@
 //     title from the master; an object's glue; a master's layouts.
 // ============================================================
 
-import { state, currentSlide, markDirty, allocateId, activeElements, getSelectedElementIndices, setSelectedElementIndices } from '../core/state.js';
+import { state, allocateId } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
 import {
     getLayout, paramsFor, layoutBox, allLayouts, layoutsFor, gluesOf, layoutGlues, masterGlues, findGlue, glueRef,
@@ -24,6 +24,8 @@ import {
 import { isEditingGroup } from './groupOps.js';
 import { createMaster, setSlideMaster } from '../core/masters.js';
 import { loadImportedLibraries, saveChangedLibraries, saveUserLayouts } from '../core/macros.js';
+import { session, currentSlide, activeElements, getSelectedElementIndices, setSelectedElementIndices } from '../editor-core/session.js';
+import { markDirty } from '../editor-core/saving.js';
 
 let altHeld = false;
 window.addEventListener('keydown', (e) => { if (e.key === 'Alt') altHeld = true; }, true);
@@ -41,13 +43,13 @@ function hangSlide() {
 }
 
 /** The slide being edited (not a master), for the slide's own panel. */
-const editedSlide = () => (state.editingMasterIndex === null ? currentSlide() : null);
+const editedSlide = () => (session.editingMasterIndex === null ? currentSlide() : null);
 
 /** How a glue is called in lists: its name, (layout) / (master), or "glue 12". */
 function glueLabel(g) {
     const name = g.name || `glue ${g.id}`;
     if (g.layout) return `${name} (layout)`;
-    if ((state.masters || []).some(m => (m.elements || []).includes(g)) && state.editingMasterIndex === null) return `${name} (master)`;
+    if ((state.masters || []).some(m => (m.elements || []).includes(g)) && session.editingMasterIndex === null) return `${name} (master)`;
     return name;
 }
 
@@ -102,7 +104,7 @@ export function hideGlues() {
 function keepingSelection(fn) {
     const els = activeElements();
     const sel = getSelectedElementIndices().map(i => els[i]).filter(Boolean);
-    const primary = els[state.selectedElementIndex];
+    const primary = els[session.selectedElementIndex];
     const out = fn();
     const now = activeElements();
     if (sel.length) {
@@ -291,7 +293,7 @@ export function layoutPreview(layout, { showTitle = true } = {}) {
 
 /** The slide's panel: its layout (pictures, the master's first), the layout's parameters, its title. */
 export function slideLayoutField(slide, masterName) {
-    if (state.editingMasterIndex !== null) return '';
+    if (session.editingMasterIndex !== null) return '';
     const { offered, others } = layoutsFor(masterName);
     const ORIGIN = { builtin: '', user: 'mine', project: 'this project' };
     const card = (l) => {
@@ -567,7 +569,7 @@ export function onLayoutPanel(e, el) {
         return true;
     }
     if (e.type === 'change' && t.dataset.masterLayout !== undefined) {
-        const master = state.masters[state.editingMasterIndex];
+        const master = state.masters[session.editingMasterIndex];
         if (!master) return false;
         const names = [...document.querySelectorAll('[data-master-layout]')].filter(c => c.checked).map(c => c.dataset.masterLayout);
         if (names.length) master.layouts = names.join(',');

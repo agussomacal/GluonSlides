@@ -46,7 +46,7 @@ await page.addInitScript(() => {
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.projectFolder = '/home/me/talk';
     state.slides = [{ id: 1, title: 'P', elements: [
         { type: 'slider', id: 2, x: 100, y: 950, width: 600, height: 70, var: 'mu', min: -3, max: 3, step: 0.1, value: 0 },
@@ -59,7 +59,7 @@ await page.waitForTimeout(200);
 
 /** Sets the plot's body and settings, redraws, returns what was drawn. */
 const draw = (code, props = {}) => app(async ({ code, props }) => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     const p = state.slides[0].elements[1];
     Object.keys(p).filter(k => !['type', 'id', 'x', 'y', 'width', 'height', 'lang'].includes(k)).forEach(k => delete p[k]);
     Object.assign(p, { code, xmin: -5, xmax: 5 }, props);
@@ -85,10 +85,10 @@ const setMu = (v) => app(async (v) => {
 
 // every template draws without an error
 const templates = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[1].code = '';
     (await import('/editor/editor.js')).setSelectedElementIndices?.([1], 1);
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.setSelectedElementIndices([1], 1);
     (await import('/editor/editor.js')).renderEditor();
     return [...document.querySelectorAll('[data-layer-add]')].map(b => b.dataset.layerAdd);
@@ -97,7 +97,7 @@ check('＋ Layer: every kind offered', templates.join() === 'curve,fill,parametr
 const bad = [];
 for (const kind of templates) {
     await app(async (kind) => {
-        const { state } = await import('/core/state.js');
+        const { state } = await import('/tests/e2e/page-api.js');
         state.slides[0].elements[1].code = '';
         document.querySelector(`[data-layer-add="${kind}"]`).click();
     }, kind);
@@ -215,7 +215,7 @@ check('axes through the origin: numbers next to them, no 0', r.texts.includes('2
 
 // a data file: chosen in a layer's card, read, drawn, followed when it changes
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[1].code = '.line color:@primary markers:yes\n1, 1\n2, 4';
     setSelectedElementIndices([1], 1);
     (await import('/editor/editor.js')).renderEditor();
@@ -223,7 +223,7 @@ await app(async () => {
 await page.waitForTimeout(150);
 await page.click('[data-layer-op="pickfile"][data-layer="0"]');
 await page.waitForTimeout(400);
-const linked = await app(async () => (await import('/core/state.js')).state.slides[0].elements[1].code);
+const linked = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].code);
 check('a layer\'s data file: copied, its columns set by name, the rows kept below', linked === '.line color:@primary markers:yes data:{data/run.csv} original:/home/me/exp/run.csv x:step y:loss\n1, 1\n2, 4', JSON.stringify(linked));
 const columns = await app(() => [...document.querySelectorAll('[data-layer-field="y"] option')].map(o => o.value));
 check('…the column menus list the file\'s header', JSON.stringify(columns) === '["","step","loss","std"]', JSON.stringify(columns));

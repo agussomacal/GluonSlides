@@ -4,23 +4,15 @@
 // (slide level, or inside the group being edited).
 // ============================================================
 
-import {
-    state,
-    activeElements,
-    activeGroup,
-    findElementPath,
-    currentSlide,
-    getSelectedElementIndices,
-    setSelectedElementIndices,
-    setEditingGroup,
-    allocateElementId,
-    markDirty,
-    flashSaveIndicator,
-    forEachElementDeep,
-} from '../core/state.js';
+import { state, findElementPath, allocateElementId, forEachElementDeep } from '../core/state.js';
 import { groupScale } from '../elements/group/group.js';
 import { openSession } from '../core/macros.js';
 import { withDefaults } from '../core/defaults.js';
+import {
+    session, activeElements, activeGroup, currentSlide, getSelectedElementIndices,
+    setSelectedElementIndices, setEditingGroup,
+} from '../editor-core/session.js';
+import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 
 const round = (v) => Math.round(v * 100) / 100;
 
@@ -146,5 +138,5 @@ export function exitGroup() {
 
 /** True while some group is being edited. */
 export function isEditingGroup() {
-    return state.editingGroupId !== null && activeGroup() !== null;
+    return session.editingGroupId !== null && activeGroup() !== null;
 }

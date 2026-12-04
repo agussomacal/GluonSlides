@@ -11,7 +11,7 @@
 // follows (cascade: element > style > project default > built-in).
 // ============================================================
 
-import { state, pyApi, markDirty, flashSaveIndicator, serializeProject } from '../core/state.js';
+import { state, pyApi, serializeProject } from '../core/state.js';
 import { formatDate } from '../core/fields.js';
 import {
     defaultValue, projectStyle, setProjectDefault, adoptDefaults,
@@ -24,8 +24,12 @@ import { escapeHtml } from '../core/render.js';
 import { renderEditor } from '../editor/editor.js';
 import { fontOptions, showFontLicense } from '../elements/text/text.js';
 import { colorField } from './colorPicker.js';
-import { fileValues, fileErrors, valuesOfFile, sliderValues, animationValues, allVariables, linkVarFile, syncVarFiles, definitionErrors, asExpression } from '../core/variables.js';
+import {
+    fileValues, fileErrors, valuesOfFile, sliderValues, animationValues, allVariables, linkVarFile,
+    syncVarFiles, definitionErrors, asExpression,
+} from '../core/variables.js';
 import { formatValue, compileFormula } from '../core/liveEngine.js';
+import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 
 const MODAL_ID = 'project-settings-modal';
 const TYPES = [

@@ -16,6 +16,7 @@ import { GlueLang } from './glue.lang.js';
 import { GlueRender } from './glue.render.js';
 import { GLUE_DEFAULTS, membersOf, sizesMembers } from '../../core/layouts.js';
 import { escapeHtml } from '../../core/render.js';
+import { session } from '../../editor-core/session.js';
 
 const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAULTS[k]);
 
@@ -53,7 +54,7 @@ const GlueElement = {
                 <select class="prop-control" data-prop="${key}">${options.map(([v, t]) => `<option value="${v}" ${String(get(el, key)) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
             </div>`;
         const across = down ? [['start', 'Left'], ['center', 'Centre'], ['end', 'Right']] : [['start', 'Top'], ['center', 'Middle'], ['end', 'Bottom']];
-        const slide = state.slides[state.currentSlideIndex];
+        const slide = state.slides[session.currentSlideIndex];
         const n = slide ? membersOf(slide, el).length : 0;
         return `
             <div class="prop-divider"></div>

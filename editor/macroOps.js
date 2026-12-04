@@ -4,20 +4,13 @@
 // ============================================================
 
 import { remapConnectors } from '../core/connectors.js';
-import {
-    state,
-    activeElements,
-    getSelectedElementIndices,
-    setSelectedElementIndices,
-    allocateElementId,
-    reassignIdsDeep,
-    markDirty,
-    flashSaveIndicator,
-} from '../core/state.js';
+import { state, allocateElementId, reassignIdsDeep } from '../core/state.js';
 import {
     DEFAULT_LIBRARY, MACRO_NAME_RE, getMacro, resolveInstance,
     nameElements, stripIds, loadImportedLibraries, stripSessionKeys, closeSession,
 } from '../core/macros.js';
+import { activeElements, getSelectedElementIndices, setSelectedElementIndices } from '../editor-core/session.js';
+import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 
 /**
  * Turns the selection into macro `name`, stored in macros.gl (imported

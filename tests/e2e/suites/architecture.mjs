@@ -24,18 +24,20 @@ const PURE = [ // no global state, no DOM: they will move into packages as they 
 const LANG = /^elements\/[^/]+\/[^/]+\.lang\.js$/;
 const RENDER = /^elements\/[^/]+\/[^/]+\.render\.js$/;
 const RULES = [
-    { name: 'core/ does not import the editor, the interface, elements, exports or document types', from: /^core\//, not: [/^editor\//, /^ui\//, /^elements\//, /^export\//, /^present\//, /^types\//] },
+    { name: 'core/ does not import the editor, the interface, elements, exports or document types', from: /^core\//, not: [/^editor(-core)?\//, /^ui\//, /^elements\//, /^export\//, /^present\//, /^types\//] },
+    // the editing session (where the editor is, selection, history, saving): generic, for any document type
+    { name: 'editor-core/ uses core/ only (no app editor, interface, elements or document type)', from: /^editor-core\//, not: [/^(editor|ui|elements|export|types|present)\//] },
     { name: 'a document type\'s language (types/*/lang.js) uses core/gl/ only', from: /^types\/[^/]+\/lang\.js$/, not: [/^(?!core\/gl\/)/] },
     { name: 'elements/ do not import the interface or the editor', from: /^elements\//, not: [/^ui\//, /^editor\//] },
-    { name: 'export/ uses core/ only', from: /^export\//, not: [/^editor\//, /^ui\//, /^elements\//] },
-    { name: 'present/ (the viewer) imports nothing of the app', from: /^present\//, not: [/^(core|editor|ui|elements|export)\//] },
+    { name: 'export/ uses core/ only', from: /^export\//, not: [/^editor(-core)?\//, /^ui\//, /^elements\//] },
+    { name: 'present/ (the viewer) imports nothing of the app', from: /^present\//, not: [/^(core|editor|editor-core|ui|elements|export)\//] },
     { name: 'the code editor (code-editor/) stands alone: what it knows comes from providers', from: /^code-editor\//, not: [/^(?!code-editor\/)/], transitive: true },
     { name: 'an element\'s language (*.lang.js) uses core/gl/ only', from: LANG, not: [/^(?!core\/gl\/)/], transitive: true },
-    { name: 'an element\'s drawing (*.render.js) uses no editor, interface or global state', from: RENDER, not: [/^(editor|ui)\//, /^core\/state\.js$/], transitive: true },
+    { name: 'an element\'s drawing (*.render.js) uses no editor, interface or global state', from: RENDER, not: [/^(editor|editor-core|ui)\//, /^core\/state\.js$/], transitive: true },
     // the build's page (compile.html): the model, the elements' drawing and the export, no editor
-    { name: 'compiling (compile.js, elements/drawing.js) reaches no editor or interface', from: /^(compile\.js|elements\/drawing\.js)$/, not: [/^(editor|ui)\//], transitive: true },
+    { name: 'compiling (compile.js, elements/drawing.js) reaches no editor or interface', from: /^(compile\.js|elements\/drawing\.js)$/, not: [/^(editor|editor-core|ui)\//], transitive: true },
     // also through what they import: glformat.js -> layouts.js -> state.js counts
-    { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$|${LANG.source}`), not: [/^core\/state\.js$/, /^(editor|ui|export)\//, /^elements\/(?!lang\.js$|[^/]+\/[^/]+\.lang\.js$)/], transitive: true },
+    { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$|${LANG.source}`), not: [/^core\/state\.js$/, /^(editor|editor-core|ui|export)\//, /^elements\/(?!lang\.js$|[^/]+\/[^/]+\.lang\.js$)/], transitive: true },
 ];
 
 // Breaches there are today, "importer -> imported", in tests/e2e/architecture-known.txt.
@@ -44,7 +46,7 @@ const KNOWN = readFileSync(join(REPO_DIR, 'tests', 'e2e', 'architecture-known.tx
     .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
 
 // ---------- the import graph ----------
-const FOLDERS = ['core', 'editor', 'elements', 'export', 'ui', 'present', 'types', 'code-editor'];
+const FOLDERS = ['core', 'editor', 'editor-core', 'elements', 'export', 'ui', 'present', 'types', 'code-editor'];
 const files = [];
 const walk = (dir) => readdirSync(join(REPO_DIR, dir)).forEach(f => {
     const rel = join(dir, f);
@@ -95,6 +97,13 @@ for (const rule of RULES) {
     const fresh = [...new Set(breaches.filter(b => !known.has(b)))];
     check(rule.name, !fresh.length, fresh.length ? { new: fresh } : `${new Set(breaches).size} known`);
 }
+// the open document (state) holds the document only: where the editor is, the selection,
+// history and saving are the session's (editor-core/session.js), never read off state
+const SESSION_FIELDS = ['currentSlideIndex', 'selectedSlideIndices', 'selectedElementIndex', 'selectedElementIndices', 'editingGroupId',
+    'editingMasterIndex', 'undoStack', 'redoStack', 'isDirty', 'lastSnapshot', 'elementClipboard', 'slideClipboard', 'recents'];
+const sessionOnState = files.flatMap(f => [...readFileSync(join(REPO_DIR, f), 'utf-8').matchAll(new RegExp(`\\bstate\\.(${SESSION_FIELDS.join('|')})\\b`, 'g'))].map(m => `${f}: state.${m[1]}`));
+check('the editing session is not read off the document (session.x, not state.x)', !sessionOnState.length, sessionOnState);
+
 // every element comes in parts: its language and its drawing (docs/developer.md)
 const elementDirs = readdirSync(join(REPO_DIR, 'elements')).filter(d => statSync(join(REPO_DIR, 'elements', d)).isDirectory());
 const incomplete = elementDirs.filter(d => ['lang', 'render'].some(part => !existsSync(join(REPO_DIR, 'elements', d, `${d}.${part}.js`))));

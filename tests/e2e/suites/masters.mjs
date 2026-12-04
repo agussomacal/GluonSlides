@@ -11,12 +11,17 @@ page.on('pageerror', e => errors.push(e.message));
 const out = [];
 const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' ? ' — ' + x : ''}`);
 const app = (fn, arg) => page.evaluate(fn, arg);
-const st = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state, (k, v) => (k.startsWith('_') || k === 'undoStack' || k === 'redoStack' ? undefined : v))));
+/** The open document, with where the editor is (the session's slide and master). */
+const st = () => app(async () => {
+    const { state, session } = await import('/tests/e2e/page-api.js');
+    const doc = JSON.parse(JSON.stringify(state, (k, v) => (k.startsWith('_') ? undefined : v)));
+    return { ...doc, currentSlideIndex: session.currentSlideIndex, editingMasterIndex: session.editingMasterIndex };
+});
 
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides = [
         { id: 1, title: 'Title', elements: [{ type: 'text', id: 2, x: 200, y: 300, width: 1500, height: 200, content: '# Big title' }] },
         { id: 3, title: 'One', elements: [{ type: 'text', id: 4, x: 200, y: 200, width: 800, height: 100, content: 'First' }] },
@@ -48,7 +53,7 @@ check('master elements have their own unique ids', ![2, 4].includes(numberId) &&
 check('fields on the master show the current slide\'s value', (await page.textContent(`#slide-canvas [data-element-id="${numberId}"]`)).trim() === '2');
 
 // Slide shortcuts are off: Delete with nothing selected keeps the slides; arrows don't change slide
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
 await page.mouse.click(700, 700);
 await page.keyboard.press('Delete');
 await page.keyboard.press('ArrowDown');
@@ -99,11 +104,11 @@ const ellipseId = s.masters[1].elements[0].id;
 check('slide 3 shows the second master, not the first', JSON.stringify(await onCanvas()) === '[null,null]' && Boolean(await page.$(`#slide-canvas [data-master-element="${ellipseId}"]`)));
 
 // ---------- .gl format ----------
-const saved = await app(async () => (await import('/core/state.js')).serializeProject());
+const saved = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('.gl: .master blocks before the slides', /\.master \{Corporate\} id:\d+\n\.element\.text id:\d+ .*\n\t\\slidenumber/.test(saved) && saved.indexOf('.master {Corporate}') < saved.indexOf('.slide {Title}'), saved.slice(0, 600));
 check('.gl: master:none / master:Name on slides, nothing for the default', /\.slide \{Title\} id:1 master:none/.test(saved) && /\.slide \{One\} id:3\n/.test(saved) && new RegExp(`\\.slide \\{Two\\} id:5 master:"?${s.masters[1].name}`).test(saved), saved.split('\n').filter(l => l.startsWith('.slide')).join(' | '));
 const back = await app(async (txt) => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     const p = m.parseProjectContent(txt);
     return { masters: p.masters.map(x => `${x.name}:${x.elements.length}`), slides: p.slides.map(x => x.master || '-'), again: (await import('/core/gl/glformat.js')).serializeGl({ ...p, projectName: p.name }) };
 }, saved);

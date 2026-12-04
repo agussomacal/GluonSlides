@@ -19,7 +19,7 @@
 // skip:"step" leaves some out (a plot's x column, say).
 // ============================================================
 
-import { state, activeElements, markDirty, pyApi, flashSaveIndicator } from '../../core/state.js';
+import { state, pyApi } from '../../core/state.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { CheckboxLang, NumberboxLang, TextboxLang, ChoiceLang } from './inputs.lang.js';
@@ -29,9 +29,27 @@ import { colorField, redrawCanvas } from '../host.js';
 import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, choiceOptions, fileOptions } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
+import { session, activeElements } from '../../editor-core/session.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
 
+/**
+ * The canvas redrawn. A control on it being typed in (focus moved to it
+ * meanwhile) stays as it was: focused, with its text and selection.
+ */
 function redrawCanvasLater() {
+    const focused = document.activeElement;
+    const box = focused && focused.matches('[data-glinput]') && focused.closest('#slide-canvas [data-element-id]');
+    const typing = box && focused.tagName === 'INPUT' && focused.type === 'text';
+    const kept = typing ? { value: focused.value, start: focused.selectionStart, end: focused.selectionEnd } : null;
     redrawCanvas();
+    if (!box) return;
+    const again = document.querySelector(`#slide-canvas [data-element-id="${box.dataset.elementId}"] [data-glinput]`);
+    if (!again || again === focused) return;
+    again.focus();
+    if (kept && again.type === 'text') {
+        again.value = kept.value;
+        again.setSelectionRange(kept.start, kept.end);
+    }
 }
 
 /** On the canvas the control works: the variable follows (not saved); let go, the canvas redrawn. */
@@ -153,7 +171,7 @@ function initChoicePanel() {
     panel.addEventListener('click', async (e) => {
         const op = e.target.closest('[data-choice-op]');
         if (!op) return;
-        const el = activeElements()[state.selectedElementIndex];
+        const el = activeElements()[session.selectedElementIndex];
         if (!el || el.type !== 'choice') return;
         if (op.dataset.choiceOp === 'clear') {
             el.options = choiceOptions(el).join(', '); // the options it had, now written

@@ -15,7 +15,7 @@
 // right away; Stop following when it has one.
 // ============================================================
 
-import { state, markDirty, findElementPath, currentSlide, activeElements as currentElements } from '../core/state.js';
+import { state, findElementPath } from '../core/state.js';
 import { ElementRegistry } from '../core/registry.js';
 import { setFormula, BINDABLE_COMMON, COLOR_KEYS } from '../core/bindings.js';
 import { allVariables } from '../core/variables.js';
@@ -25,6 +25,8 @@ import { resolveColor } from '../core/colors.js';
 import { LAYERS } from '../core/plotSchema.js';
 import * as L from '../core/plotLayers.js';
 import { attachFormulaInput } from './formulaField.js';
+import { markDirty } from '../editor-core/saving.js';
+import { session, currentSlide, activeElements as currentElements } from '../editor-core/session.js';
 
 const LABELS = {
     x: 'X', y: 'Y', width: 'Width', height: 'Height', rotate: 'Rotation', opacity: 'Opacity', visible: 'Visible when',
@@ -394,7 +396,7 @@ function settingOfControl(control) {
 
 function activeSelected() {
     const els = currentElements();
-    const i = state.selectedElementIndex;
+    const i = session.selectedElementIndex;
     return i !== null && i !== undefined && els[i] ? els[i] : null;
 }
 

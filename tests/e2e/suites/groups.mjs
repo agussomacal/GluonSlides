@@ -15,7 +15,7 @@ await page.waitForTimeout(400);
 await page.evaluate(async () => {
     const p = await import('/ui/project.js');
     await p.createProject('G');
-    const { state, allocateElementId } = await import('/core/state.js');
+    const { state, allocateElementId, session } = await import('/tests/e2e/page-api.js');
     const shape = (x, y) => ({ id: allocateElementId(), type: 'shape', x, y, width: 200, height: 100, bg: '#38f', borderCol: '#000', borderWidth: 2, borderStyle: 'solid' });
     state.slides[0].elements.push(
         shape(100, 100), shape(400, 300),
@@ -25,8 +25,8 @@ await page.evaluate(async () => {
     (await import('/editor/editor.js')).renderEditor();
 });
 const S = () => page.evaluate(async () => {
-    const m = await import('/core/state.js');
-    return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), editing: m.state.editingGroupId, sel: m.getSelectedElementIndices(), gl: m.serializeProject() };
+    const m = await import('/tests/e2e/page-api.js');
+    return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), editing: m.session.editingGroupId, sel: m.getSelectedElementIndices(), gl: m.serializeProject() };
 });
 const toClient = (x, y) => page.evaluate(([x, y]) => {
     const r = document.getElementById('slide-canvas').getBoundingClientRect();
@@ -67,7 +67,7 @@ check('child text body preserved', rt.text === 'Line one\n.starts with dot\n\n# 
 
 // 3. Resize group 2x wide -> contents scale
 await page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     const grp = m.state.slides[0].elements[0];
     grp.width = 1000; m.markDirty();
     (await import('/editor/editor.js')).renderEditor();
@@ -154,14 +154,14 @@ await page.click('[data-action="close"]');
 // 11. Export markup
 const exp = await page.evaluate(async () => {
     const { exportElementMarkup } = await import('/core/render.js');
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     return exportElementMarkup(state.slides[0].elements.find(e => e.type === 'group'));
 });
 check('export uses scaled frame', /transform:scale\(2, 1\)/.test(exp) && (exp.match(/class="el/g) || []).length === 4);
 
 // 12. Paste a group: all descendants get fresh ids
 await page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.setEditingGroup(null);
     m.setSelectedElementIndices([0], 0);
     (await import('/editor/editor.js')).renderEditor();
@@ -171,7 +171,7 @@ await page.keyboard.press('Control+c');
 await page.keyboard.press('Control+v');
 await page.waitForTimeout(100);
 const ids = await page.evaluate(async () => {
-    const m = await import('/core/state.js'); const ids = [];
+    const m = await import('/tests/e2e/page-api.js'); const ids = [];
     m.forEachElementDeep(m.state.slides[0].elements, e => ids.push(e.id)); return ids;
 });
 check('pasted group has unique ids', new Set(ids).size === ids.length, JSON.stringify(ids));

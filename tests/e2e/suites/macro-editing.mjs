@@ -24,7 +24,7 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 await page.evaluate(async () => {
     await (await import('/ui/project.js')).createProject('Deck');
-    const m = await import('/core/state.js'); const mac = await import('/core/macros.js');
+    const m = await import('/tests/e2e/page-api.js'); const mac = await import('/core/macros.js');
     m.state.gridSize = 0; m.state.imports = ['macros.gl'];
     mac.applyLibraryText('macros.gl', [
         '.define {card} width:400 height:300',
@@ -39,8 +39,8 @@ await page.evaluate(async () => {
     (await import('/editor/editor.js')).renderEditor();
 });
 const S = () => page.evaluate(async () => {
-    const m = await import('/core/state.js');
-    return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), editing: m.state.editingGroupId, sel: m.getSelectedElementIndices(),
+    const m = await import('/tests/e2e/page-api.js');
+    return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), editing: m.session.editingGroupId, sel: m.getSelectedElementIndices(),
              def: JSON.parse(JSON.stringify(m.state.macros.card)), gl: m.serializeProject() };
 });
 const toClient = (x, y) => page.evaluate(([x, y]) => {
@@ -126,7 +126,7 @@ check('undo restores the override', st.els[1].overrides.some(o => o.target === '
 await page.keyboard.press('Escape');
 
 // 9. Edit definition: every instance follows
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
 await page.click('[data-action="edit-macro-definition"]');
 st = await S();
 check('definition mode banner', (await page.textContent('.group-banner')).includes('every instance'));
@@ -141,12 +141,12 @@ await page.keyboard.press('Escape');
 const fillsAll = await page.$$eval('#slide-canvas > .element-macro', ns => ns.map(n => n.querySelector('.shape-fill').style.backgroundColor));
 // instance 1 shows the new frame color; instance 2 hides its frame (override) so shows its badge
 check('instances follow the new definition', fillsAll[0] === 'rgb(254, 249, 195)', JSON.stringify(fillsAll));
-await page.evaluate(async () => { const m = await import('/core/state.js'); await m.flushPendingSave(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); await m.flushPendingSave(); });
 const lib = await page.evaluate(() => window.__files['/p/Deck/macros.gl']);
 check('macros.gl saved with the edit', (lib || '').includes('bg:#fef9c3'));
 
 // 10. Go to definition
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
 await page.click('[data-action="goto-macro-definition"]');
 await page.waitForTimeout(300);
 const gotoInfo = await page.evaluate(() => {

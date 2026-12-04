@@ -8,7 +8,7 @@
 // ============================================================
 
 import { visualBox } from '../core/arrange.js';
-import { activeElements, getSelectedElementIndices } from '../core/state.js';
+import { activeElements, getSelectedElementIndices } from '../editor-core/session.js';
 
 const DRAG_START_PX = 4;
 

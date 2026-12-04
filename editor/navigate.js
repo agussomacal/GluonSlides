@@ -5,8 +5,9 @@
 // and go to a variable's definition (ui/goToVariable.js).
 // ============================================================
 
-import { state, findElementPath, setEditingGroup, setSelectedElementIndices } from '../core/state.js';
+import { state, findElementPath } from '../core/state.js';
 import { renderEditor, selectSlide, leaveMaster } from './editor.js';
+import { session, setEditingGroup, setSelectedElementIndices } from '../editor-core/session.js';
 
 function flash(id) {
     requestAnimationFrame(() => {
@@ -32,10 +33,10 @@ export function revealElement(id) {
     if (!hit) return false;
     if (hit.isMaster) {
         setEditingGroup(null);
-        state.editingMasterIndex = hit.index;
+        session.editingMasterIndex = hit.index;
     } else {
         leaveMaster();
-        if (state.currentSlideIndex !== hit.index) selectSlide(hit.index);
+        if (session.currentSlideIndex !== hit.index) selectSlide(hit.index);
     }
     // inside a group: enter it, then select the element there
     const group = hit.path.length ? hit.path[hit.path.length - 1] : null;
@@ -61,7 +62,7 @@ export function revealSlide(id) {
     const m = (state.masters || []).findIndex(s => s.id === id);
     if (m >= 0) {
         setEditingGroup(null);
-        state.editingMasterIndex = m;
+        session.editingMasterIndex = m;
         setSelectedElementIndices([], null);
         renderEditor();
         return true;

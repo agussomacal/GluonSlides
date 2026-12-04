@@ -45,7 +45,7 @@ check('text before any layer line is a curve', text.plain.kind === 'curve' && te
 const CODE = '.hist samples:2000 bins:30 density:yes color:@muted label:"samples"\ny = normal(mu, 1)\n.curve color:@primary label:"$\\mathcal{N}(\\mu, 1)$"\n# the density\ny = exp(-(x-mu)**2/2)/sqrt(2*pi)\n.vline x:mu label:"μ"';
 await app(async (code) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.gridSize = 0;
     state.slides = [{ id: 1, title: 'P', elements: [
         { type: 'slider', id: 2, x: 100, y: 950, width: 600, height: 70, var: 'mu', min: -3, max: 3, step: 0.1, value: 0 },
@@ -56,7 +56,7 @@ await app(async (code) => {
     (await import('/editor/editor.js')).renderEditor();
 }, CODE);
 await page.waitForTimeout(200);
-const code = () => app(async () => (await import('/core/state.js')).state.slides[0].elements[1].code);
+const code = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].code);
 const drawnRects = () => app(() => document.querySelectorAll('#slide-canvas [data-element-id="3"] svg g[clip-path] rect').length);
 
 const cards = await app(() => [...document.querySelectorAll('[data-layer-card]')].map(c => ({ icon: c.querySelector('.plot-layer-icon').textContent, name: c.querySelector('.plot-layer-name').textContent.trim().slice(0, 12), open: c.classList.contains('open'), math: !!c.querySelector('.katex') })));
@@ -89,7 +89,7 @@ check('colour chosen in the picker', (await code()).split('\n')[0].includes('col
 await page.keyboard.press('Escape');
 await page.mouse.click(700, 980);
 await page.waitForTimeout(100);
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
 await page.waitForTimeout(150);
 // hide: kept, not drawn, not in the legend
 await page.click('[data-layer-op="hide"][data-layer="0"]');
@@ -114,7 +114,7 @@ check('delete', ((await code()).match(/\.vline/g) || []).length === 1 && (await 
 
 // a setting the layer doesn't take
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[1].code = state.slides[0].elements[1].code.replace('.vline x:mu', '.vline x:mu bins:3');
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
 });

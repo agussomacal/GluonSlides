@@ -17,7 +17,7 @@
 // state.imports lists the files the project imports.
 // ============================================================
 
-import { state, pyApi, allocateId, currentSlide } from './state.js';
+import { state, pyApi, allocateId } from './state.js';
 import { ElementRegistry } from './registry.js';
 import { parseGlLibrary, serializeGlLibrary } from './gl/glformat.js';
 import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
@@ -281,26 +281,25 @@ export function closeSession(inst) {
     delete inst._session;
 }
 
-/** Instances with an open session on the current slide. */
-function openSessions() {
+/** Instances with an open session on `slide` (the one being edited). */
+function openSessions(slide) {
     const found = [];
     const visit = (elements) => (elements || []).forEach(el => {
         if (el.type === 'macro' && el._session) found.push(el);
         if (Array.isArray(el.children)) visit(el.children);
     });
-    const slide = currentSlide();
     visit(slide ? slide.elements : []);
     return found;
 }
 
 /** Syncs every open session, innermost first (called on each change). */
-export function syncOpenSessions() {
-    openSessions().reverse().forEach(syncSession);
+export function syncOpenSessions(slide) {
+    openSessions(slide).reverse().forEach(syncSession);
 }
 
 /** Closes open sessions except those whose ids are in `keepIds`. */
-export function closeSessionsExcept(keepIds) {
-    openSessions().reverse().forEach(inst => {
+export function closeSessionsExcept(keepIds, slide) {
+    openSessions(slide).reverse().forEach(inst => {
         if (!keepIds.has(inst.id)) closeSession(inst);
     });
 }

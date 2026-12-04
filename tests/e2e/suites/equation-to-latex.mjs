@@ -41,7 +41,7 @@ await page.addInitScript(() => {
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, resetHistory } = await import('/core/state.js');
+    const { state, resetHistory } = await import('/tests/e2e/page-api.js');
     state.projectFolder = '/home/me/talk';
     state.slides = [{ id: 1, title: 'One', elements: [
         { id: 5, type: 'figure', x: 100, y: 200, width: 600, height: 120, filePath: 'figures/eq.png', step: 2, bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid' },
@@ -62,7 +62,7 @@ const menuItems = async (id) => {
     await page.keyboard.press('Escape');
     return items;
 };
-const S = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements)));
+const S = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
 
 check('a PNG picture: "Convert to LaTeX" in the menu', (await menuItems(5)).some(t => t.includes('Convert to LaTeX')));
 check('a PDF picture: not offered', !(await menuItems(6)).some(t => t.includes('Convert to LaTeX')));
@@ -93,12 +93,12 @@ check('…in its place, with its id and step', t.id === 5 && t.x === 100 && t.y 
 check('the dialog is gone', !(await page.locator('#equation-extra-modal').count()));
 check('drawn on the canvas as math', await app(() => !!document.querySelector('#slide-canvas [data-element-id="5"] .katex, #slide-canvas [data-element-id="5"] mjx-container, #slide-canvas [data-element-id="5"] math')));
 
-await app(async () => (await import('/core/state.js')).undo());
+await app(async () => (await import('/tests/e2e/page-api.js')).undo());
 await page.waitForTimeout(100);
 check('undo: the picture is back', (await S())[0].type === 'figure');
 
 // From the panel too
-await app(async () => (await import('/core/state.js')).setSelectedElementIndices([0], 0));
+await app(async () => (await import('/tests/e2e/page-api.js')).setSelectedElementIndices([0], 0));
 await app(async () => (await import('/editor/editor.js')).renderEditor());
 await page.waitForTimeout(100);
 const btn = page.locator('[data-element-action="toLatex"]');

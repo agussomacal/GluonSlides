@@ -21,7 +21,7 @@ await page.waitForTimeout(300);
 await page.click('[data-action="help"][data-arg="tutorial"]');
 await page.waitForTimeout(400);
 const tut = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     const all = state.slides.flatMap(s => s.elements);
     return {
         name: state.projectName, slides: state.slides.map(s => s.title), path: state.projectPath,
@@ -40,7 +40,7 @@ check('…a master, notes, and every kind of object', tut.masters === 1 && tut.n
 check('…the connector attached by name', tut.connector && tut.connector.from === '{Data}@right' && tut.connector.to === '{Model}@left' && tut.connector.width > 300, JSON.stringify(tut.connector));
 check('…blank lines between paragraphs kept', /highlights\.\n\nTyping/.test(tut.hint || ''), JSON.stringify(tut.hint));
 const tutPlot = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     (await import('/editor/editor.js')).selectSlide(state.slides.findIndex(s => s.title === 'Interactive'));
     await new Promise(r => setTimeout(r, 150));
     const svg = document.querySelector('#slide-canvas .element-plot svg.gl-plot-svg');
@@ -48,7 +48,7 @@ const tutPlot = await app(async () => {
 });
 check('…its plot draws (histogram and curves), no error', tutPlot && !tutPlot.errors.length && tutPlot.bars > 20, JSON.stringify(tutPlot));
 const tutData = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     (await import('/editor/editor.js')).selectSlide(state.slides.findIndex(s => s.title === 'Your data'));
     await new Promise(r => setTimeout(r, 200));
     const lines = [...document.querySelectorAll('#slide-canvas .element-plot svg path[stroke-linejoin]')].map(p => p.getAttribute('stroke'));
@@ -58,7 +58,7 @@ const tutData = await app(async () => {
 });
 check('"Your data": a line per run in the colour key\'s colours, pointing to the Try it slide', tutData.lines.length === 3 && new Set(tutData.lines).size === 3 && tutData.keys === 3 && tutData.next, JSON.stringify(tutData));
 const tutFollow = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     (await import('/editor/editor.js')).selectSlide(state.slides.findIndex(s => s.title === 'Things that follow'));
     await new Promise(r => setTimeout(r, 200));
     const box = state.slides.find(s => s.title === 'Things that follow').elements.find(e => e.id === 124);
@@ -67,15 +67,15 @@ const tutFollow = await app(async () => {
 });
 check('"Things that follow": the box placed and coloured by t (0.3), the arrow attached', tutFollow.x === 345 && /^#[0-9a-f]{6}$/.test(tutFollow.bg) && !tutFollow.errors && Math.abs(tutFollow.arrowX - 585) < 2, JSON.stringify(tutFollow));
 const tutMore = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     const ed = await import('/editor/editor.js');
     const go = async (t) => { ed.selectSlide(state.slides.findIndex(s => s.title === t)); await new Promise(r => setTimeout(r, 250)); };
     const canvas = () => document.querySelector('#slide-canvas').textContent.replace(/\s+/g, ' ');
     await go('Layouts');
-    const lay = state.slides[state.currentSlideIndex];
+    const lay = state.slides[session.currentSlideIndex];
     const hung = lay.elements.filter(e => e.on).map(e => `${e.on}:${e.x > 900 ? 'right' : 'left'}`);
     await go('Your own glue');
-    const row = state.slides[state.currentSlideIndex].elements.filter(e => e.on === 'row').map(e => e.x);
+    const row = state.slides[session.currentSlideIndex].elements.filter(e => e.on === 'row').map(e => e.x);
     await go('References');
     const refs = canvas();
     await go('Reusable pieces');
@@ -122,7 +122,7 @@ check('…Esc stops it', !(await page.$('.tour-layer')));
 
 // ---------- keyboard shortcuts ----------
 const selectTwo = () => app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices, session } = await import('/tests/e2e/page-api.js');
     state.slides = [{ id: 1, title: 'S', elements: [
         { type: 'shape', id: 5, x: 100, y: 100, width: 200, height: 100, bg: '#93c5fd' },
         { type: 'shape', id: 6, x: 400, y: 100, width: 200, height: 100, bg: '#fca5a5' },
@@ -133,7 +133,7 @@ const selectTwo = () => app(async () => {
     (await import('/editor/editor.js')).renderEditor();
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
 });
-const groups = () => app(async () => (await import('/core/state.js')).state.slides[0].elements.filter(e => e.type === 'group').length);
+const groups = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.filter(e => e.type === 'group').length);
 
 await page.keyboard.press('Control+/');
 await page.waitForTimeout(150);

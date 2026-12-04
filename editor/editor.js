@@ -7,39 +7,16 @@
 
 import { visualBox } from '../core/arrange.js';
 import { updateAllConnectors, updateConnectors, isConnector, parseEnd, findTarget, anchor, formatEnd, SIDES } from '../core/connectors.js';
-import {
-    state,
-    markDirty,
-    flashSaveIndicator,
-    getSelectedElementIndices,
-    setSelectedElementIndices,
-    getSelectedSlideIndices,
-    setSelectedSlideIndices,
-    allocateElementId,
-    allocateSlideId,
-    activeElements,
-    activeGroup,
-    activeGroupPath,
-    setEditingGroup,
-    currentSlide,
-} from '../core/state.js';
-import {
-    masters, masterFor, isEditingMaster, editedMaster, slidesUsing,
-    createMaster, renameMaster, deleteMaster, setSlideMaster,
-} from '../core/masters.js';
+import { state, allocateElementId, allocateSlideId } from '../core/state.js';
+import { masters, masterFor, slidesUsing, createMaster, renameMaster, deleteMaster, setSlideMaster } from '../core/masters.js';
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas, setFormula } from '../core/bindings.js';
-import { beginGlueDrag, showGlues, hideGlues, finishGlueDrag, freeByHand, showLayoutGlues, hangNew, slideLayoutField, masterLayoutsField, elementLayoutField, onLayoutPanel, layoutForNewSlide } from './layoutEditing.js';
-import { enhanceFormulaFields } from '../ui/formulaField.js';
 import {
-    applyCommonBoxStyles,
-    getGridSvgDataUri,
-    updateDimensionsCSS,
-    syncSlideSizeSelect,
-    syncGridSizeSelect,
-    escapeHtml,
-    buildStaticElement,
-} from '../core/render.js';
+    beginGlueDrag, showGlues, hideGlues, finishGlueDrag, freeByHand, showLayoutGlues, hangNew,
+    slideLayoutField, masterLayoutsField, elementLayoutField, onLayoutPanel, layoutForNewSlide,
+} from './layoutEditing.js';
+import { enhanceFormulaFields } from '../ui/formulaField.js';
+import { applyCommonBoxStyles, escapeHtml, buildStaticElement } from '../core/render.js';
 import { startDragOrResize, updateResizeCursor, gridSteps, snapToGridPoint } from '../core/geometry.js';
 import { alignElements, distributeElements, reorderElements, canReorder, setLocked, isLocked } from '../core/arrange.js';
 import { saveAndExitTextEditing } from '../elements/text/text.js';
@@ -65,6 +42,13 @@ import { provideElementHost } from '../elements/host.js';
 import { busy, placeholder, progressBar } from '../ui/busy.js';
 import { goToVariable } from '../ui/goToVariable.js';
 import { attachFormulaInput } from '../ui/formulaField.js';
+import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import {
+    session, getSelectedElementIndices, setSelectedElementIndices, getSelectedSlideIndices,
+    setSelectedSlideIndices, activeElements, activeGroup, activeGroupPath, setEditingGroup,
+    currentSlide, isEditingMaster, editedMaster,
+} from '../editor-core/session.js';
+import { getGridSvgDataUri, updateDimensionsCSS, syncSlideSizeSelect, syncGridSizeSelect } from './projectChrome.js';
 
 // Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
 registerFieldKind('color', ({ name, field, value, disabled }) =>
@@ -147,7 +131,7 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
     let at = elements.length;
     if (layout) {
         // on a slide with glues (its layout's, its own, its master's): hung from one (editor/layoutEditing.js)
-        const sel = elements[state.selectedElementIndex];
+        const sel = elements[session.selectedElementIndex];
         const hang = hangNew(el, { dropped: Boolean(props && props._dropped), selected: sel });
         if (hang) {
             el.on = hang.on;
@@ -157,7 +141,7 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
     delete el._dropped;
     elements.splice(at, 0, el);
     setSelectedElementIndices([at], at);
-    setSelectedSlideIndices([state.currentSlideIndex]);
+    setSelectedSlideIndices([session.currentSlideIndex]);
     markDirty();
     renderEditor();
 }
@@ -213,8 +197,8 @@ function updateProp(propName, value) {
         });
     }
 
-    const primaryIdx = (state.selectedElementIndex !== null && indices.includes(state.selectedElementIndex))
-        ? state.selectedElementIndex
+    const primaryIdx = (session.selectedElementIndex !== null && indices.includes(session.selectedElementIndex))
+        ? session.selectedElementIndex
         : indices[0];
     const primaryEl = elements[primaryIdx];
     const prevVal = primaryEl ? primaryEl[propName] : undefined;
@@ -328,7 +312,7 @@ function styleSection(el) {
  * values; the element then uses it (and stops storing those values).
  */
 export function styleFromSelected() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     if (!el || !STYLE_KEYS[el.type]) return false;
     const base = el.type === 'text' ? 'text-style' : `${el.type}-style`;
     let i = styleNames(el.type).length + 1;
@@ -354,7 +338,7 @@ export function styleFromSelected() {
 
 /** "✎" next to Style: the Styles tab for this element's type/style. */
 export function manageStyles() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     if (!el) return false;
     document.dispatchEvent(new CustomEvent('open-project-settings', {
         detail: { tab: 'styles', styleType: el.type, style: el.style || null },
@@ -452,11 +436,11 @@ function masterSection() {
 
 /** Edits the master of the current slide (creating the first one if needed). */
 export function editMaster() {
-    const slide = state.slides[state.currentSlideIndex];
+    const slide = state.slides[session.currentSlideIndex];
     if (!masters().length) createMaster();
     const m = masterFor(slide) || masters()[0];
     setEditingGroup(null);
-    state.editingMasterIndex = masters().indexOf(m);
+    session.editingMasterIndex = masters().indexOf(m);
     setSelectedElementIndices([], null);
     markDirty();
     renderEditor();
@@ -466,10 +450,10 @@ export function editMaster() {
 /** A new master, used by the current slide, opened for editing. */
 export function newMaster() {
     const idx = createMaster();
-    const slide = state.slides[state.currentSlideIndex];
+    const slide = state.slides[session.currentSlideIndex];
     setSlideMaster(slide, masters()[idx].name);
     setEditingGroup(null);
-    state.editingMasterIndex = idx;
+    session.editingMasterIndex = idx;
     setSelectedElementIndices([], null);
     markDirty();
     renderEditor();
@@ -480,7 +464,7 @@ export function newMaster() {
 export function leaveMaster() {
     if (!isEditingMaster()) return false;
     setEditingGroup(null);
-    state.editingMasterIndex = null;
+    session.editingMasterIndex = null;
     setSelectedElementIndices([], null);
     renderEditor();
     return true;
@@ -488,8 +472,8 @@ export function leaveMaster() {
 
 export function deleteEditedMaster() {
     if (!isEditingMaster()) return false;
-    deleteMaster(state.editingMasterIndex);
-    state.editingMasterIndex = null;
+    deleteMaster(session.editingMasterIndex);
+    session.editingMasterIndex = null;
     setSelectedElementIndices([], null);
     markDirty();
     renderEditor();
@@ -556,7 +540,7 @@ function onPropertyControl(e) {
         // Inside a macro: refresh "Overridden here" without stealing focus.
         const info = document.getElementById('macro-child-info');
         const group = activeGroup();
-        const el = activeElements()[state.selectedElementIndex];
+        const el = activeElements()[session.selectedElementIndex];
         if (info && group && el) info.innerHTML = macroChildInfo(group, el);
         // The field now overrides the project default: show its ↺.
         if (el && isStyleKey(el.type, control.dataset.prop)) {
@@ -574,10 +558,10 @@ propertiesPanel.addEventListener('input', onPropertyControl);
 // Slide-level fields (speaker notes) while nothing is selected.
 propertiesPanel.addEventListener('input', (e) => {
     const key = e.target.dataset && e.target.dataset.slideProp;
-    const slide = state.slides[state.currentSlideIndex];
+    const slide = state.slides[session.currentSlideIndex];
     if (!key || !slide || key === 'master') return;
     if (key === 'section') {
-        setSectionFrom(state.currentSlideIndex, e.target.value.trim());
+        setSectionFrom(session.currentSlideIndex, e.target.value.trim());
         markDirty();
         renderThumbnailSectionHeaders();
         return;
@@ -609,7 +593,7 @@ propertiesPanel.addEventListener('change', onPropertyControl);
 // Master slides: renaming the master, choosing a slide's master.
 propertiesPanel.addEventListener('change', (e) => {
     if (e.target.dataset && e.target.dataset.masterProp === 'name') {
-        if (renameMaster(state.editingMasterIndex, e.target.value)) {
+        if (renameMaster(session.editingMasterIndex, e.target.value)) {
             markDirty();
             renderEditor();
         } else {
@@ -618,7 +602,7 @@ propertiesPanel.addEventListener('change', (e) => {
         }
     }
     if (e.target.dataset && e.target.dataset.slideProp === 'master') {
-        setSlideMaster(state.slides[state.currentSlideIndex], e.target.value);
+        setSlideMaster(state.slides[session.currentSlideIndex], e.target.value);
         markDirty();
         renderEditor();
     }
@@ -627,7 +611,7 @@ propertiesPanel.addEventListener('change', (e) => {
 // Layouts (editor/layoutEditing.js): the slide's layout and its parameters, an element's slot, freeing.
 ['change', 'click'].forEach(type => propertiesPanel.addEventListener(type, (e) => {
     if (type === 'click' && e.target.tagName === 'SELECT') return;
-    const el = state.selectedElementIndex !== null ? activeElements()[state.selectedElementIndex] : null;
+    const el = session.selectedElementIndex !== null ? activeElements()[session.selectedElementIndex] : null;
     if (onLayoutPanel(e, el)) {
         markDirty();
         renderEditor();
@@ -642,7 +626,7 @@ propertiesPanel.addEventListener('click', (e) => {
     }
     const btn = e.target.closest('[data-element-action]');
     if (!btn) return;
-    const elIndex = state.selectedElementIndex;
+    const elIndex = session.selectedElementIndex;
     const el = elIndex !== null ? activeElements()[elIndex] : null;
     if (!el) return;
     const result = ElementRegistry.callAction(el.type, btn.dataset.elementAction, elIndex, btn.dataset.arg, el);
@@ -724,14 +708,14 @@ function thumbElementsOf(slide) {
 
 export function updateThumbnailLive() {
     if (isEditingMaster()) return; // the slides' thumbnails update when leaving the master
-    const activeContainer = document.querySelectorAll('.thumb-container')[state.currentSlideIndex];
+    const activeContainer = document.querySelectorAll('.thumb-container')[session.currentSlideIndex];
     if (!activeContainer) return;
     const scaler = activeContainer.querySelector('.thumb-canvas-scaler');
     if (!scaler) return;
 
     scaler.innerHTML = '';
-    const slide = state.slides[state.currentSlideIndex];
-    withSlideContext(contextForSlide(state.currentSlideIndex), () => {
+    const slide = state.slides[session.currentSlideIndex];
+    withSlideContext(contextForSlide(session.currentSlideIndex), () => {
         thumbElementsOf(slide).forEach(el => scaler.appendChild(buildThumbElement(el)));
     });
 }
@@ -739,7 +723,7 @@ export function updateThumbnailLive() {
 function updateSlideTitleInput() {
     const input = document.getElementById('slide-title-input');
     if (!input) return;
-    const slide = state.slides[state.currentSlideIndex];
+    const slide = state.slides[session.currentSlideIndex];
     const desired = slide ? (slide.title || '') : '';
     if (document.activeElement !== input && input.value !== desired) {
         input.value = desired;
@@ -757,7 +741,7 @@ function updateThumbLabels() {
 }
 
 export function renameCurrentSlide(value) {
-    const slide = state.slides[state.currentSlideIndex];
+    const slide = state.slides[session.currentSlideIndex];
     if (!slide) return;
     slide.title = value;
     markDirty();
@@ -1245,7 +1229,7 @@ function renderInteractiveElements(container, elements) {
                 return;
             }
 
-            state.selectedElementIndex = elIndex;
+            session.selectedElementIndex = elIndex;
             const groupItems = renderedItems
                 .filter(item => getSelectedElementIndices().includes(item.elIndex))
                 .map(item => ({ el: item.el, domEl: item.domEl }));
@@ -1282,7 +1266,7 @@ document.getElementById('slide-canvas').addEventListener('click', (e) => {
     }
     if (e.target.id === 'slide-canvas' || (inEnteredGroup && !e.target.closest('[data-element-id]'))) {
         setSelectedElementIndices([], null);
-        setSelectedSlideIndices([state.currentSlideIndex]);
+        setSelectedSlideIndices([session.currentSlideIndex]);
         renderCanvas();
         renderPropertiesPanel();
         updateSlideThumbSelectionUI();
@@ -1295,7 +1279,7 @@ window.addEventListener('click', (e) => {
     // The format bar and the suggestion list belong to the editing.
     if (e.target.closest && e.target.closest('.format-bar, .cite-menu')) return;
     if (editingEl && !editingEl.contains(e.target)) {
-        const el = state.selectedElementIndex !== null ? activeElements()[state.selectedElementIndex] : null;
+        const el = session.selectedElementIndex !== null ? activeElements()[session.selectedElementIndex] : null;
         if (!el) return;
         // Elements with their own editing (columns, tables) commit themselves.
         const def = ElementRegistry.get(el.type);
@@ -1446,7 +1430,7 @@ export function distributeSelected(axis) {
 export function reorderSelected(op) {
     const indices = getSelectedElementIndices();
     if (!indices.length || !canReorder(activeElements(), indices, op)) return false;
-    const primary = activeElements()[state.selectedElementIndex];
+    const primary = activeElements()[session.selectedElementIndex];
     const next = reorderElements(activeElements(), indices, op);
     setSelectedElementIndices(next, primary ? activeElements().indexOf(primary) : next[next.length - 1]);
     afterArrange();
@@ -1628,7 +1612,7 @@ export function ungroupSelected() {
 
 /** Enters the selected group (properties-panel button). */
 export function enterSelectedGroup() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     if (!el || (el.type !== 'group' && el.type !== 'macro')) return false;
     enterGroup(el.id);
     renderEditor();
@@ -1637,7 +1621,7 @@ export function enterSelectedGroup() {
 
 /** Edits the selected instance's macro definition (all instances follow). */
 export function editSelectedDefinition() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     if (!el || el.type !== 'macro') return false;
     enterGroup(el.id, 'definition');
     renderEditor();
@@ -1647,7 +1631,7 @@ export function editSelectedDefinition() {
 /** "Reset to macro": drops this instance's override of the selected element. */
 export function resetSelectedOverride() {
     const group = activeGroup();
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     if (!group || group.type !== 'macro' || !el || !el._origin) return false;
     resetWorkingElement(group, el._origin);
     markDirty(); // the sync drops the override
@@ -1663,7 +1647,7 @@ export function resetSelectedInstance() {
 
 /** Opens the macro's definition in the .gl inspector. */
 export function gotoSelectedDefinition() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     const group = activeGroup();
     const ref = el && el.type === 'macro' ? el.ref : (group && group.type === 'macro' ? group.ref : null);
     if (!ref) return false;
@@ -1701,7 +1685,7 @@ initMarqueeSelection({
     onSelect(indices) {
         const primary = indices.length ? indices[indices.length - 1] : null;
         setSelectedElementIndices(indices, primary);
-        setSelectedSlideIndices([state.currentSlideIndex]);
+        setSelectedSlideIndices([session.currentSlideIndex]);
         renderCanvas();
         renderPropertiesPanel();
         updateSlideThumbSelectionUI();
@@ -1713,7 +1697,7 @@ initMarqueeSelection({
 function updateSlideThumbSelectionUI() {
     const selectedSet = new Set(getSelectedSlideIndices());
     document.querySelectorAll('.thumb-container').forEach((container, idx) => {
-        container.classList.toggle('active', idx === state.currentSlideIndex);
+        container.classList.toggle('active', idx === session.currentSlideIndex);
         container.classList.toggle('selected', selectedSet.has(idx));
     });
 }
@@ -1769,12 +1753,12 @@ function reorderSlides(movingIndices, targetIndex, placeAfter) {
         && nextSlides.every((s, idx) => s === state.slides[idx]);
     if (unchanged) return false;
 
-    const activeSlideObj = state.slides[state.currentSlideIndex];
+    const activeSlideObj = state.slides[session.currentSlideIndex];
     state.slides = nextSlides;
 
     const newSelectedIndices = movingSlides.map(s => state.slides.indexOf(s)).filter(i => i !== -1);
     const newActiveIdx = activeSlideObj ? state.slides.indexOf(activeSlideObj) : 0;
-    state.currentSlideIndex = newActiveIdx !== -1 ? newActiveIdx : (newSelectedIndices[0] ?? 0);
+    session.currentSlideIndex = newActiveIdx !== -1 ? newActiveIdx : (newSelectedIndices[0] ?? 0);
     setSelectedSlideIndices(newSelectedIndices);
     setSelectedElementIndices([], null);
 
@@ -1821,7 +1805,7 @@ function attachSlideDragReorder(container, idx, thumbList) {
 
                 let currentSel = getSelectedSlideIndices();
                 if (multiToggle && !currentSel.includes(idx)) {
-                    state.currentSlideIndex = idx;
+                    session.currentSlideIndex = idx;
                     setSelectedSlideIndices([idx]);
                     setSelectedElementIndices([], null);
                     updateSlideThumbSelectionUI();
@@ -1918,7 +1902,7 @@ export function renderEditor() {
             thumbList.appendChild(sectionHeader(section, idx));
         }
         const container = document.createElement('div');
-        container.className = `thumb-container ${idx === state.currentSlideIndex ? 'active' : ''} ${selectedSlideSet.has(idx) ? 'selected' : ''}`;
+        container.className = `thumb-container ${idx === session.currentSlideIndex ? 'active' : ''} ${selectedSlideSet.has(idx) ? 'selected' : ''}`;
         container.dataset.slideId = String(slide.id);
         if (section && collapsedSections.has(section)) container.classList.add('in-collapsed-section');
         attachSlideDragReorder(container, idx, thumbList);
@@ -2012,7 +1996,7 @@ export function addSlide(after = state.slides.length - 1) {
     const slide = { id: allocateSlideId(), title: `Slide ${n}`, elements: [], ...(prev && prev.section ? { section: prev.section } : {}), ...(prev && prev.master ? { master: prev.master } : {}), ...(layout ? { layout } : {}) };
     const newIdx = Math.max(0, Math.min(state.slides.length, after + 1));
     state.slides.splice(newIdx, 0, slide);
-    state.currentSlideIndex = newIdx;
+    session.currentSlideIndex = newIdx;
     setSelectedSlideIndices([newIdx]);
     setSelectedElementIndices([], null);
     markDirty();
@@ -2025,7 +2009,7 @@ export function addSlide(after = state.slides.length - 1) {
 function updateStepPreview() {
     const select = document.getElementById('step-preview');
     if (!select) return;
-    const slide = state.editingMasterIndex === null ? currentSlide() : null;
+    const slide = session.editingMasterIndex === null ? currentSlide() : null;
     const n = slide ? slideStepCount(slide) : 1;
     if (state.previewStep && state.previewStep > n) state.previewStep = null;
     select.hidden = n <= 1;
@@ -2045,10 +2029,10 @@ document.getElementById('step-preview')?.addEventListener('change', (e) => {
 
 export function selectSlide(index) {
     if (index < 0 || index >= state.slides.length) return;
-    if (index !== state.currentSlideIndex) state.previewStep = null; // each slide starts with all its steps
+    if (index !== session.currentSlideIndex) state.previewStep = null; // each slide starts with all its steps
     setEditingGroup(null);
-    state.editingMasterIndex = null;
-    state.currentSlideIndex = index;
+    session.editingMasterIndex = null;
+    session.currentSlideIndex = index;
     setSelectedSlideIndices([index]);
     setSelectedElementIndices([], null);
     renderEditor();
@@ -2056,8 +2040,8 @@ export function selectSlide(index) {
 
 export function navigateSlideByArrow(delta) {
     if (!Array.isArray(state.slides) || state.slides.length === 0) return false;
-    const nextIdx = Math.max(0, Math.min(state.slides.length - 1, state.currentSlideIndex + delta));
-    if (nextIdx === state.currentSlideIndex) return true;
+    const nextIdx = Math.max(0, Math.min(state.slides.length - 1, session.currentSlideIndex + delta));
+    if (nextIdx === session.currentSlideIndex) return true;
     selectSlide(nextIdx);
     return true;
 }
@@ -2069,13 +2053,13 @@ export function toggleSlideSelection(index) {
         if (current.length > 1) {
             current = current.filter(i => i !== index);
             setSelectedSlideIndices(current);
-            if (state.currentSlideIndex === index) {
-                state.currentSlideIndex = current[0];
+            if (session.currentSlideIndex === index) {
+                session.currentSlideIndex = current[0];
             }
         }
     } else {
         setSelectedSlideIndices([...current, index]);
-        state.currentSlideIndex = index;
+        session.currentSlideIndex = index;
     }
     setSelectedElementIndices([], null);
     renderEditor();
@@ -2083,13 +2067,13 @@ export function toggleSlideSelection(index) {
 
 export function extendSlideSelectionByArrow(delta) {
     if (!Array.isArray(state.slides) || state.slides.length === 0) return false;
-    const currentIdx = Math.max(0, Math.min(state.currentSlideIndex, state.slides.length - 1));
+    const currentIdx = Math.max(0, Math.min(session.currentSlideIndex, state.slides.length - 1));
     const nextIdx = Math.max(0, Math.min(state.slides.length - 1, currentIdx + delta));
 
     const existing = getSelectedSlideIndices();
     const merged = [...new Set([...existing, currentIdx, nextIdx])].sort((a, b) => a - b);
 
-    state.currentSlideIndex = nextIdx;
+    session.currentSlideIndex = nextIdx;
     setSelectedSlideIndices(merged);
     setSelectedElementIndices([], null);
     renderEditor();
@@ -2107,13 +2091,13 @@ export function deleteSelectedSlides(showFlash = true) {
 
     if (remaining.length === 0) {
         state.slides = [{ id: allocateSlideId(), title: 'Slide 1', elements: [] }];
-        state.currentSlideIndex = 0;
+        session.currentSlideIndex = 0;
         setSelectedSlideIndices([0]);
     } else {
         state.slides = remaining;
         const firstDeleted = Math.min(...toDelete);
-        state.currentSlideIndex = Math.max(0, Math.min(firstDeleted, state.slides.length - 1));
-        setSelectedSlideIndices([state.currentSlideIndex]);
+        session.currentSlideIndex = Math.max(0, Math.min(firstDeleted, state.slides.length - 1));
+        setSelectedSlideIndices([session.currentSlideIndex]);
     }
 
     setSelectedElementIndices([], null);

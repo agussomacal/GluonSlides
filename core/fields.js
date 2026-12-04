@@ -77,10 +77,16 @@ export function contextForSlide(source, p = state) {
     return { source, number: n.first.get(source) || source + 1, total: n.total };
 }
 
+/** The slide being edited in the open project (the editor's session says: editor-core/session.js). */
+let editedSlide = () => 0;
+export function setEditedSlide(fn) {
+    editedSlide = fn;
+}
+
 function currentContext(p = state) {
     if (context) return context;
-    // Editing a master: show the values of the first slide using it.
-    return contextForSlide(Math.max(0, p.currentSlideIndex || 0), p);
+    // Editing a master: show the values of the current slide.
+    return contextForSlide(Math.max(0, (p === state ? editedSlide() : 0) || 0), p);
 }
 
 /** Markdown-safe text (field values are plain text: a $ is a dollar, not math). */

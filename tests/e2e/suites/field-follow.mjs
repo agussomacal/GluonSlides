@@ -29,7 +29,7 @@ const GL = `.project {F} version:2 width:1920 height:1080
 `;
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { applyProjectData, parseProjectContent, state } = await import('/core/state.js');
+    const { applyProjectData, parseProjectContent, state } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
     state.gridSize = 0;
     (await import('/editor/editor.js')).selectSlide(0);
@@ -52,7 +52,7 @@ check('a condition: everything (pick, mu, runcol…)', ['pick', 'mu', 'runcol.ad
 
 // select the shape
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     const i = state.slides[0].elements.findIndex(e => e.id === 4);
     setSelectedElementIndices([i], i);
     (await import('/editor/editor.js')).renderEditor();
@@ -72,7 +72,7 @@ await page.press('.follow-formula', 'Escape'); // the list closed (the box stays
 await page.fill('.follow-formula', '=100 + 10*mu');
 await page.press('.follow-formula', 'Enter');
 await page.waitForTimeout(200);
-const xNow = await app(async () => { const el = (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 4); return [el.formulas && el.formulas.x, el.x]; });
+const xNow = await app(async () => { const el = (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 4); return [el.formulas && el.formulas.x, el.x]; });
 check('…Enter: X follows mu (130)', xNow[0] === '100 + 10*mu' && xNow[1] === 130, xNow);
 
 // the fill colour: colours only; inside runcol[ what picks
@@ -94,7 +94,7 @@ const typedPick = await app(() => document.querySelector('.follow-formula')?.val
 check('…Enter takes it: =runcol[pick]', typedPick === '=runcol[pick]', typedPick);
 await page.press('.follow-formula', 'Enter');
 await page.waitForTimeout(200);
-const bgNow = await app(async () => { const el = (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 4); const v = (await import('/core/variables.js')).allVariables(); return [el.formulas && el.formulas.bg, el.bg, v['runcol.adam']]; });
+const bgNow = await app(async () => { const el = (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 4); const v = (await import('/core/variables.js')).allVariables(); return [el.formulas && el.formulas.bg, el.bg, v['runcol.adam']]; });
 check('…the fill follows the run picked', bgNow[0] === 'runcol[pick]' && bgNow[1] === bgNow[2], bgNow);
 
 // Stop following: the formula goes, the value stays
@@ -104,12 +104,12 @@ const menu2 = await app(() => [...document.querySelectorAll('.gl-field-menu butt
 check('right-click a field that follows: Edit its formula…, Stop following', menu2.length === 2 && /Edit its formula/.test(menu2[0]) && /Stop following/.test(menu2[1]), menu2);
 await page.click('.gl-field-menu [data-field-op="stop"]');
 await page.waitForTimeout(200);
-const stopped = await app(async () => { const el = (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 4); return [el.formulas && el.formulas.x, el.x]; });
+const stopped = await app(async () => { const el = (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 4); return [el.formulas && el.formulas.x, el.x]; });
 check('…Stop following: no formula, X stays at 130', !stopped[0] && stopped[1] === 130, stopped);
 
 // a plot layer's setting
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     const i = state.slides[0].elements.findIndex(e => e.id === 6);
     setSelectedElementIndices([i], i);
     (await import('/editor/editor.js')).renderEditor();
@@ -125,7 +125,7 @@ await page.press('.follow-formula', 'Escape'); // the list closed (the box stays
 await page.fill('.follow-formula', '=10 + mu');
 await page.press('.follow-formula', 'Enter');
 await page.waitForTimeout(200);
-const code = await app(async () => (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 6).code);
+const code = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 6).code);
 check('…Enter: bins:"=10 + mu" in the layer', code.startsWith('.hist bins:"=10 + mu" samples:500'), code);
 
 // a field that can't follow: the usual menu
@@ -153,7 +153,7 @@ const after = await app(() => Boolean(document.querySelector('.formula-menu')));
 check('a formula list whose field was redrawn away: Esc closes it', opened && !after, { opened, after });
 // the text list (.na… while editing a text): its box redrawn, then Esc / a click outside
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.push({ type: 'text', id: 30, x: 100, y: 700, width: 900, height: 80, fontSize: 30, content: 'Value ' });
     (await import('/editor/editor.js')).redrawCanvas();
 });
@@ -165,7 +165,7 @@ await page.keyboard.type(' .m');
 await page.waitForTimeout(150);
 const textList = await app(() => [...document.querySelectorAll('.cite-menu [data-index]')].map(r => r.textContent.trim()).slice(0, 3));
 check('typing " .m" in a text: the variables listed', textList.some(t => t.startsWith('.mu')), textList);
-await app(async () => { const { state } = await import('/core/state.js'); (await import('/editor/editor.js')).redrawCanvas(); });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); (await import('/editor/editor.js')).redrawCanvas(); });
 await page.waitForTimeout(150);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(100);

@@ -23,13 +23,13 @@ const GL = `.project {Circles} version:2 width:1920 height:1080 grid:0 nextid:80
 await page.goto(`${BASE_URL}/index.html`);
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, applyProjectData, parseProjectContent } = await import('/core/state.js');
+    const { state, applyProjectData, parseProjectContent } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
     (await import('/editor/editor.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
-const els = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements)));
-const saved = () => app(async () => (await import('/core/state.js')).serializeProject());
+const els = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
+const saved = () => app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 
 // the slider's start was 0, outside 1…5: it starts at 1
 const vars = await app(async () => (await import('/core/variables.js')).startingVariables());
@@ -51,7 +51,7 @@ text = await saved();
 check('…the file still says cx:960 cy:500 r:"=40*s"', text.includes('cx:960 cy:500 r:"=40*s"'));
 
 // moving the plain circle moves its centre; resizing changes its radius
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
 const b = await page.locator('#slide-canvas [data-element-id="4"]').boundingBox();
 await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
 await page.mouse.down();
@@ -61,7 +61,7 @@ await page.waitForTimeout(200);
 e = await els();
 check('dragged right: cx grows, cy and r stay', e[2].cx > 300 && e[2].cy === 300 && e[2].r === 100 && Math.abs(e[2].x - (e[2].cx - 100)) < 0.01, [e[2].cx, e[2].cy, e[2].r, e[2].x]);
 // the panel: radius and centre fields; typing a radius grows it about its centre
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([2], 2); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([2], 2); (await import('/editor/editor.js')).renderEditor(); });
 await page.waitForTimeout(100);
 const fields = await app(() => ['r', 'cx', 'cy'].map(k => document.querySelector(`#properties-body input[data-prop="${k}"]`)?.value));
 check('the panel: Radius, Centre x, Centre y', fields[0] === '100' && Number(fields[1]) === e[2].cx && fields[2] === '300', fields);
@@ -78,9 +78,9 @@ check('a formula for the radius, typed: =30·s + 10 → 100 at s = 3', e[2].form
 
 // switching a rectangle to a circle: a square about its centre
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.push({ type: 'shape', id: 9, x: 1300, y: 100, width: 300, height: 200, bg: '#bbf7d0' });
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.setSelectedElementIndices([3], 3);
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -97,7 +97,7 @@ check('…and back to a rectangle: no centre and radius left', e[3].kind === 're
 // the Circle of the Shapes menu makes one
 const made = await app(async () => {
     await (await import('/editor/editor.js')).addElement('shape', 'circle');
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     const el = state.slides[0].elements[state.slides[0].elements.length - 1];
     return { kind: el.kind, r: el.r, cx: el.cx, w: el.width };
 });
@@ -126,7 +126,7 @@ check('export: no script errors', !expErrors.length, expErrors.join(' | '));
 await exp.close();
 
 // a slider's range changed in the panel: its start follows into it
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
 await page.waitForTimeout(100);
 await page.fill('#properties-body input[data-prop="min"]', '2');
 await page.waitForTimeout(150);

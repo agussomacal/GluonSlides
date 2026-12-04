@@ -17,13 +17,13 @@ types/              document types (.project … type:slides): the directives th
   slides/lang.js    slides: .master, .section, .slide, .notes, read and written (no state, no DOM)
 
 core/               the model and what works on it (no editor UI)
-  state.js          app state, undo/redo, autosave, the .gl <-> state boundary
+  state.js          the open document (`state`) and the .gl <-> state boundary
   project.js        a project as an object of its own (from a .gl and its files), not opened
   registry.js       element plugin registry + contract validation
   gl/glformat.js    the .gl format: serializer and parser, driven by each element's gl block
                     and by the file's document type
   gl/doctypes.js    the document type registry and its contract
-  render.js         shared styling, Markdown/KaTeX rendering, grid
+  render.js         shared styling, Markdown/KaTeX rendering
   textCommands.js   \textcolor, \highlight, \textbf ... and text macros in text
   fields.js         \slidenumber, \sectiontitle, \tableofcontents ...
   citations.js      BibTeX parsing, \cite and \printbibliography
@@ -53,6 +53,11 @@ core/               the model and what works on it (no editor UI)
   shortcuts.js      the changeable keyboard shortcuts (commands, default keys, matching)
   pyApi.js          the Python side (window.pywebview.api): there, or awaited
   prefs.js          interface choices kept between runs (panes, shortcuts, tour seen)
+editor-core/        the editing session of the open document, for any document type
+                    (imports core/ only); index.js is its API
+  session.js        where the editor is (slide, master, entered group) and the selection
+  history.js        undo / redo
+  saving.js         markDirty() after each edit, autosave, the save indicator
 editor/             the editing UI
   editor.js         canvas, thumbnails, properties panel, slide operations;
                     provides elements' editing with its services (elements/host.js)
@@ -65,6 +70,7 @@ editor/             the editing UI
   formatBar.js      the bar over selected words (bold, italic, colours)
   textAutocomplete.js  the suggestion list in text boxes (the bodyText providers)
   fileDrop.js       files dropped on the window
+  projectChrome.js  the project-wide controls (theme, slide size, grid, citation style), canvas grid
   inspector/        the .gl source view (bottom drawer)
     index.js          drawer + two-way sync with the canvas; goes where a Ctrl+click points
     providers/        what the code editor knows of the project, registered in order (index.js):
@@ -147,7 +153,9 @@ So far the editor itself is the slides editor: a second type (a board, a long pa
 
 `tests/e2e/suites/architecture.mjs` reads every module's imports and checks the rules the code is moving towards:
 
-- `core/` doesn't import `editor/`, `ui/`, `elements/` or `export/`;
+- `core/` doesn't import `editor/`, `editor-core/`, `ui/`, `elements/` or `export/`;
+- `editor-core/` imports `core/` only (it is the same for any document type);
+- no module reads the editing session off the document (`state.selectedElementIndex`…: it is `session.selectedElementIndex`);
 - `elements/` don't import `ui/` or `editor/`;
 - `export/` uses `core/` only; `present/` (the viewer) imports nothing of the app;
 - the code editor (`code-editor/`) imports nothing outside its folder, even through other modules: what it knows of a document comes from providers;
@@ -161,6 +169,10 @@ There are no breaches today: `tests/e2e/architecture-known.txt` is empty, and mu
 The open project is `state` (`core/state.js`), but what draws and exports doesn't assume it: those functions take the project as their last parameter, `p`, which defaults to `state` (`resolveColor(v, p)`, `forDrawing(el, p)`, `resolveVars(text, p)`, `exportElementMarkup(el, p)`, `renderContext(mode, p)`, `getExportHtmlString(options, p)`…). The editor leaves it out; a compile passes the project it builds. `core/project.js` builds one without opening it: `projectFromText(gl, { path })`, then `loadProjectFiles(p)` for macros.tex, the bibliography, imported libraries, variable files, fonts and images (`loadProject(path)` does both). What is kept between draws is kept per project: the numbering on the project object, data and variable files by project folder, render contexts and measured text heights in a `WeakMap` by project. Images: the open project's come from the figure module, another's from `p.images`.
 
 When you add code on the drawing path, take `p` and pass it on rather than reading `state`. `tests/e2e/suites/project-object.mjs` exports a deck from its object while a project with clashing names (palette, styles, macros, variables, TeX macros, bibliography, slide size, dark mode) is open, and compares it with the deck opened and exported; a `state.` left on the way makes it fail.
+
+## The document and its editing session
+
+`state` (`core/state.js`) is the open document only: what is saved, as any project object. Where the editor is in it and what it does with it are the **session**'s (`editor-core/session.js`): the slide shown (`session.currentSlideIndex`), the master being edited, the group entered, the selection, the undo history (`editor-core/history.js`) and whether it changed since saved (`editor-core/saving.js`: `markDirty()` after every edit). Each tab keeps a document and a session (`ui/tabs.js`); the clipboards and the recent projects belong to neither (`editor/clipboard.js`, `ui/project.js`). After loading data into the document (`applyProjectData`), the editor puts its session back: `resetSelection()` (the first slide) or `resetSelection({ reset: false })` (the same slide). Core modules that need the editor's position are told it rather than reading it (`setEditedSlide` in `core/fields.js`: which slide a field drawn outside a slide's context is on).
 
 ## The code editor and its providers
 

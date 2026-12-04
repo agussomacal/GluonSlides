@@ -37,7 +37,7 @@ await page.addInitScript(() => {
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.projectFolder = '/home/me/talk';
     state.gridSize = 0;
     const big = (x) => ({ type: 'path', x, y: 100, width: 300, height: 200, stroke: '#123456', strokeWidth: 3, closed: 'yes', fill: '#abcdef', points: Array.from({ length: 30 }, (_, i) => [0.5 + 0.5 * Math.cos(i / 30 * 6.283), 0.5 + 0.5 * Math.sin(i / 30 * 6.283)]) });
@@ -58,7 +58,7 @@ check('Project files offers to move the big drawings (2 paths over 20 points)', 
 await page.click('[data-pf-drawings]');
 await page.waitForTimeout(300);
 const moved = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     return {
         s1: state.slides[0].elements.map(e => e.type + (e.ref ? `:${e.ref}` : '')),
         s2: state.slides[1].elements.map(e => ({ type: e.type, ref: e.ref, width: e.width, step: e.step })),
@@ -71,7 +71,7 @@ check('…the same drawing at another size, with its step: the same definition',
 check('…defined once in drawings.gl, imported by the project', moved.defs.length === 1 && moved.defs[0].points === 30 && moved.imports.includes('drawings.gl'), moved);
 const lib = await app(() => window.__saved['drawings.gl'] || '');
 check('…drawings.gl written: .define {drawing-1} with its outline', /\.define \{drawing-1\} width:300 height:200/.test(lib) && /\.element\.path name:outline/.test(lib), lib.slice(0, 160));
-const gl = await app(async () => (await import('/core/state.js')).serializeProject());
+const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('…the slide keeps one line: .macro.drawing-1 … (no points)', /\.import \{drawings\.gl\}/.test(gl) && /\.macro\.drawing-1 id:2 x:100 y:100 width:300 height:200/.test(gl) && !/0\.9\d+ 0\.\d+\n\t0\.9/.test(gl), gl.split('\n').filter(l => /drawing|import/.test(l)));
 await app(() => document.querySelector('[data-pf-close]')?.click());
 await page.waitForTimeout(150);
@@ -80,7 +80,7 @@ check('…and it still draws', drawn);
 
 // ---------- a path from a CSV ----------
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.push({ type: 'path', id: 20, x: 200, y: 500, width: 400, height: 100, stroke: '#000', strokeWidth: 2, points: [[0, 0], [1, 1]] });
     setSelectedElementIndices([2], 2);
     (await import('/editor/editor.js')).renderEditor();
@@ -89,7 +89,7 @@ await page.waitForTimeout(200);
 await page.click('#properties-body [data-path-op="link"]');
 await page.waitForTimeout(400);
 const linked = await app(async () => {
-    const el = (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 20);
+    const el = (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 20);
     return { data: el.data, original: el.original, height: el.height, d: document.querySelector('#slide-canvas [data-element-id="20"] svg path')?.getAttribute('d'), info: document.querySelector('#properties-body .layer-file .prop-hint')?.textContent };
 });
 check('📄 Points from a CSV file…: linked (copied, followed), the box in the proportions of its first two numeric columns (t: 3, x: 2)', linked.data === 'data/outline.csv' && linked.original === '/home/me/exp/outline.csv' && linked.height === 267 && linked.info === '4 points', linked);
@@ -99,7 +99,7 @@ await page.selectOption('#properties-body select[data-prop="ycol"]', 'y');
 await page.waitForTimeout(200);
 const d2 = await app(() => document.querySelector('#slide-canvas [data-element-id="20"] svg path')?.getAttribute('d'));
 check('…x and y columns: a rectangle, y up (the first point at the bottom left)', d2 === 'M0,267 L400,267 L400,0 L0,0', d2);
-const glPath = await app(async () => (await import('/core/state.js')).serializeProject().split('\n').filter(l => l.includes('id:20')));
+const glPath = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => l.includes('id:20')));
 check('…in the file: data:… xcol:x ycol:y, no list of points', glPath.length === 1 && /data:data\/outline\.csv/.test(glPath[0]) && /xcol:x ycol:y/.test(glPath[0]), glPath);
 // the file rewritten: the path follows
 await app(() => { window.__outline = { header: ['t', 'x', 'y'], rows: [['0', '0', '0'], ['1', '1', '1'], ['2', '2', '0']], total: 3, mtime: 2 }; });
@@ -108,7 +108,7 @@ const d3 = await app(() => document.querySelector('#slide-canvas [data-element-i
 check('…the file rewritten: the path follows (a triangle)', d3 === 'M0,267 L200,0 L400,267', d3);
 await page.click('#properties-body [data-path-op="unlink"]');
 await page.waitForTimeout(200);
-const unlinked = await app(async () => { const el = (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 20); return { data: el.data, points: el.points }; });
+const unlinked = await app(async () => { const el = (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 20); return { data: el.data, points: el.points }; });
 check('✕: its points kept as they are, without the file', unlinked.data === undefined && JSON.stringify(unlinked.points) === '[[0,1],[0.5,0],[1,1]]', unlinked);
 
 check('no page errors', errors.length === 0, errors);

@@ -34,7 +34,7 @@ const GL = `.slide {Colours} id:1
 `;
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { applyProjectData, parseProjectContent, state } = await import('/core/state.js');
+    const { applyProjectData, parseProjectContent, state } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
     state.gridSize = 0;
     (await import('/editor/editor.js')).selectSlide(0);
@@ -80,7 +80,7 @@ check('choosing ngd: the shape turns ngd\'s colour', (await fill(4)) === rgb(inf
 
 // only:"=pick": the legend lists just the run the choice picked
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     (await import('/core/variables.js')).resetLiveValues();
     state.slides[0].elements[0].only = '=pick';
     (await import('/editor/editor.js')).redrawCanvas();
@@ -97,7 +97,7 @@ await app(async () => { (await import('/core/variables.js')).resetLiveValues(); 
 
 // ---------- text coloured by a colour key ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     (await import('/core/variables.js')).resetLiveValues();
     state.slides[0].elements[0].only = '';
     state.slides[0].elements.push({ type: 'text', id: 40, x: 100, y: 850, width: 900, height: 80, fontSize: 30, content: 'A \\textcolor{.runcol.sgd}{**word**} and \\textcolor{.runcol.ngd}{$x^2 + y^2 = r^2$}' });
@@ -133,17 +133,17 @@ const typedKey = await app(() => document.querySelector('#slide-canvas [data-ele
 check('…clicking one: \\textcolor{.runcol.adam}{…}', typedKey.startsWith('\\textcolor{.runcol.adam}{A}'), typedKey.slice(0, 60));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(150);
-await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => e.id !== 40); state.slides[0].elements[0].only = '=pick'; (await import('/editor/editor.js')).redrawCanvas(); });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements = state.slides[0].elements.filter(e => e.id !== 40); state.slides[0].elements[0].only = '=pick'; (await import('/editor/editor.js')).redrawCanvas(); });
 
 // ---------- the panel ----------
 await app(async () => {
-    const { setSelectedElementIndices } = await import('/core/state.js');
+    const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     (await import('/core/variables.js')).resetLiveValues();
     setSelectedElementIndices([0], 0);
     (await import('/editor/editor.js')).renderEditor();
 });
 await page.waitForTimeout(200);
-const keysOf = () => app(async () => (await import('/core/state.js')).state.slides[0].elements[0].entries);
+const keysOf = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[0].entries);
 await page.click('[data-ck-op="down"][data-i="0"]');
 await page.waitForTimeout(150);
 check('↓: adam after sgd (the order written, sgd keeps its colour)', (await keysOf()) === 'sgd: #000000\nadam\nngd', await keysOf());
@@ -158,10 +158,10 @@ const shuffled = (await keysOf()).split('\n');
 check('🔀 Shuffle: every key, in some order, no colour set by hand', shuffled.length === 3 && ['adam', 'sgd', 'ngd'].every(k => shuffled.includes(k)), shuffled);
 
 // ---------- the file ----------
-const gl = await app(async () => (await import('/core/state.js')).serializeProject());
+const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('.gl: the colour key with its body; bg:"=runcol[pick]" written as a formula', /\.element\.colorkey id:2 [^\n]*var:runcol[^\n]*keys:"adam, sgd, ngd"/.test(gl) && gl.includes('bg:"=runcol[pick]"') && gl.includes('colors:runcol'), gl.split('\n').filter(l => /colorkey|runcol/.test(l)));
 const reread = await app(async (text) => {
-    const { parseProjectContent } = await import('/core/state.js');
+    const { parseProjectContent } = await import('/tests/e2e/page-api.js');
     const data = parseProjectContent(text);
     const shape = data.slides[0].elements.find(e => e.id === 4);
     return { formulas: shape.formulas, bg: shape.bg };
@@ -169,7 +169,7 @@ const reread = await app(async (text) => {
 check('…read back: the formula kept (not a colour)', reread.formulas && reread.formulas.bg === 'runcol[pick]', reread);
 
 // Follow a variable on a shape: its colours listed
-await app(async () => { const { state } = await import('/core/state.js'); (await import('/ui/followVariable.js')).openFollow(state.slides[0].elements.find(e => e.id === 4), { x: 300, y: 200 }); });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); (await import('/ui/followVariable.js')).openFollow(state.slides[0].elements.find(e => e.id === 4), { x: 300, y: 200 }); });
 await page.waitForTimeout(100);
 const followRows = await app(() => [...document.querySelectorAll('.follow-item span:first-child')].map(s => s.textContent));
 check('Follow a variable… on a shape: its colours too', followRows.includes('Fill colour') && followRows.includes('Border colour'), followRows);
@@ -177,7 +177,7 @@ await page.keyboard.press('Escape');
 
 // ---------- the colour picker: ƒ Follow a variable ----------
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     const i = state.slides[0].elements.findIndex(e => e.id === 4);
     setSelectedElementIndices([i], i);
     (await import('/editor/editor.js')).renderEditor();
@@ -191,12 +191,12 @@ const pop = await app(() => ({ title: [...document.querySelectorAll('#color-popo
 check('…its picker: ƒ Follow a variable, the colour key\'s colours, the formula', pop.title.includes('ƒ Follow a variable') && JSON.stringify([...pop.chips].sort()) === `["=runcol['adam']","=runcol['ngd']","=runcol['sgd']"]` && pop.input === '=runcol[pick]', pop);
 await page.click(`#color-popover [data-follow="=runcol['ngd']"]`);
 await page.waitForTimeout(200);
-const shapeF = await app(async () => (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 4).formulas);
+const shapeF = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 4).formulas);
 check('…a click on ngd\'s colour: bg:"=runcol[\'ngd\']"', shapeF && shapeF.bg === "runcol['ngd']", shapeF);
 await page.keyboard.press('Escape');
 // a plot layer's colour, from the picker
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     const p = state.slides[0].elements.find(e => e.id === 5);
     p.code = '.curve\ny = x';
     const i = state.slides[0].elements.indexOf(p);
@@ -208,7 +208,7 @@ await page.click('#properties-body .color-field[data-layer-field="color"]');
 await page.waitForTimeout(150);
 await page.click(`#color-popover [data-follow="=runcol['sgd']"]`);
 await page.waitForTimeout(250);
-const layerCode = await app(async () => (await import('/core/state.js')).state.slides[0].elements.find(e => e.id === 5).code);
+const layerCode = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 5).code);
 check('a plot layer\'s colour from the picker: color:"=runcol[\'sgd\']"', layerCode.startsWith(`.curve color:"=runcol['sgd']"`), layerCode);
 const curveStroke = await app(async () => ({ drawn: document.querySelector('#slide-canvas [data-element-id="5"] svg path[stroke-linejoin]')?.getAttribute('stroke'), sgd: (await import('/core/variables.js')).allVariables()['runcol.sgd'] }));
 check('…drawn in sgd\'s colour', curveStroke.drawn === curveStroke.sgd, curveStroke);
@@ -217,7 +217,7 @@ check('…its field: ƒ runcol[\'sgd\']', layerField === "ƒ runcol['sgd']", lay
 await page.keyboard.press('Escape');
 // Colours from: the colour keys
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.find(e => e.id === 5).code = '.line group:run colors:runcol show:"=runcol.shown"\nrun, step, loss\nadam, 1, 1\nadam, 2, 2\nsgd, 1, 2\nsgd, 2, 1\nngd, 1, 0.5\nngd, 2, 0.7';
     state.slides[0].elements.find(e => e.id === 4).formulas.bg = 'runcol[pick]';
     (await import('/editor/editor.js')).renderEditor();
@@ -227,7 +227,7 @@ const colorsFrom = await app(() => [...document.querySelectorAll('#properties-bo
 check('Colours from: a list of the colour keys', JSON.stringify(colorsFrom) === '["the plot\'s own","🎨 runcol*"]', colorsFrom);
 
 // ---------- the exported HTML ----------
-await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements[0].entries = 'sgd: #000000'; (await import('/core/variables.js')).resetLiveValues(); (await import('/editor/editor.js')).redrawCanvas(); });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements[0].entries = 'sgd: #000000'; (await import('/core/variables.js')).resetLiveValues(); (await import('/editor/editor.js')).redrawCanvas(); });
 await page.waitForTimeout(200);
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString({ localAssets: true }));
 const exp = await browser.newPage({ viewport: { width: 1400, height: 900 } });

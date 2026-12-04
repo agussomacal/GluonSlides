@@ -53,7 +53,7 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 const open = (p) => app(async (p) => (await import('/ui/project.js')).openProjectByPath(p), p);
 const tabs = () => app(async () => (await import('/ui/tabs.js')).tabList());
-const st = () => app(async () => { const { state } = await import('/core/state.js'); return { name: state.projectName, titles: state.slides.map(s => s.title), path: state.projectPath }; });
+const st = () => app(async () => { const { state } = await import('/tests/e2e/page-api.js'); return { name: state.projectName, titles: state.slides.map(s => s.title), path: state.projectPath }; });
 
 await open('/p/Alpha/Alpha.gl');
 await page.waitForTimeout(300);
@@ -68,7 +68,7 @@ check('…showing Beta', (await st()).titles[0] === 'Beta one');
 await page.click('.project-tab[data-tab="0"]');
 await page.waitForTimeout(300);
 check('back to Alpha', (await st()).titles[0] === 'Alpha one' && (await tabs())[0].active);
-await app(async () => { const m = await import('/core/state.js'); m.state.slides[0].title = 'Alpha edited'; m.markDirty(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].title = 'Alpha edited'; m.markDirty(); });
 await page.click('.project-tab[data-tab="1"]');
 await page.waitForTimeout(300);
 check('leaving a tab saves its project', (await app(() => window.__saved)).includes('/p/Alpha/Alpha.gl'));
@@ -80,17 +80,17 @@ await page.waitForTimeout(200);
 check('opening a project that is open: its tab, no new one', (await tabs()).length === 2 && (await tabs())[0].active);
 
 // copy in Alpha, paste in Beta
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0, 1, 2], 2); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1, 2], 2); (await import('/editor/editor.js')).renderEditor(); });
 await page.mouse.click(5, 450); // focus the page outside text fields
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0, 1, 2], 2); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1, 2], 2); });
 await page.keyboard.press('Control+c');
 await page.click('.project-tab[data-tab="1"]');
 await page.waitForTimeout(300);
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([], null); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); });
 await page.keyboard.press('Control+v');
 await page.waitForTimeout(600);
 const pasted = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     const els = state.slides[0].elements;
     return { types: els.map(e => e.type), fig: els.find(e => e.type === 'figure'), macro: Object.keys(state.macros), styles: state.styles, palette: state.palette };
 });
@@ -113,7 +113,7 @@ check('Ctrl+Tab: the next tab', (await tabs())[1].active && (await st()).titles[
 
 // closing saves and shows the other
 const savedBefore = (await app(() => window.__saved)).length;
-await app(async () => { const m = await import('/core/state.js'); m.state.slides[0].title = 'Beta edited'; m.markDirty(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].title = 'Beta edited'; m.markDirty(); });
 await page.click('.project-tab[data-tab="1"] .project-tab-close');
 await page.waitForTimeout(300);
 t = await tabs();

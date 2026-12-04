@@ -7,22 +7,7 @@
 import { remapConnectors } from '../core/connectors.js';
 import { clipboardSourceNow, fromAnotherProject, bringAlong } from './projectTransfer.js';
 import { busy } from '../ui/busy.js';
-import {
-    state,
-    markDirty,
-    flashSaveIndicator,
-    getSelectedElementIndices,
-    setSelectedElementIndices,
-    getSelectedSlideIndices,
-    setSelectedSlideIndices,
-    undo,
-    redo,
-    allocateSlideId,
-    activeElements,
-    reassignIdsDeep,
-    currentSlide,
-    pyApi,
-} from '../core/state.js';
+import { state, allocateSlideId, reassignIdsDeep, pyApi } from '../core/state.js';
 import {
     renderEditor,
     deleteSelectedElements,
@@ -38,7 +23,13 @@ import {
     reorderSelected,
     toggleLockSelected,
 } from './editor.js';
-import { syncProjectChrome } from '../core/render.js';
+import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import {
+    session, getSelectedElementIndices, setSelectedElementIndices, getSelectedSlideIndices,
+    setSelectedSlideIndices, activeElements, currentSlide,
+} from '../editor-core/session.js';
+import { undo, redo } from '../editor-core/history.js';
+import { syncProjectChrome } from './projectChrome.js';
 import { withDefaults } from '../core/defaults.js';
 import { addImageFile, addImageData, addImagePath } from '../elements/figure/figure.js';
 import { rowsFromClipboardText } from '../elements/table/table.js';
@@ -60,6 +51,12 @@ function syncUiAfterHistoryChange() {
     renderEditor();
 }
 
+/**
+ * What was copied, app-wide (every tab pastes it; projectTransfer.js
+ * brings files along from another project): elements or slides.
+ */
+const clipboard = { elements: null, slides: null, source: null };
+
 function copySelectionToClipboard() {
     const slide = currentSlide();
     const selectedElIndices = getSelectedElementIndices();
@@ -70,24 +67,24 @@ function copySelectionToClipboard() {
             .filter(Boolean)
             .map(el => JSON.parse(JSON.stringify(el)));
         if (copiedEls.length > 0) {
-            state.elementClipboard = copiedEls;
-            state.slideClipboard = null;
-            state.clipboardSource = clipboardSourceNow(); // pasted in another tab: files come along
+            clipboard.elements = copiedEls;
+            clipboard.slides = null;
+            clipboard.source = clipboardSourceNow(); // pasted in another tab: files come along
             return {kind: 'elements', count: copiedEls.length};
         }
         return null;
     }
 
-    const selectedSlideIdxList = state.editingMasterIndex !== null ? [] : getSelectedSlideIndices();
+    const selectedSlideIdxList = session.editingMasterIndex !== null ? [] : getSelectedSlideIndices();
     if (selectedSlideIdxList.length > 0) {
         const copiedSlides = selectedSlideIdxList
             .map(idx => state.slides[idx])
             .filter(Boolean)
             .map(s => JSON.parse(JSON.stringify(s)));
         if (copiedSlides.length > 0) {
-            state.slideClipboard = copiedSlides;
-            state.elementClipboard = null;
-            state.clipboardSource = clipboardSourceNow();
+            clipboard.slides = copiedSlides;
+            clipboard.elements = null;
+            clipboard.source = clipboardSourceNow();
             return {kind: 'slides', count: copiedSlides.length};
         }
     }
@@ -104,7 +101,7 @@ export function initKeyboardShortcuts() {
         const hasCtrlOrCmd = e.ctrlKey || e.metaKey;
         // Editing a master slide: no slide-level shortcuts (navigate,
         // delete or paste slides); Esc leaves the master.
-        const onMaster = state.editingMasterIndex !== null;
+        const onMaster = session.editingMasterIndex !== null;
 
         // The changeable shortcuts (core/shortcuts.js): group, layers, lock, undo...
         if (matches(e, 'group') || matches(e, 'ungroup')) {
@@ -279,13 +276,13 @@ function remapGlueRefs(copies, idMap, existing = []) {
 
 /** Pastes the objects or slides copied in the app (Ctrl+V without an image). */
 async function pasteInternal(onMaster, slide) {
-    if (Array.isArray(state.elementClipboard) && state.elementClipboard.length > 0 && slide) {
+    if (Array.isArray(clipboard.elements) && clipboard.elements.length > 0 && slide) {
         const pastedIndices = [];
-        const copies = state.elementClipboard.map(el => JSON.parse(JSON.stringify(el)));
+        const copies = clipboard.elements.map(el => JSON.parse(JSON.stringify(el)));
         // From another project (tab): its figures, tables, macros and styles come along,
         // and the objects keep their place (a duplicate here would be offset).
-        const other = fromAnotherProject(state.clipboardSource);
-        const missing = other ? await busy('Copying the files they use…', bringAlong(copies, state.clipboardSource)) : [];
+        const other = fromAnotherProject(clipboard.source);
+        const missing = other ? await busy('Copying the files they use…', bringAlong(copies, clipboard.source)) : [];
         // Paste mints fresh IDs (copy keeps the original's identity); connectors
         // among the pasted objects attach to the pasted copies (core/connectors.js).
         const idMap = new Map();
@@ -308,16 +305,16 @@ async function pasteInternal(onMaster, slide) {
         return;
     }
 
-    if (!onMaster && Array.isArray(state.slideClipboard) && state.slideClipboard.length > 0) {
-        const insertAfter = Math.max(0, Math.min(state.currentSlideIndex, state.slides.length - 1));
+    if (!onMaster && Array.isArray(clipboard.slides) && clipboard.slides.length > 0) {
+        const insertAfter = Math.max(0, Math.min(session.currentSlideIndex, state.slides.length - 1));
         const pastedSlideIndices = [];
-        const slideCopies = state.slideClipboard.map(s => JSON.parse(JSON.stringify(s)));
-        const otherProject = fromAnotherProject(state.clipboardSource);
+        const slideCopies = clipboard.slides.map(s => JSON.parse(JSON.stringify(s)));
+        const otherProject = fromAnotherProject(clipboard.source);
         if (otherProject) {
-            await busy('Copying the files they use…', bringAlong(slideCopies.flatMap(s => s.elements || []), state.clipboardSource));
+            await busy('Copying the files they use…', bringAlong(slideCopies.flatMap(s => s.elements || []), clipboard.source));
         }
         slideCopies.forEach((newSlide, offset) => {
-            const templateSlide = state.slideClipboard[offset];
+            const templateSlide = clipboard.slides[offset];
             newSlide.id = allocateSlideId();
             if (!otherProject) newSlide.title = `${templateSlide.title || 'Slide'} (Copy)`;
             // Pasted slides carry their elements with their original
@@ -331,7 +328,7 @@ async function pasteInternal(onMaster, slide) {
             pastedSlideIndices.push(targetIdx);
         });
 
-        state.currentSlideIndex = pastedSlideIndices[0];
+        session.currentSlideIndex = pastedSlideIndices[0];
         setSelectedSlideIndices(pastedSlideIndices);
         setSelectedElementIndices([], null);
         markDirty();

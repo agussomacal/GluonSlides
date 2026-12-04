@@ -7,7 +7,7 @@
 //   .slide {X} id:2 master:Dark      this one uses the master "Dark"
 //
 // Slides without `master:` use the first master. Masters are edited on
-// the canvas like a slide (state.editingMasterIndex, see currentSlide()).
+// the canvas like a slide (editor-core/session.js: editingMasterIndex).
 // ============================================================
 
 import { state, allocateId } from './state.js';
@@ -23,15 +23,6 @@ export function masterFor(slide, p = state) {
     const list = p === state ? masters() : (p.masters || []);
     if (slide.master) return list.find(m => m.name === slide.master) || list[0] || null;
     return list[0] || null;
-}
-
-export function isEditingMaster() {
-    return state.editingMasterIndex !== null && state.editingMasterIndex !== undefined
-        && Boolean(masters()[state.editingMasterIndex]);
-}
-
-export function editedMaster() {
-    return isEditingMaster() ? masters()[state.editingMasterIndex] : null;
 }
 
 /** Slides showing master `m`. */

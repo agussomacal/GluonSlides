@@ -37,7 +37,7 @@ await page.addInitScript(() => {
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.projectFolder = '/home/me/talk';
     state.slides = [{ id: 1, title: 'One', elements: [] }];
     state.masters = [];
@@ -45,7 +45,7 @@ await app(async () => {
     state.nextId = 10;
     (await import('/editor/editor.js')).selectSlide(0);
 });
-const el = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements[0], (k, v) => (k.startsWith('_') ? undefined : v))));
+const el = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements[0], (k, v) => (k.startsWith('_') ? undefined : v))));
 const cellBox = (r, c) => app(([r, c]) => { const n = document.querySelector(`#slide-canvas [data-r="${r}"][data-c="${c}"]`); const b = n.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [r, c]);
 const cellText = (r, c) => app(([r, c]) => document.querySelector(`#slide-canvas [data-r="${r}"][data-c="${c}"]`)?.textContent.trim(), [r, c]);
 
@@ -89,7 +89,7 @@ e = await el();
 check('Tab past the last cell adds a row; a click outside saves', e.rows.length === 4 && e.rows[2][2] === 'last' && e.rows[3][0] === 'new row', JSON.stringify(e.rows));
 
 // ---------- Picking a cell, rows and columns ----------
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
 [x, y] = await cellBox(2, 2);
 await page.mouse.click(x, y);
 await page.waitForTimeout(150);
@@ -106,7 +106,7 @@ check('− Column deletes the new column', e.rows[0].length === 3);
 
 // ---------- Styles ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[0].rows = [['Method', 'Error', 'Time'], ['NGD', '0.00123', '1.5'], ['GD', '0.0456', '2.25']];
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
 });
@@ -159,15 +159,15 @@ if (handle) {
 
 // ---------- .gl ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[0].rows[2][0] = 'a | b\nsecond line';
 });
-const gl = await app(async () => (await import('/core/state.js')).serializeProject());
+const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 const block = gl.slice(gl.indexOf('.element.table'));
 check('.gl: settings, styles and rows', /\.element\.table [^\n]*header:yes[^\n]*borders:all[^\n]*stripes:yes/.test(block)
     && /\n\t\.widths [\d.]+,[\d.]+,[\d.]+/.test(block) && block.includes('\t.col 2 align:right format:%.2e') && block.includes('\t.row 2 bold:yes')
     && block.includes('\t.cell 2,2 color:#cc0000') && block.includes('\t| Method | Error | Time |') && block.includes('| a \\| b<br>second line |'), block.slice(0, 400));
-const back = await app(async (t) => (await import('/core/state.js')).parseProjectContent(t).slides[0].elements[0], gl);
+const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0], gl);
 const now = await el();
 check('.gl: read back the same', JSON.stringify(back.rows) === JSON.stringify(now.rows) && JSON.stringify(back.styles) === JSON.stringify(now.styles)
     && JSON.stringify(back.widths) === JSON.stringify(now.widths), JSON.stringify(back.styles));
@@ -190,14 +190,14 @@ await app(async () => (await import('/elements/table/table.js')).syncLinkedTable
 await page.waitForTimeout(200);
 e = await el();
 check('when the CSV changes, the table follows', e.rows.length === 4 && e.rows[3][0] === 'NHB', JSON.stringify(e.rows));
-const gl2 = await app(async () => (await import('/core/state.js')).serializeProject());
+const gl2 = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('.gl: the link, and the cells too', gl2.includes('\t.data {data/results.csv} sync:yes original:/home/me/run/results.csv') && gl2.includes('| NHB | 0.00050 |'));
 await page.click('[data-element-action="unlink"]');
 e = await el();
 check('Unlink keeps the cells', !e.data && e.rows.length === 4);
 
 // ---------- Drawing a box; from a CSV file; from pasted cells ----------
-const last = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements.at(-1), (k, v) => (k.startsWith('_') ? undefined : v))));
+const last = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements.at(-1), (k, v) => (k.startsWith('_') ? undefined : v))));
 await textMenu('draw');
 let [d0x, d0y] = await toClient(100, 600);
 let [d1x, d1y] = await toClient(1380, 1000);
@@ -209,7 +209,7 @@ let t = await last();
 check('the preview shows the grid while drawing', guides === 3 + 3, guides);
 check('a drawn box: 4 columns × 4 rows to fit it', t.type === 'table' && t.rows.length === 4 && t.rows[0].length === 4 && Math.abs(t.x - 100) <= 3 && Math.abs(t.width - 1280) <= 4, `${t.rows.length}x${t.rows[0].length} at ${t.x} w${t.width}`);
 
-await app(async () => { (await import('/core/state.js')).state.projectFolder = '/home/me/talk'; window.__slowMs = 1000; });
+await app(async () => { (await import('/tests/e2e/page-api.js')).state.projectFolder = '/home/me/talk'; window.__slowMs = 1000; });
 const barShown = () => app(() => { const n = document.querySelector('.busy-bar'); return !!n && getComputedStyle(n).display !== 'none'; });
 await textMenu('csv');
 await page.waitForTimeout(600);
@@ -226,24 +226,24 @@ await textMenu('csv');
 await page.waitForTimeout(300);
 t = await last();
 check('a big CSV: its first 20 rows (header included), rows:20 kept', t.rows.length === 20 && t.rows[0][0] === 'step' && t.data.rows === 20, `${t.rows.length} ${JSON.stringify(t.data)}`);
-await app(async () => { const m = await import('/core/state.js'); const els = m.state.slides[0].elements; m.setSelectedElementIndices([els.length - 1], els.length - 1); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); const els = m.state.slides[0].elements; m.setSelectedElementIndices([els.length - 1], els.length - 1); (await import('/editor/editor.js')).renderEditor(); });
 check('the panel: rows from the file, of how many', (await page.inputValue('[data-table-rows]')) === '20' && (await page.textContent('#properties-body')).includes('of 5001'));
 await page.fill('[data-table-rows]', '5');
 await page.dispatchEvent('[data-table-rows]', 'change');
 await page.waitForTimeout(300);
 t = await last();
 check('fewer rows from the file', t.rows.length === 5 && t.data.rows === 5, t.rows.length);
-const bigGl = await app(async () => (await import('/core/state.js')).serializeProject());
+const bigGl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('.gl: .data … rows:5', /\t\.data \{data\/results\.csv\} sync:yes original:\S+ rows:5/.test(bigGl));
 await app(() => { window.__csv = window.__savedCsv; });
 
-const before = await app(async () => (await import('/core/state.js')).state.slides[0].elements.length);
+const before = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.length);
 await app(() => { window.__clip = { text: 'a;b;c\n1;"2;5";3\n' }; });
 await textMenu('paste');
 await page.waitForSelector('#table-paste-modal');
 check('pasted cells: the dialog starts from the clipboard', (await page.inputValue('#table-paste-modal textarea')).startsWith('a;b;c') && (await page.textContent('#table-paste-modal .table-paste-status')).includes('2 rows × 3 columns'));
 await page.keyboard.press('Escape');
-check('Esc cancels: nothing added', !(await page.$('#table-paste-modal')) && (await app(async () => (await import('/core/state.js')).state.slides[0].elements.length)) === before);
+check('Esc cancels: nothing added', !(await page.$('#table-paste-modal')) && (await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.length)) === before);
 await textMenu('paste');
 await page.waitForSelector('#table-paste-modal');
 await page.fill('#table-paste-modal textarea', '| x | y |\n|---|---|\n| $a$ | 2 |');
@@ -260,7 +260,7 @@ await app(() => { window.__clip = { text: 'Name\tScore\nAna\t9\nBo\t7\n' }; });
 await page.mouse.click(700, 860);
 await page.keyboard.press('Control+v');
 await page.waitForTimeout(300);
-const pasted = await app(async () => (await import('/core/state.js')).state.slides[0].elements.at(-1));
+const pasted = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.at(-1));
 check('pasting cells from a spreadsheet makes a table', pasted.type === 'table' && JSON.stringify(pasted.rows) === JSON.stringify([['Name', 'Score'], ['Ana', '9'], ['Bo', '7']]));
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
 check('export: the tables and their styles', (html.match(/class="gl-table/g) || []).length >= 2 && html.includes('class="gl-table borders-all stripes') && html.includes('.gl-table.borders-horizontal'));

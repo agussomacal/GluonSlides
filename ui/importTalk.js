@@ -13,13 +13,14 @@
 
 import { moveBigDrawings } from '../core/drawings.js';
 import { saveChangedLibraries } from '../core/macros.js';
-import { state, whenApiReady, ensureIds, serializeProject, resetProjectState, flashSaveIndicator } from '../core/state.js';
+import { state, whenApiReady, ensureIds, serializeProject, resetProjectState } from '../core/state.js';
 import { openProjectByPath } from './project.js';
 import { escapeHtml } from '../core/render.js';
 import { registerDropZone } from '../editor/fileDrop.js';
 import { progressBar } from './busy.js';
 import { prepareTabFor } from './tabs.js';
 import { loadPrefs, defaultProjectFolder, rememberProjectFolder, pref, setPref } from '../core/prefs.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
 
 /** import_talk with a progress bar in the dialog (the backend reports how far it is). */
 function importWithProgress(api, source, folder, name, options) {

@@ -18,7 +18,7 @@
 // ============================================================
 
 import { redrawCanvas } from '../host.js';
-import { state, markDirty, activeElements } from '../../core/state.js';
+import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { AnimationLang } from './animation.lang.js'; // what it is in a .gl file
 import { AnimationRender, specOf } from './animation.render.js';
@@ -26,6 +26,8 @@ import { escapeHtml } from '../../core/render.js';
 import { parseTracks, animationAt, animationPlayer, liveUpdate, formatValue, EASINGS } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue } from '../../core/variables.js';
 import { liveApplyToCanvas } from '../../core/bindings.js';
+import { markDirty } from '../../editor-core/saving.js';
+import { session, activeElements } from '../../editor-core/session.js';
 
 const REPEATS = [['once', 'once'], ['loop', 'loop'], ['bounce', 'back and forth']];
 const EASING_LABELS = { linear: 'steady', in: 'speeding up', out: 'slowing down', inout: 'smooth (in and out)' };
@@ -75,7 +77,7 @@ function rowsOf(el) {
 }
 
 function selected() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     return el && el.type === 'animation' ? el : null;
 }
 

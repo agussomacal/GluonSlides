@@ -55,7 +55,7 @@ Each suite:
 1. **Opens the app** (`index.html`) exactly as the desktop window does: same HTML, JavaScript and CSS.
 2. **Replaces the Python backend** where needed: `window.pywebview.api` is swapped for a small fake (defined at the top of the suite) that keeps files in memory. This makes tests fast and repeatable, and lets them simulate situations that are hard to create for real (a missing `macros.gl`, a font whose licence forbids embedding...).
 3. **Acts like a user**: real mouse moves, clicks (held as long as a person would where it matters), drags, typing, keyboard shortcuts.
-4. **Checks the result** in three places: the app's state (`core/state.js`), what is drawn (computed styles, positions, fonts actually loaded), and the saved `.gl` text or exported HTML.
+4. **Checks the result** in three places: the app's state (the document and its editing session: `tests/e2e/page-api.js` re-exports `core/state.js` and `editor-core/`), what is drawn (computed styles, positions, fonts actually loaded), and the saved `.gl` text or exported HTML.
 
 It prints one line per check, `PASS name` or `FAIL name — details`, plus any JavaScript errors the page raised (those also fail the suite).
 

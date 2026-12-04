@@ -12,7 +12,7 @@
 
 import { linkedCopies } from '../../core/projectLinks.js';
 import { refreshLinkedFigures } from '../../core/linkedFiles.js';
-import { state, pyApi, markDirty, activeElements, forEachElementDeep } from '../../core/state.js';
+import { state, pyApi, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { FigureLang } from './figure.lang.js';
 import { escapeHtml, setImageResolver, setImageSource } from '../../core/render.js';
@@ -20,6 +20,8 @@ import { MD_IMAGE_RE, markdownTexts } from '../../core/draw.js';
 import { FigureRender } from './figure.render.js';
 import { busy, placeholder } from '../host.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
+import { markDirty } from '../../editor-core/saving.js';
+import { activeElements } from '../../editor-core/session.js';
 
 const fileName = (p) => String(p || '').split(/[/\\]/).pop();
 

@@ -18,7 +18,7 @@
 // only:"=pick" lists just the keys a choice picked (the others hidden).
 // ============================================================
 
-import { state, markDirty, activeElements, pyApi, flashSaveIndicator, forEachElementDeep } from '../../core/state.js';
+import { state, pyApi, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { ColorkeyLang } from './colorkey.lang.js'; // what it is in a .gl file
 import { ColorkeyRender } from './colorkey.render.js';
@@ -28,6 +28,8 @@ import { allVariables, setLiveValue, colorKeyEntries, parseColorLines } from '..
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 import { colorField, redrawCanvas } from '../host.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { session, activeElements } from '../../editor-core/session.js';
 
 function freshName(base) {
     const used = new Set(Object.keys(allVariables()).map(n => n.split('.')[0]));
@@ -45,7 +47,7 @@ function redrawLater() {
 // ---------- the panel ----------
 
 function selected() {
-    const el = activeElements()[state.selectedElementIndex];
+    const el = activeElements()[session.selectedElementIndex];
     return el && el.type === 'colorkey' ? el : null;
 }
 

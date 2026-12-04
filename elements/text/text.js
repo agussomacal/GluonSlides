@@ -4,7 +4,7 @@
 // render failure can never leave the element without edit mode.
 // ============================================================
 
-import { state, markDirty, flashSaveIndicator, pyApi } from '../../core/state.js';
+import { state, pyApi } from '../../core/state.js';
 import { clickedWord, selectWord } from '../clickedWord.js';
 import { fontStack, fontGroups, importProjectFonts, fontLicense } from '../../core/fonts.js';
 import { colorField } from '../host.js';
@@ -12,6 +12,8 @@ import { ElementRegistry } from '../../core/registry.js';
 import { TextLang } from './text.lang.js';
 import { TextRender } from './text.render.js';
 import { escapeHtml } from '../../core/render.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { session } from '../../editor-core/session.js';
 
 /**
  * Fills the licence notice under the font list (looked up async):
@@ -169,7 +171,7 @@ const TextElement = {
     // (bound BEFORE drawing: a failure there can't take editing away).
     renderDom(domEl, el, ctx) {
         if (ctx.context === 'canvas') bindEditing(domEl, el);
-        const editing = ctx.context === 'canvas' && state.selectedElementIndex === ctx.elIndex && domEl.classList.contains('editing-mode');
+        const editing = ctx.context === 'canvas' && session.selectedElementIndex === ctx.elIndex && domEl.classList.contains('editing-mode');
         TextRender.renderDom(domEl, el, { ...ctx, editing });
     },
 

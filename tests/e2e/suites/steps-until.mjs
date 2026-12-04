@@ -26,7 +26,7 @@ const GL = `.project {Switch} version:2 width:1920 height:1080 nextid:20
 await page.goto(`${BASE_URL}/index.html`);
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, parseProjectContent } = await import('/core/state.js');
+    const { state, parseProjectContent } = await import('/tests/e2e/page-api.js');
     state.slides = parseProjectContent(gl).slides;
     state.masters = [];
     (await import('/editor/editor.js')).selectSlide(0);
@@ -34,29 +34,29 @@ await app(async (gl) => {
 await page.waitForTimeout(300);
 
 // ---------- format ----------
-const els = await app(async () => (await import('/core/state.js')).state.slides[0].elements.map(e => [e.step || 1, e.until ?? null]));
+const els = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.map(e => [e.step || 1, e.until ?? null]));
 check('.gl: until read (and step:1 not stored)', JSON.stringify(els) === '[[1,null],[1,1],[2,2],[3,null]]', JSON.stringify(els));
-const gl = await app(async () => (await import('/core/state.js')).serializeProject());
+const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('.gl: until written after step', /id:3 until:1 /.test(gl) && /id:4 step:2 until:2 /.test(gl) && !/id:5 [^\n]*until/.test(gl), gl.split('\n').filter(l => l.includes('.element')).join(' | '));
 const count = await app(async () => {
     const { slideStepCount } = await import('/core/steps.js');
-    return [slideStepCount((await import('/core/state.js')).state.slides[0]), slideStepCount({ elements: [{ until: 2 }] })];
+    return [slideStepCount((await import('/tests/e2e/page-api.js')).state.slides[0]), slideStepCount({ elements: [{ until: 2 }] })];
 });
 check('steps of a slide: an element gone after step M makes a step M+1', count[0] === 3 && count[1] === 3, JSON.stringify(count));
 
 // ---------- editor: badge, panel, step preview ----------
 const badges = await app(() => [...document.querySelectorAll('#slide-canvas .canvas-element')].map(n => n.dataset.stepLabel || ''));
 check('badges: "1 only", "2 only", "3"', JSON.stringify(badges) === JSON.stringify(['', '1 only', '2 only', '3']), JSON.stringify(badges));
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([3], 3); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([3], 3); (await import('/editor/editor.js')).renderEditor(); });
 await page.fill('[data-prop="until"]', '4');
 await page.dispatchEvent('[data-prop="until"]', 'change');
 await page.waitForTimeout(100);
-let u = await app(async () => (await import('/core/state.js')).state.slides[0].elements[3].until);
+let u = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[3].until);
 check('panel: Disappears after step sets until', u === 4, u);
 await page.fill('[data-prop="until"]', '');
 await page.dispatchEvent('[data-prop="until"]', 'change');
 await page.waitForTimeout(100);
-u = await app(async () => (await import('/core/state.js')).state.slides[0].elements[3].until);
+u = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[3].until);
 check('…empty: never (removed)', u === undefined, u);
 
 check('the Steps selector shows on a slide that builds up', await page.isVisible('#step-preview'));

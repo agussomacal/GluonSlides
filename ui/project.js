@@ -8,11 +8,11 @@ import { prepareTabFor, projectLoaded, setTabHooks, renderTabs } from './tabs.js
 import { resetLiveValues, syncVarFiles } from '../core/variables.js';
 import { clearBibPages } from '../core/bibPages.js';
 import {
-    state, pyApi, whenApiReady, parseTexMacros, markDirty, flushPendingSave, flashSaveIndicator,
-    serializeProject, deserializeProject, currentSnapshot, resetHistory,
+    state, pyApi, whenApiReady, parseTexMacros,
+    serializeProject, deserializeProject,
     resetProjectState, DEFAULT_TEX_MACROS, applyProjectData, parseProjectContent,
 } from '../core/state.js';
-import { escapeHtml, syncProjectChrome, syncThemeToggle } from '../core/render.js';
+import { escapeHtml } from '../core/render.js';
 import { setBibSource, CITATION_STYLES } from '../core/citations.js';
 import { clearFigureCache, hydrateFigures } from '../elements/figure/figure.js';
 import { renderEditor } from '../editor/editor.js';
@@ -20,6 +20,10 @@ import { loadImportedLibraries } from '../core/macros.js';
 import { loadProjectFonts } from '../core/fonts.js';
 import { tourOnFirstUse } from './tour.js';
 import { TUTORIAL_GL, TUTORIAL_SAMPLE, TUTORIAL_BIB } from './tutorial.js';
+import { markDirty, markSaved, flushPendingSave, flashSaveIndicator } from '../editor-core/saving.js';
+import { resetHistory } from '../editor-core/history.js';
+import { syncProjectChrome, syncThemeToggle } from '../editor/projectChrome.js';
+import { resetSelection } from '../editor-core/session.js';
 
 /** Macro definitions shaped like slides, so their figures load too. */
 function macroSlides() {
@@ -38,6 +42,9 @@ export function showView(viewId) {
 
 // ---------- Recents ----------
 
+/** The recent projects (app-wide, shared by every tab): [{ name, path }]. */
+let recentProjects = [];
+
 function renderRecents(message = null) {
     const ul = document.getElementById('project-list');
     if (!ul) return;
@@ -47,7 +54,7 @@ function renderRecents(message = null) {
         return;
     }
 
-    const recents = Array.isArray(state.recents) ? state.recents.filter(r => r && r.path) : [];
+    const recents = recentProjects.filter(r => r && r.path);
     recents.forEach(r => {
         const li = document.createElement('li');
         li.className = 'project-item';
@@ -83,7 +90,7 @@ async function fetchRecents(api) {
  * become ready only after the page has started (see whenApiReady).
  */
 export async function initRecents() {
-    const hasList = Array.isArray(state.recents) && state.recents.length > 0;
+    const hasList = recentProjects.length > 0;
     if (!hasList) renderRecents('Loading recent projects…');
 
     let api = await whenApiReady(RECENTS_QUICK_WAIT_MS);
@@ -93,13 +100,13 @@ export async function initRecents() {
         if (!api) return;
     }
     const projects = await fetchRecents(api);
-    if (projects) state.recents = projects;
+    if (Array.isArray(projects)) recentProjects = projects;
     renderRecents();
 }
 
 function addRecent(name, path) {
     if (!path) return;
-    state.recents = [{ name: name || 'Untitled', path }, ...(state.recents || []).filter(r => r && r.path !== path)]
+    recentProjects = [{ name: name || 'Untitled', path }, ...recentProjects.filter(r => r && r.path !== path)]
         .slice(0, 10);
     const api = pyApi();
     if (api) {
@@ -161,8 +168,8 @@ export async function setBibliography(text) {
 /** Shows the editor for the project now in state, as "clean". */
 function enterEditor() {
     loadProjectFonts(); // <project>/fonts/ (none for new/sample projects)
-    state.lastSnapshot = currentSnapshot();
-    state.isDirty = false;
+    resetSelection();
+    markSaved();
     resetHistory();
     syncProjectChrome();
     // values moved in the previous project (sliders, inputs, animations) don't carry over;

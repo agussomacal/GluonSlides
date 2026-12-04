@@ -9,11 +9,12 @@
 // shows how many could be cleaned up.
 // ============================================================
 
-import { state, pyApi, markDirty, flashSaveIndicator, forEachElementDeep, serializeProject } from '../core/state.js';
+import { state, pyApi, forEachElementDeep, serializeProject } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
 import { linkedCopies } from '../core/projectLinks.js';
 import { moveBigDrawings, countBigDrawings, BIG_PATH_POINTS } from '../core/drawings.js';
 import { saveChangedLibraries, libraryFiles } from '../core/macros.js';
+import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 
 const MODAL_ID = 'project-files-modal';
 const ui = { files: null, trash: [], ticked: new Set(), confirm: false, confirmEmpty: false, error: '' };

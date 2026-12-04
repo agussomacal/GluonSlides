@@ -105,7 +105,7 @@ check('fill_between(where=) with two regions draws two, not the gap between', py
 // ---------- on the canvas ----------
 await app(async (code) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.gridSize = 0;
     state.slides = [{ id: 1, title: 'P', elements: [
         { type: 'slider', id: 2, x: 100, y: 950, width: 600, height: 70, var: 'mu', min: -3, max: 3, step: 0.1, value: 0.5 },
@@ -156,7 +156,7 @@ await page.keyboard.press('Enter');
 await page.keyboard.type('plt.twinx()', { delay: 10 });
 await page.waitForTimeout(500);
 const err = await app(() => ({ msg: document.querySelector('[data-script-error]').textContent, marked: document.querySelectorAll('[data-plot-script] .plot-formula-error').length }));
-check('typing: written back, an unsupported call said and its line marked', err.msg.includes('twinx') && err.marked === 1 && (await app(async () => (await import('/core/state.js')).state.slides[0].elements[1].code)).includes('plt.twinx('), err);
+check('typing: written back, an unsupported call said and its line marked', err.msg.includes('twinx') && err.marked === 1 && (await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].code)).includes('plt.twinx('), err);
 for (let k = 0; k < 11; k++) await page.keyboard.press('Backspace');
 await page.keyboard.type('np.lin', { delay: 30 });
 await page.waitForTimeout(300);
@@ -166,24 +166,24 @@ await page.keyboard.press('Escape');
 
 // ---------- the .gl keeps the script as written ----------
 const round = await app(async () => {
-    const { serializeProject, parseProjectContent } = await import('/core/state.js');
+    const { serializeProject, parseProjectContent } = await import('/tests/e2e/page-api.js');
     const text = serializeProject();
     const back = parseProjectContent(text).slides[0].elements.find(e => e.type === 'plot');
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     return { same: back.code === state.slides[0].elements[1].code, lang: back.lang, loop: text.includes('\tfor k in range(2):\n\t    ax.plot(') };
 });
 check('.gl: lang:matplotlib, the script as typed (indented loop)', round.same && round.lang === 'matplotlib' && round.loop, round);
 
 // switching an example plot to matplotlib gives the matplotlib example
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[1].code = state.slides[0].elements[1].code.replace(/\nnp\.lin$/, '');
     (await import('/editor/editor.js')).addElement('plot');
 });
 await page.waitForTimeout(200);
 await page.selectOption('#properties-body select[data-prop="lang"]', 'matplotlib');
 await page.waitForTimeout(300);
-const ex = await app(async () => { const { state } = await import('/core/state.js'); const p = state.slides[0].elements.filter(e => e.type === 'plot').pop(); return { lang: p.lang, code: p.code }; });
+const ex = await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); const p = state.slides[0].elements.filter(e => e.type === 'plot').pop(); return { lang: p.lang, code: p.code }; });
 check('a new plot switched to matplotlib: the matplotlib example', ex.lang === 'matplotlib' && ex.code.includes('np.linspace'), ex);
 
 // ---------- the exported HTML ----------

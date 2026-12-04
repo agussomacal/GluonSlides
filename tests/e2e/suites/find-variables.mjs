@@ -34,15 +34,15 @@ const GL = `.project {Find} version:2 width:1920 height:1080 grid:0 nextid:80
 await page.goto(`${BASE_URL}/index.html`);
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, applyProjectData, parseProjectContent } = await import('/core/state.js');
+    const { state, applyProjectData, parseProjectContent, session } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
     (await import('/editor/editor.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
 const where = () => app(async () => {
-    const { state, activeElements } = await import('/core/state.js');
-    const el = activeElements()[state.selectedElementIndex];
-    return { slide: state.currentSlideIndex, master: state.editingMasterIndex, group: state.editingGroupId, el: el ? el.id : null };
+    const { state, activeElements, session } = await import('/tests/e2e/page-api.js');
+    const el = activeElements()[session.selectedElementIndex];
+    return { slide: session.currentSlideIndex, master: session.editingMasterIndex, group: session.editingGroupId, el: el ? el.id : null };
 });
 
 // ---------- find ----------
@@ -106,7 +106,7 @@ await page.waitForTimeout(1500); // the source view applies the typed text a mom
 check('source view: typing in a plot formula suggests the variables', hints.some(h => h.startsWith('alpha')), hints);
 
 // Ctrl+click on mu in the source view: its slider
-await app(async () => { const m = await import('/core/state.js'); (await import('/editor/editor.js')).selectSlide(1); m.setEditingGroup(null); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); (await import('/editor/editor.js')).selectSlide(1); m.setEditingGroup(null); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
 await page.waitForTimeout(400); // the source view follows the selection: let it settle
 // click the coloured mu itself on the .vline line (Playwright scrolls it into view)
 await page.locator('.gl-code-editor .CodeMirror-line', { hasText: '.vline x:mu' }).locator('.cm-gl-var').first().click({ modifiers: ['Control'] });
@@ -117,7 +117,7 @@ check('Ctrl+click on mu in the source view: the slider, on its slide, selected',
 // Ctrl+click in a plot's formula editor: alpha, a written value -> Project settings, its row
 await app(async () => (await import('/editor/inspector/index.js')).closeGlInspector());
 await app(async () => {
-    const { state, setSelectedElementIndices } = await import('/core/state.js');
+    const { state, setSelectedElementIndices, session } = await import('/tests/e2e/page-api.js');
     (await import('/editor/editor.js')).selectSlide(1);
     setSelectedElementIndices([1], 1);
     (await import('/editor/editor.js')).renderEditor();
@@ -156,7 +156,7 @@ const GL2 = `.project {Defs} version:2 width:1920 height:1080 grid:0 nextid:90
 `;
 const refs = await app(async (gl) => {
     const N = await import('/editor/inspector/glNavigation.js');
-    const { applyProjectData, parseProjectContent } = await import('/core/state.js');
+    const { applyProjectData, parseProjectContent } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
     (await import('/editor/editor.js')).selectSlide(0);
     return [

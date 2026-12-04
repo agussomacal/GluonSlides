@@ -12,7 +12,7 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 await page.evaluate(async () => {
     await (await import('/ui/project.js')).createProject('C');
-    const m = await import('/core/state.js'); m.state.gridSize = 0;
+    const m = await import('/tests/e2e/page-api.js'); m.state.gridSize = 0;
     const ed = await import('/editor/editor.js');
     ed.addElement('shape', 'rect');
     const e = m.state.slides[0].elements[0]; e.x = 100; e.y = 100;
@@ -23,7 +23,7 @@ await page.evaluate(async () => {
     m.setSelectedElementIndices([0], 0); ed.renderEditor();
 });
 const S = () => page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), palette: m.state.palette, styles: JSON.parse(JSON.stringify(m.state.styles)), gl: m.serializeProject() };
 });
 const rectFill = () => page.$eval('#slide-canvas > .canvas-element .shape-fill', n => getComputedStyle(n).backgroundColor);
@@ -74,7 +74,7 @@ check('remove keeps the look (reference -> its color)', st.els[0].bg === '#22c55
 
 // --- Styles ---
 await page.click('[data-settings-action="close"]');
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
 check('Style dropdown in the panel', await page.$('[data-prop="style"]') !== null);
 await page.fill('[data-prop="fontSize"]', '56');
 await page.click('[data-action="style-from-element"]');
@@ -111,7 +111,7 @@ check('round-trip stable', rt);
 
 // Export resolves colors/styles
 const exp = await page.evaluate(async () => {
-    const { exportElementMarkup } = await import('/core/render.js'); const m = await import('/core/state.js');
+    const { exportElementMarkup } = await import('/core/render.js'); const m = await import('/tests/e2e/page-api.js');
     return m.state.slides[0].elements.map(el => exportElementMarkup(el)).join('');
 });
 check('export: resolved opacity color', exp.includes('rgba(34, 197, 94, 0.40)'), exp.slice(0, 160));
@@ -124,7 +124,7 @@ check('deleting a style clears its uses', st.els[1].style === undefined);
 
 // Undo a palette change
 await page.evaluate(async () => {
-    const m = await import('/core/state.js'); const c = await import('/core/colors.js');
+    const m = await import('/tests/e2e/page-api.js'); const c = await import('/core/colors.js');
     m.markDirty();
     c.setPalette(c.palette().map(p => p.name === 'primary' ? { ...p, color: '#000000' } : p)); m.markDirty();
 });
@@ -152,7 +152,7 @@ const colorParam = await page.evaluate(async () => {
     const live = await import('/core/liveEngine.js');
     const { fieldControl } = await import('/elements/fields.js');
     const lang = registerElementLang({ type: 'colortest', params: { x: { kind: 'number' }, y: { kind: 'number' }, glow: { kind: 'color', label: 'Glow' } }, defaults: () => ({}) });
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     const el = { type: 'colortest', id: 999, x: 0, y: 0, glow: '@primary/50' };
     const slider = { type: 'slider', id: 998, x: 0, y: 0, accent: '@primary' };
     m.state.slides[0].elements.push(el, slider);

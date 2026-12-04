@@ -60,7 +60,7 @@ await page.addInitScript(() => {
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     state.projectFolder = '/home/me/talk';
     state.slides = [
         { id: 1, title: 'One', elements: [{ type: 'figure', id: 2, x: 100, y: 100, width: 400, height: 300, filePath: 'figures/plot.png', originalPath: '/home/me/exp/plot.png', sync: 'yes' }] },
@@ -96,7 +96,7 @@ check('↗ opens the file, 📁 its folder, 📁 Open figures/ the folder', JSON
 // merge the duplicate
 await page.click('[data-pf-merge="data/run_1.csv"]');
 await page.waitForTimeout(300);
-const merged = await app(async () => ({ src: (await import('/core/state.js')).state.slides[1].elements[1].data.src, deleted: window.__deleted }));
+const merged = await app(async () => ({ src: (await import('/tests/e2e/page-api.js')).state.slides[1].elements[1].data.src, deleted: window.__deleted }));
 check('Merge: the table now uses data/run.csv, run_1.csv deleted', merged.src === 'data/run.csv' && JSON.stringify(merged.deleted) === '["data/run_1.csv"]', merged);
 const rows2 = await app(() => [...document.querySelectorAll('.pf-row')].filter(r => !r.querySelector('[data-pf-restore]')).map(r => r.textContent.replace(/\s+/g, ' ').trim()));
 check('…the list looked at again: run.csv used by the plot and the table', rows2.length === 3 && rows2.some(r => /run\.csv 39 B slide 2 · plot\s?slide 2 · table/.test(r)), rows2);
@@ -104,7 +104,7 @@ check('…the list looked at again: run.csv used by the plot and the table', row
 // a duplicate following another original can't be merged
 await app(async () => {
     window.__files.push({ path: 'data/other.csv', size: 39, same_as: 'data/run.csv' });
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[1].elements.push({ type: 'table', id: 6, x: 100, y: 700, width: 600, height: 200, rows: [['a']], data: { src: 'data/other.csv', sync: 'yes', original: '/home/me/exp_b/run.csv' } });
 });
 await page.click('[data-pf-refresh]');
@@ -126,7 +126,7 @@ const trashRows = await app(() => [...document.querySelectorAll('[data-pf-restor
 check('Recently removed: the merged file and the deleted one, Restore each', trashRows.length === 2 && trashRows.some(r => /run_1\.csv .*merged into data\/run\.csv/.test(r)) && trashRows.some(r => /old\.csv/.test(r)), trashRows);
 await page.click('[data-pf-restore="t0"]');
 await page.waitForTimeout(300);
-const restored = await app(async () => ({ src: (await import('/core/state.js')).state.slides[1].elements[1].data.src, plot: (await import('/core/state.js')).state.slides[1].elements[0].code, trash: window.__trash.map(e => e.path) }));
+const restored = await app(async () => ({ src: (await import('/tests/e2e/page-api.js')).state.slides[1].elements[1].data.src, plot: (await import('/tests/e2e/page-api.js')).state.slides[1].elements[0].code, trash: window.__trash.map(e => e.path) }));
 check('…Restore of a merged file: back, and the table uses it again (the plot doesn\'t)', restored.src === 'data/run_1.csv' && restored.plot.includes('data:{data/run.csv}') && JSON.stringify(restored.trash) === '["data/old.csv"]', restored);
 await page.click('[data-pf-empty]');
 await page.waitForTimeout(80);
@@ -141,7 +141,7 @@ check('🔗 Merge all safe duplicates: counts only the safe ones (run_1.csv, not
 await page.click('[data-pf-merge-all]');
 await page.waitForTimeout(300);
 const mergedAll = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     return { srcs: state.slides[1].elements.filter(e => e.type === 'table').map(e => e.data.src), trash: window.__trash.map(e => [e.path, e.note && e.note.merged_into]) };
 });
 check('…merged: the table uses run.csv, run_1.csv in the trash (with its note), other.csv untouched', JSON.stringify(mergedAll.srcs) === '["data/run.csv","data/other.csv"]' && JSON.stringify(mergedAll.trash) === '[["data/run_1.csv","data/run.csv"]]', mergedAll);
@@ -149,7 +149,7 @@ check('…merged: the table uses run.csv, run_1.csv in the trash (with its note)
 // a click on what uses a file goes to it
 await page.click('.pf-use[data-pf-goto="2"]');
 await page.waitForTimeout(250);
-const went = await app(async () => { const { state } = await import('/core/state.js'); return { slide: state.currentSlideIndex, open: document.getElementById('project-files-modal').classList.contains('show') }; });
+const went = await app(async () => { const { state, session } = await import('/tests/e2e/page-api.js'); return { slide: session.currentSlideIndex, open: document.getElementById('project-files-modal').classList.contains('show') }; });
 check('a click on "slide 1 · figure": the dialog closes, slide 1 shown', went.slide === 0 && !went.open, went);
 const badge2 = await app(async () => { await (await import('/ui/projectFiles.js')).refreshFilesBadge(); const b = document.querySelector('[data-action="open-project-files"] .files-badge'); return b.hidden ? 'hidden' : b.textContent; });
 check('the button\'s count follows (other.csv is still the same as run.csv)', badge2 === '1 to clean', badge2);

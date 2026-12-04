@@ -11,14 +11,14 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 
 const app = (fn, arg) => page.evaluate(fn, arg);
 const getState = () => app(async () => {
-    const { state } = await import('/core/state.js');
-    return JSON.parse(JSON.stringify({ slides: state.slides, current: state.currentSlideIndex }));
+    const { state, session } = await import('/tests/e2e/page-api.js');
+    return JSON.parse(JSON.stringify({ slides: state.slides, current: session.currentSlideIndex }));
 });
 
 await page.goto(`${BASE_URL}/index.html`);
 await app(async () => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     // Slide 1: the sample text + two shapes that build up; slide 2: plain.
     state.slides[0].elements.push(
         { type: 'shape', id: 90, x: 100, y: 600, width: 300, height: 200, bg: '#ff0000' },
@@ -47,7 +47,7 @@ await page.waitForTimeout(150);
 // ---------- Speaker notes ----------
 await page.keyboard.press('Escape');
 await app(async () => {
-    const { setSelectedElementIndices } = await import('/core/state.js');
+    const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     setSelectedElementIndices([], null);
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -58,7 +58,7 @@ await page.keyboard.type('Mention the red box.\nThen the green one.');
 await page.waitForTimeout(150);
 st = await getState();
 check('notes typed into the slide', st.slides[0].notes === 'Mention the red box.\nThen the green one.', JSON.stringify(st.slides[0].notes));
-const saved = await app(async () => (await import('/core/state.js')).serializeProject());
+const saved = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('notes and steps saved in .gl', saved.includes('.notes\n\tMention the red box.\n\tThen the green one.')
     && /id:90 step:2 /.test(saved) && /id:91 step:3 /.test(saved));
 await page.fill('#slide-notes', '');
@@ -146,7 +146,7 @@ await viewer.close();
 
 // Raster PDF (when no headless browser is found): same pages
 const rasterPages = await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state, session } = await import('/tests/e2e/page-api.js');
     let pages = null;
     window.pywebview = { api: {
         save_text_file: () => Promise.resolve({ success: true, path: '/tmp/x.html' }),

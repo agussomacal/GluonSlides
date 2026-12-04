@@ -21,7 +21,7 @@
 // browser) the image data is saved instead.
 // ============================================================
 
-import { state, pyApi, activeElements, flashSaveIndicator, markDirty } from '../core/state.js';
+import { state, pyApi } from '../core/state.js';
 import { renderEditor } from './editor.js';
 import { placeholder } from '../ui/busy.js';
 import { addImageFile, addImagePath, replaceFigureImage, replaceFigureImageData } from '../elements/figure/figure.js';
@@ -29,6 +29,8 @@ import { tablePropsFromCsv, parseCellsText, DEFAULT_CSV_ROWS } from '../elements
 import { openDataDrop, describeData, guessPlot, plotFrom } from '../ui/dataDrop.js';
 import { linkDataFile } from '../core/plotData.js';
 import { addLayer } from '../core/plotLayers.js';
+import { activeElements } from '../editor-core/session.js';
+import { flashSaveIndicator, markDirty } from '../editor-core/saving.js';
 
 /** A step of a drop, printed in the terminal when the app runs with --debug. */
 function trace(message) {

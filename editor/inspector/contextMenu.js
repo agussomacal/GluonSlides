@@ -7,13 +7,14 @@
 // and canvas elements.
 // ============================================================
 
-import { state, currentSlide, findElementPath } from '../../core/state.js';
+import { state, findElementPath } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { openFollow, pickFollower } from '../../ui/followVariable.js';
 import { glueMenuItems } from '../layoutEditing.js';
 
 const FOLLOWED = new Set(['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 'animation', 'colorkey']);
 import { parseIdValue } from './glNavigation.js';
+import { session, currentSlide } from '../../editor-core/session.js';
 
 const MENU_ID = 'gl-context-menu';
 
@@ -24,7 +25,7 @@ function targetFromEvent(e) {
 
     const elNode = node.closest('[data-element-id]');
     if (elNode) {
-        const slide = state.slides[state.currentSlideIndex];
+        const slide = state.slides[session.currentSlideIndex];
         if (!slide) return null;
         return { slideId: slide.id, elementId: parseIdValue(elNode.dataset.elementId) };
     }
@@ -35,7 +36,7 @@ function targetFromEvent(e) {
     }
 
     if (node.closest('#slide-canvas')) {
-        const slide = state.slides[state.currentSlideIndex];
+        const slide = state.slides[session.currentSlideIndex];
         return slide ? { slideId: slide.id, elementId: null } : null;
     }
     return null;

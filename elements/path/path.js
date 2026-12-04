@@ -25,7 +25,7 @@
 // editor/tools.js (create: 'drag' | 'points' | 'freehand').
 // ============================================================
 
-import { state, markDirty, pyApi, flashSaveIndicator } from '../../core/state.js';
+import { state, pyApi } from '../../core/state.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { PathLang } from './path.lang.js';
@@ -34,6 +34,8 @@ import { PathRender, pathData, filePoints as filePointsIn, pointsOf as pointsOfI
 import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../host.js';
 import { parseEnd } from '../../core/connectors.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { session } from '../../editor-core/session.js';
 
 export { pathData };
 /** The numbers of a path's data file as points (path.render.js), from the project's files. */
@@ -328,8 +330,8 @@ function initPathPanel() {
     panel.addEventListener('click', async (e) => {
         const op = e.target.closest('[data-path-op]');
         if (!op) return;
-        const { activeElements } = await import('../../core/state.js');
-        const el = activeElements()[state.selectedElementIndex];
+        const { activeElements } = await import('../../editor-core/session.js');
+        const el = activeElements()[session.selectedElementIndex];
         if (!el || el.type !== 'path') return;
         if (op.dataset.pathOp === 'unlink') {
             el.points = pointsOf(el);

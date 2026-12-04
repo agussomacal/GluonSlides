@@ -17,11 +17,12 @@
 // and followed. Enter makes the same kind of thing as last time.
 // ============================================================
 
-import { state, pyApi, flashSaveIndicator, forEachElementDeep } from '../core/state.js';
+import { state, pyApi, forEachElementDeep } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
 import { linkDataFile } from '../core/plotData.js';
 import { allVariables, linkVarFile } from '../core/variables.js';
 import { tablePropsFromCsv, propsForRows } from '../elements/table/table.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
 
 const KINDS = [['line', 'Line'], ['points', 'Points'], ['bar', 'Bars'], ['hist', 'Histogram']];
 let last = null; // what was made last time (Enter makes the same)

@@ -10,7 +10,7 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 await page.evaluate(async () => {
     await (await import('/ui/project.js')).createProject('D');
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     // An existing selected element, so a leaking click would visibly deselect/redraw.
     m.state.slides[0].elements.push({ id: m.allocateElementId(), type: 'shape', x: 1500, y: 100, width: 200, height: 150, bg: '#ccc', borderCol: '#000', borderWidth: 2, borderStyle: 'solid' });
     m.setSelectedElementIndices([0], 0);
@@ -44,7 +44,7 @@ const pick = async (cat, label) => {
     await page.click(`[data-category="${cat}"] > .toolbar-btn`);
     await page.click(`[data-category="${cat}"] .toolbar-menu button:has-text("${label}")`);
 };
-const els = () => page.evaluate(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements)));
+const els = () => page.evaluate(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
 
 // Menus
 const lineItems = await page.evaluate(() => { document.querySelector('[data-category="lines"] > .toolbar-btn').click(); return [...document.querySelectorAll('[data-category="lines"] .toolbar-menu button')].map(b => b.textContent.trim().replace(/^\S+\s+/, '')); });
@@ -75,7 +75,7 @@ const after = await els();
 const curve = after[1];
 check('double-click finishes with all points (+1 at dblclick)', curve && curve.points.length === 6, curve && curve.points.length);
 check('preview removed', (await previewState()) === null);
-check('new curve selected', await page.evaluate(async () => JSON.stringify((await import('/core/state.js')).getSelectedElementIndices()) === '[1]'));
+check('new curve selected', await page.evaluate(async () => JSON.stringify((await import('/tests/e2e/page-api.js')).getSelectedElementIndices()) === '[1]'));
 
 // Closed curve (Shapes menu): closing edge shown, click first point closes.
 await pick('shapes', 'Closed curve');
@@ -116,7 +116,7 @@ const linePv = await previewState();
 await page.mouse.up(); await page.waitForTimeout(250);
 check('drag preview shows both ends', linePv && linePv.dots === 2);
 check('arrow created', (await els())[5]?.end === 'arrow');
-check('selection kept on new arrow (no stray click)', await page.evaluate(async () => JSON.stringify((await import('/core/state.js')).getSelectedElementIndices()) === '[5]'));
+check('selection kept on new arrow (no stray click)', await page.evaluate(async () => JSON.stringify((await import('/tests/e2e/page-api.js')).getSelectedElementIndices()) === '[5]'));
 
 await page.screenshot({ path: `${OUT_DIR}/drawing-tools.png` });
 console.log(out.join('\n'));

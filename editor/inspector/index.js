@@ -14,22 +14,14 @@
 // automatically (debounced) when auto-apply is on.
 // ============================================================
 
-import {
-    state,
-    serializeProject,
-    markDirty,
-    parseProjectContent,
-    applyProjectData,
-    setSelectedElementIndices,
-    setSelectedSlideIndices,
-    setEditingGroup,
-    activeElements,
-    findElementPath,
-    whenApiReady,
-    flashSaveIndicator,
-} from '../../core/state.js';
+import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady } from '../../core/state.js';
 import { looksLikeGl } from '../../core/gl/glformat.js';
-import { syncProjectChrome } from '../../core/render.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import {
+    session, setSelectedElementIndices, setSelectedSlideIndices, setEditingGroup, activeElements,
+    resetSelection,
+} from '../../editor-core/session.js';
+import { syncProjectChrome } from '../projectChrome.js';
 import { hydrateFigures } from '../../elements/figure/figure.js';
 import { renderEditor } from '../editor.js';
 import { createGlCodeEditor } from '../../code-editor/codeEditor.js';
@@ -246,7 +238,7 @@ function selectOnCanvas(target) {
     if (!state.slides.length) return;
 
     let slideIdx = state.slides.findIndex(s => parseIdValue(s.id) === parseIdValue(target.slideId));
-    if (slideIdx === -1) slideIdx = Math.max(0, Math.min(state.currentSlideIndex, state.slides.length - 1));
+    if (slideIdx === -1) slideIdx = Math.max(0, Math.min(session.currentSlideIndex, state.slides.length - 1));
     const slide = state.slides[slideIdx];
 
     const elementId = parseIdValue(target.elementId);
@@ -256,13 +248,13 @@ function selectOnCanvas(target) {
     const elIdx = elementId === null ? -1 : container.findIndex(el => el.id === elementId);
 
     const wanted = elIdx >= 0 ? [elIdx] : [];
-    const current = state.selectedElementIndices || [];
-    const unchanged = state.currentSlideIndex === slideIdx && state.editingGroupId === groupId
+    const current = session.selectedElementIndices || [];
+    const unchanged = session.currentSlideIndex === slideIdx && session.editingGroupId === groupId
         && current.length === wanted.length && current.every((v, i) => v === wanted[i]);
     if (unchanged) return;
 
     currentTarget = { slideId: slide.id, elementId: elIdx >= 0 ? container[elIdx].id : null };
-    state.currentSlideIndex = slideIdx;
+    session.currentSlideIndex = slideIdx;
     setSelectedSlideIndices([slideIdx]);
     setEditingGroup(groupId);
     setSelectedElementIndices(wanted, elIdx >= 0 ? elIdx : null);
@@ -305,7 +297,8 @@ export async function applyInspectorText(glText, { silentOnError = true } = {}) 
     isApplying = true;
     try {
         await hydrateFigures(parsed.slides, state.projectFolder);
-        applyProjectData(parsed, { resetSelection: false });
+        applyProjectData(parsed);
+        resetSelection({ reset: false }); // the same slide, nothing selected
         await loadImportedLibraries(); // a new .import line takes effect at once
         renderTabs();
         hasUnappliedDraft = false;
@@ -405,10 +398,10 @@ function refreshFromState({ force = false, jump = false } = {}) {
 }
 
 function followSelection() {
-    const slide = state.slides[state.currentSlideIndex];
+    const slide = state.slides[session.currentSlideIndex];
     if (!slide) return;
-    const el = state.selectedElementIndex !== null ? activeElements()[state.selectedElementIndex] : null;
-    const group = state.editingGroupId;
+    const el = session.selectedElementIndex !== null ? activeElements()[session.selectedElementIndex] : null;
+    const group = session.editingGroupId;
     currentTarget = { slideId: slide.id, elementId: el ? el.id : group };
 }
 
@@ -555,7 +548,7 @@ export function initGlInspector() {
         if (e.key !== 'Escape') return;
         if (settingsPopover.isOpen()) {
             settingsPopover.setOpen(false);
-        } else if (isOpen && !isFocused && state.editingGroupId === null) {
+        } else if (isOpen && !isFocused && session.editingGroupId === null) {
             // (While editing a group, Esc leaves the group instead.)
             closeGlInspector();
         }

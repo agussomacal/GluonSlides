@@ -25,7 +25,7 @@
 
 import { linkedCopies } from '../../core/projectLinks.js';
 import { refreshLinkedTables } from '../../core/linkedFiles.js';
-import { state, markDirty, pyApi, flashSaveIndicator, forEachElementDeep } from '../../core/state.js';
+import { state, pyApi, forEachElementDeep } from '../../core/state.js';
 import { clickedWord, selectWord } from '../clickedWord.js';
 import { colorField } from '../host.js';
 import { ElementRegistry } from '../../core/registry.js';
@@ -35,6 +35,7 @@ import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
 import { busy } from '../host.js';
+import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
 
 // A big CSV shows its first rows (header included): a slide can't show
 // thousands, and drawing them would freeze the app. `rows:N` on .data.

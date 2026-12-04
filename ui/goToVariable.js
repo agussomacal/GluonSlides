@@ -7,11 +7,12 @@
 // marked).
 // ============================================================
 
-import { state, forEachElementDeep, flashSaveIndicator } from '../core/state.js';
+import { state, forEachElementDeep } from '../core/state.js';
 import { valuesOfFile, INPUT_TYPES } from '../core/variables.js';
 import { parseTracks } from '../core/liveEngine.js';
 import { revealElement } from '../editor/navigate.js';
 import { openProjectSettings } from './projectSettings.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
 
 /** Where variable `name` is defined: { kind: 'slider', id, type } (an input or an animation) | { kind: 'file', file } | { kind: 'written' } | null. */
 export function variableSource(name) {

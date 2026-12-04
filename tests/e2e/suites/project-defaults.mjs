@@ -12,7 +12,7 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 await page.evaluate(async () => (await import('/ui/project.js')).createProject('D'));
 const S = () => page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), defaults: JSON.parse(JSON.stringify(m.state.defaults)), gl: m.serializeProject() };
 });
 const canvasText = () => page.evaluate(() => {
@@ -70,7 +70,7 @@ await page.click('[data-category="shapes"] > .toolbar-btn');
 await page.click('[data-category="shapes"] .toolbar-menu button:has-text("Dot")');
 await page.evaluate(async () => {
     const d = await import('/core/defaults.js'); d.setProjectDefault('shape', 'bg', '#fde68a'); d.setProjectDefault('path', 'stroke', '#dc2626');
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.state.slides[0].elements.push({ type: 'path', id: m.allocateElementId(), x: 100, y: 800, width: 400, height: 1, points: [[0, .5], [1, .5]] });
     (await import('/editor/editor.js')).renderEditor();
 });
@@ -80,7 +80,7 @@ const stroke = await page.$eval('#slide-canvas .element-path svg path', p => p.g
 check('line follows the stroke default', stroke === '#dc2626', stroke);
 
 // 5. Undo a defaults change made in the dialog
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.markDirty(); }); // checkpoint
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.markDirty(); }); // checkpoint
 await page.click('[data-action="open-project-settings"]');
 await page.evaluate(() => { const c = document.querySelector('#project-settings-modal [data-default="path.stroke"]'); c.value = '#16a34a'; c.dispatchEvent(new Event('change', { bubbles: true })); });
 await page.click('[data-settings-action="close"]');
@@ -104,7 +104,7 @@ check('exported text uses the default', html.includes("font-family:'EB Garamond'
 
 // 7. Older project: explicit built-in values -> adopt
 await page.evaluate(async () => {
-    const m = await import('/core/state.js');
+    const m = await import('/tests/e2e/page-api.js');
     m.state.slides[0].elements.push({ type: 'text', id: m.allocateElementId(), x: 900, y: 300, width: 500, height: 120, content: 'Old style',
         fontSize: 32, fontFamily: 'sans-serif', fontColor: '#0f172a', textAlign: 'center', verticalAlign: 'center', bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid' },
       { type: 'text', id: m.allocateElementId(), x: 900, y: 500, width: 500, height: 120, content: 'Custom', fontSize: 72, fontFamily: 'Inter', fontColor: '#0f172a', textAlign: 'center', verticalAlign: 'center', bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid' });
@@ -123,7 +123,7 @@ check('Esc closes the dialog', !(await page.isVisible('#project-settings-modal.s
 
 // 8. Inside a macro definition the defaults apply too
 await page.evaluate(async () => {
-    const mac = await import('/core/macros.js'); const m = await import('/core/state.js');
+    const mac = await import('/core/macros.js'); const m = await import('/tests/e2e/page-api.js');
     mac.applyLibraryText('macros.gl', '.define {tag} width:300 height:100\n\t.element.text name:label x:0 y:0 width:300 height:100\n\t\tTag\n');
     m.state.slides[0].elements.push({ type: 'macro', id: m.allocateElementId(), ref: 'tag', x: 100, y: 500, width: 300, height: 100, overrides: [], extras: [] });
     (await import('/editor/editor.js')).renderEditor();
@@ -158,8 +158,8 @@ check('autocomplete: .defaults.shape params', hints.join(',') === 'borderCol,bor
         await page.evaluate(() => { document.activeElement?.blur?.(); });
         await page.click('[data-type="text"]');
         return page.evaluate(async () => {
-            const m = await import('/core/state.js');
-            const els = m.state.slides[m.state.currentSlideIndex].elements;
+            const m = await import('/tests/e2e/page-api.js');
+            const els = m.state.slides[m.session.currentSlideIndex].elements;
             const raw = els[els.length - 1];
             const t = document.querySelectorAll('#slide-canvas .element-text');
             return { own: raw.textAlign, drawn: getComputedStyle(t[t.length - 1]).textAlign };

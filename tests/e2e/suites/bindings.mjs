@@ -23,17 +23,17 @@ const GL = `.project {Bind} version:2 width:1920 height:1080 grid:0 nextid:80
 await page.goto(`${BASE_URL}/index.html`);
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, applyProjectData, parseProjectContent } = await import('/core/state.js');
+    const { state, applyProjectData, parseProjectContent } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
     (await import('/editor/editor.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
-const els = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements)));
+const els = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
 
 // ---------- the file ----------
 let e = await els();
 check('read: formulas kept, values computed at mu = 0', e[1].formulas.x === '860 + 300*mu' && e[1].x === 860 && e[1].width === 200 && (e[1].rotate || 0) === 0 && e[2].formulas.visible === 'mu > 0' && e[2]._hidden === true && e[2].opacity === 0.5, [e[1], e[2]]);
-const saved = await app(async () => (await import('/core/state.js')).serializeProject());
+const saved = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('written back as typed', saved.includes('.element.shape id:3 rotate:"=30*mu" x:"=860 + 300*mu" y:400 width:"=200 + 50*mu"') && saved.includes('visible:"=mu > 0"') && saved.includes('opacity:0.5'), saved.split('\n').filter(l => l.startsWith('.element')).join(' | '));
 
 // ---------- moving the constant ----------
@@ -52,10 +52,10 @@ let b = await box();
 check('moving the slider: the shape moves, grows and turns; the text shows', b.left === '1160px' && b.width === '250px' && b.transform === 'rotate(30deg)' && !b.hidden, b);
 await app(() => { const i = document.querySelector('#slide-canvas [data-element-id="2"] input'); i.dispatchEvent(new Event('change', { bubbles: true })); });
 await page.waitForTimeout(200);
-check('…the file unchanged', (await app(async () => (await import('/core/state.js')).serializeProject())).includes('x:"=860 + 300*mu"'));
+check('…the file unchanged', (await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject())).includes('x:"=860 + 300*mu"'));
 
 // ---------- the panel ----------
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
 await page.waitForTimeout(150);
 const panel = await app(() => {
     const f = document.querySelector('#properties-body input[data-prop="x"]');
@@ -99,7 +99,7 @@ e = await els();
 check('a plain number replaces the formula', !('y' in (e[1].formulas || {})) && e[1].y === 420, e[1]);
 
 // ---------- dragging moves the constant ----------
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
 await page.waitForTimeout(100);
 const shape = await page.locator('#slide-canvas [data-element-id="3"]').boundingBox();
 await page.mouse.move(shape.x + shape.width / 2, shape.y + shape.height / 2);
@@ -112,7 +112,7 @@ const moved = await app(async (x) => (await import('/core/bindings.js')).evaluat
 check('dragging left: the formula\'s constant goes down by as much, mu kept', /^\d+(\.\d+)? \+ 300\*mu$/.test(e[1].formulas.x) && Number(e[1].formulas.x.split(' ')[0]) < 860 && Math.abs(moved - e[1].x) < 0.01, [e[1].formulas.x, e[1].x]);
 
 // ---------- the visibility field ----------
-await app(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([2], 2); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([2], 2); (await import('/editor/editor.js')).renderEditor(); });
 await page.waitForTimeout(100);
 check('Visible when: the condition, and what it gives now', await app(() => { const f = document.querySelector('#properties-body input[data-prop="visible"]'); return f.value === 'mu > 0' && f.parentElement.querySelector('.formula-result').textContent === 'shown now'; }));
 
@@ -160,7 +160,7 @@ check('after exporting, the editor keeps its values (mu = 1)', after[1].width ==
 
 // ---------- an arrow attached to a shape that follows a slider, in the export ----------
 await app(async () => {
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     const { updateAllConnectors } = await import('/core/connectors.js');
     (await import('/core/variables.js')).resetLiveValues();
     state.slides = [{ id: 1, title: 'C', elements: [

@@ -26,13 +26,13 @@ const GL = `.project {Turn} version:2 width:1920 height:1080 grid:0 nextid:40
 await page.goto(`${BASE_URL}/index.html`);
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
-    const { state, parseProjectContent } = await import('/core/state.js');
+    const { state, parseProjectContent } = await import('/tests/e2e/page-api.js');
     state.slides = parseProjectContent(gl).slides; state.masters = []; state.nextId = 40; state.gridSize = 0;
     (await import('/editor/editor.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(200);
-const S = () => app(async () => JSON.parse(JSON.stringify((await import('/core/state.js')).state.slides[0].elements)));
-const select = (i) => app(async (i) => { const m = await import('/core/state.js'); m.setSelectedElementIndices([i], i); (await import('/editor/editor.js')).renderEditor(); }, i);
+const S = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
+const select = (i) => app(async (i) => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([i], i); (await import('/editor/editor.js')).renderEditor(); }, i);
 const toClient = (x, y) => app(([x, y]) => { const r = document.getElementById('slide-canvas').getBoundingClientRect(); const s = r.width / 1920; return [r.left + x * s, r.top + y * s]; }, [x, y]);
 
 // panel
@@ -42,8 +42,8 @@ await page.dispatchEvent('[data-prop="rotate"]', 'change');
 await page.waitForTimeout(150);
 let els = await S();
 check('the panel turns it', els[0].rotate === 90 && (await app(() => document.querySelector('#slide-canvas [data-element-id="2"]').style.transform)) === 'rotate(90deg)');
-const gl = await app(async () => (await import('/core/state.js')).serializeProject());
-const back = await app(async (t) => (await import('/core/state.js')).parseProjectContent(t).slides[0].elements[0].rotate, gl);
+const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
+const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0].rotate, gl);
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
 check('.gl rotate:90, read back; exports turned', /\.element\.shape id:2 [^\n]*rotate:90/.test(gl) && back === 90 && html.includes('transform:rotate(90deg)'));
 
@@ -55,7 +55,7 @@ check('connectors attach to the turned side', Math.abs(p0[0] - 800) < 2 && Math.
 // align uses the box it covers (turned 90°: 200 wide, 400 tall, centred at 800,500)
 await app(async () => {
     const { alignElements } = await import('/core/arrange.js');
-    const { state } = await import('/core/state.js');
+    const { state } = await import('/tests/e2e/page-api.js');
     alignElements(state.slides[0].elements, [0], 'left', { width: 1920, height: 1080 });
     alignElements(state.slides[0].elements, [0], 'top', { width: 1920, height: 1080 });
     (await import('/editor/editor.js')).renderEditor();
@@ -64,7 +64,7 @@ els = await S();
 check('aligned by what it covers: its turned box touches the corner', els[0].x === -100 && els[0].y === 100, `${els[0].x},${els[0].y}`);
 
 // the round handle: drag it a quarter turn back
-await app(async () => { const { state } = await import('/core/state.js'); Object.assign(state.slides[0].elements[0], { x: 600, y: 400, rotate: 0 }); delete state.slides[0].elements[0].rotate; });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); Object.assign(state.slides[0].elements[0], { x: 600, y: 400, rotate: 0 }); delete state.slides[0].elements[0].rotate; });
 await select(0);
 const kb = await (await page.$('#slide-canvas .rotate-handle')).boundingBox();
 const [cx, cy] = await toClient(800, 500);

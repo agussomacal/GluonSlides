@@ -23,7 +23,7 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 await page.evaluate(async () => (await import('/ui/project.js')).createProject('P'));
-const el = (i) => page.evaluate(async (i) => JSON.parse(JSON.stringify((await import('/core/state.js')).activeElements()[i])), i);
+const el = (i) => page.evaluate(async (i) => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).activeElements()[i])), i);
 const panelHasInline = () => page.evaluate(() => /on(click|input|change)=/.test(document.getElementById('properties-body').innerHTML));
 
 // Text element: number, color, selects
@@ -43,7 +43,7 @@ check('no inline handlers in text panel', !(await panelHasInline()));
 
 // Multi-select panel: bg for all
 await page.click('[data-category="shapes"] > .toolbar-btn'); await page.click('[data-category="shapes"] .toolbar-menu button:has-text("Rectangle")');
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0, 1]); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1]); (await import('/editor/editor.js')).renderEditor(); });
 await page.evaluate(() => { const c = document.querySelector('[data-prop="bg"]'); c.value = '#00ff00'; c.dispatchEvent(new Event('change', { bubbles: true })); });
 check('multi-select bg applies to all', (await el(0)).bg === '#00ff00' && (await el(1)).bg === '#00ff00');
 
@@ -62,7 +62,7 @@ const openCall = calls.find(c => c[0] === 'open');
 check('openPath action gets the exact path (quotes/& intact)', openCall && openCall[1] === '/home/me', JSON.stringify(openCall));
 
 // Group buttons (main.js data-action) still work alongside
-await page.evaluate(async () => { const m = await import('/core/state.js'); m.setSelectedElementIndices([0, 1]); (await import('/editor/editor.js')).renderEditor(); });
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1]); (await import('/editor/editor.js')).renderEditor(); });
 await page.click('[data-action="group-selection"]');
 check('group button', (await el(0)).type === 'group' || (await el(1)).type === 'group');
 
