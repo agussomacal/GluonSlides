@@ -20,6 +20,7 @@
 
 import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { PlotLang, EXAMPLE } from './plot.lang.js';
 import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
 import { fontStack } from '../../core/fonts.js';
 import { resolveColor } from '../../core/colors.js';
@@ -31,19 +32,6 @@ import { dataTable } from '../../core/plotData.js';
 import { layerCardsHtml, scriptEditorHtml, mountFormulaEditors, initLayerCards } from './layerCards.js';
 import { redrawCanvas } from '../../editor/editor.js';
 
-const EXAMPLE = {
-    python: '.curve color:@primary width:4 label:"$\\mathcal{N}(\\mu,\\sigma^2)$"\ny = exp(-(x - mu)**2 / (2*sigma**2)) / sqrt(2*pi*sigma**2)',
-    latex: '.curve color:@primary width:4 label:"$\\mathcal{N}(\\mu,\\sigma^2)$"\n\\frac{1}{\\sqrt{2\\pi\\sigma^2}} e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}',
-    matplotlib: [
-        'import numpy as np',
-        'import matplotlib.pyplot as plt',
-        '',
-        'x = np.linspace(-5, 5, 400)',
-        "plt.plot(x, np.exp(-(x - mu)**2 / (2*sigma**2)) / np.sqrt(2*np.pi*sigma**2), lw=2, label=r'$\\mathcal{N}(\\mu,\\sigma^2)$')",
-        "plt.xlabel('$x$')",
-        'plt.legend()',
-    ].join('\n'),
-};
 /** How a plot can be written: layers with Python or LaTeX formulas, or a matplotlib script. */
 const PLOT_LANGS = [...LANGUAGES, 'matplotlib'];
 const LANG_LABELS = { python: 'Layers, Python formulas: x**2, exp(…)', latex: 'Layers, LaTeX formulas: x^2, e^{…}', matplotlib: 'A matplotlib script: plt.plot(…), np.…' };
@@ -220,7 +208,7 @@ function markup(el, spec, vars) {
 }
 
 const PlotElement = {
-    type: 'plot',
+    lang: PlotLang, // what it is in a .gl file: plot.lang.js
     label: 'Add Plot',  // its panel chooses how formulas are written (lang)
     icon: '📈',
     className: 'element-plot',
@@ -235,50 +223,7 @@ const PlotElement = {
         { id: 'empty', label: 'Empty plot', icon: '▫️', preset: () => ({ code: '' }) },
         { id: 'matplotlib', label: 'Matplotlib script', icon: '🐍', preset: () => ({ lang: 'matplotlib', code: EXAMPLE.matplotlib }) },
     ],
-    // Choosing the formulas' language while the plot still has the example: the example in that language.
-    propChanged(el, prop, before) {
-        const before0 = EXAMPLE[before] ? before : 'python';
-        if (prop === 'lang' && String(el.code || '').trim() === EXAMPLE[before0].trim() && EXAMPLE[el.lang]) {
-            el.code = EXAMPLE[el.lang];
-        }
-    },
 
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'lang', 'xmin', 'xmax', 'ymin', 'ymax', 'xscale', 'yscale', 'xticks', 'yticks', 'aspect', 'axes',
-            'xlabel', 'ylabel', 'grid', 'legend', 'samples',
-            'fontSize', 'fontFamily', 'fontColor', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
-        numericProps: ['x', 'y', 'width', 'height', 'samples', 'fontSize', 'borderWidth'], // the ranges stay text: empty = auto
-        body: 'code',
-        // Written as typed: the layers' lines too (not top-level directives once indented).
-        serializeBody(el) {
-            const lines = String(el.code || '').split('\n');
-            return lines.map(l => (l === '' ? '' : `\t${l}`)).join('\n') || null;
-        },
-        parseBody(text, el) {
-            el.code = text.split('\n').map(l => l.replace(/^\\(?=\.)/, '')).join('\n');
-        },
-    },
-
-    defaults() {
-        const scale = state.slideWidth / 1920;
-        return {
-            type: 'plot',
-            x: 0, y: 0,
-            width: Math.round(1000 * scale),
-            height: Math.round(600 * scale),
-            lang: 'python',
-            xmin: -5, xmax: 5,
-            xlabel: '$x$',
-            code: EXAMPLE.python,
-            fontSize: Math.round(28 * scale),
-            fontFamily: 'sans-serif',
-            fontColor: state.isDarkMode ? '#f8fafc' : '#0f172a',
-            bg: 'transparent',
-            borderCol: 'transparent',
-            borderWidth: 0,
-            borderStyle: 'solid',
-        };
-    },
 
     renderDom(domEl, el) {
         domEl.style.overflow = 'visible';
