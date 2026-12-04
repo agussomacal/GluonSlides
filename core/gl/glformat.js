@@ -1,9 +1,10 @@
 // ============================================================
 // core/gl/glformat.js — The Gluon (.gl) project format.
-// Generic serializer/parser driven by each element's `gl` spec
-// in ElementRegistry, with tab-indented block bodies.
+// Generic reader and writer driven by the element languages
+// (core/gl/elements.js; elements/lang.js imports them all) and the
+// document types (core/gl/doctypes.js), with tab-indented block bodies.
+// No state, no DOM: it runs in Node too.
 // ============================================================
-
 
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
@@ -52,21 +53,12 @@ const COMMON_ELEMENT_PROPS = [
     'x', 'y', 'width', 'height', 'bg', 'borderCol', 'borderWidth', 'borderStyle',
 ];
 
-// Element types still without a language: the app's registry gives their
-// .gl block (core/registry.js sets this). Goes once every type has one.
-let registeredSpec = () => null;
-export function setRegisteredElementSpec(fn) {
-    registeredSpec = fn;
-}
-
 function getElementGlSpec(type) {
-    // An element's language (elements/<type>/<type>.lang.js) when it has one:
-    // what Node has too; else what the app registered.
+    // The element's language (elements/<type>/<type>.lang.js); an unknown type: its parameters as they are.
     const lang = elementLang(type);
-    const def = lang || registeredSpec(type);
-    const gl = lang ? glSpecOf(lang) : def && def.gl ? def.gl : null;
+    const gl = lang ? glSpecOf(lang) : null;
     return {
-        registered: Boolean(def),
+        registered: Boolean(lang),
         props: Array.isArray(gl?.props) ? gl.props : COMMON_ELEMENT_PROPS,
         body: gl && 'body' in gl ? gl.body : null,
         numericProps: new Set(

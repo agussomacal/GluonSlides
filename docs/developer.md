@@ -158,7 +158,7 @@ Elements are plugins: a folder under `elements/` and one import line in `element
 | `<type>.lang.js` | what the element is in a `.gl` file: its parameters (the schema), defaults, the rules of its model | `core/gl/` only: no state, no DOM |
 | `<type>.render.js` | drawing it in the editor, presenting and exported HTML | the element; no editor, interface or global state |
 | `<type>.editor.js` | toolbar entries and presets, the property panel, handles, menu entries | the editor's contract (`elements/fields.js` builds controls from the schema) |
-| `<type>.js` | puts the three together: `ElementRegistry.register({ lang, ...render, ...editor })` | |
+| `<type>.js` | puts them together: `ElementRegistry.register({ lang, ...render, ...editor })` (`lang` is required) | |
 
 `elements/shape/` is the example to copy. Its language:
 
@@ -208,7 +208,7 @@ actions: {
 
 The toolbar entry appears by itself: the toolbar is generated from the registry and grouped by each element's `category` (`text`, `shapes`, `lines`, `media`, …); a category with several entries, or an element with several `variants` (presets: `preset(scale, { dark })`), becomes a dropdown. Geometry, selection, drag, resize and undo come from the editor.
 
-**Still in one file.** The other element types are being moved to this shape one by one; until then they register a single object with a `gl` block (`props`, `numericProps`, `body`, `serializeBody`, `parseBody`, `directive`, `omit`, `afterParse`) and `defaults()` themselves. `tests/e2e/suites/format-node.mjs` reads every test file in Node and in the app and checks that the elements with a language come out the same; it lists the types not yet in Node.
+**Where things are.** Every element type has its language; `tests/e2e/suites/format-node.mjs` reads every test file in Node and in the app and checks they are written identically. Shape is also split into `shape.render.js` and `shape.editor.js`; the other types still draw and edit in `<type>.js`, because their drawing reads the open project (fonts, variables, the current slide): taking that out of the drawing is the next step of the refactoring. A `defaults()` of the element's own builds on `ElementRegistry.langDefaults(lang)` when a new element depends on the open project (a fresh variable name, the slide's choice).
 
 Only the parameters listed are written and read; the common head (`id`, `name`, `style`, `step`, `until`, `locked`, `rotate`) is handled for every type. Add an example of the new element to [docs/gluon-format.md](gluon-format.md): `tests/e2e/suites/docs-examples.mjs` checks that every example there parses and uses only keys the type reads.
 

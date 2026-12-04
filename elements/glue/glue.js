@@ -12,13 +12,14 @@
 
 import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { GlueLang } from './glue.lang.js';
 import { GLUE_DEFAULTS, membersOf, sizesMembers } from '../../core/layouts.js';
 import { escapeHtml } from '../../core/render.js';
 
 const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAULTS[k]);
 
 const GlueElement = {
-    type: 'glue',
+    lang: GlueLang, // what it is in a .gl file: glue.lang.js
     label: 'Add Glue',
     icon: '⫶',
     className: 'element-glue',
@@ -36,17 +37,6 @@ const GlueElement = {
         const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
         const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
         return { x: Math.round(x), y: Math.round(y), width: Math.round(Math.max(w, 40)), height: Math.round(Math.max(h, 40)), dir: id === 'row' ? 'right' : 'down' };
-    },
-
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'dir', 'align', 'pack', 'gap', 'fit', 'wrap', 'accepts'],
-        numericProps: ['x', 'y', 'width', 'height', 'gap'],
-        body: null,
-    },
-
-    defaults() {
-        const s = state.slideWidth / 1920;
-        return { type: 'glue', x: 0, y: 0, width: Math.round(800 * s), height: Math.round(600 * s), dir: 'down' };
     },
 
     renderDom(domEl, el, ctx) {

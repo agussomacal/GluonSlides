@@ -20,6 +20,7 @@
 
 import { state, markDirty, activeElements, pyApi, flashSaveIndicator, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { ColorkeyLang } from './colorkey.lang.js'; // what it is in a .gl file
 import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
 import { fontStack } from '../../core/fonts.js';
 import { bindSliders, liveUpdate, compileFormula, variableValue } from '../../core/liveEngine.js';
@@ -155,25 +156,16 @@ function usesOf(el) {
 }
 
 ElementRegistry.register({
-    type: 'colorkey', label: 'Add Colour key', icon: '🎨', className: 'element-colorkey', category: 'interactive',
+    lang: ColorkeyLang, label: 'Add Colour key', icon: '🎨', className: 'element-colorkey', category: 'interactive',
 
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'var', 'label', 'keys', 'source', 'use', 'skip', 'original', 'legend', 'clickable', 'only', 'fontSize', 'fontFamily', 'fontColor'],
-        numericProps: ['x', 'y', 'width', 'height', 'fontSize'],
-        body: 'entries',
-    },
-
+    // the language's, with a fresh variable and the options of a choice on the slide, if any: a colour each
     defaults() {
-        const scale = state.slideWidth / 1920;
-        // the options of a choice on the slide, if any: a colour each
         const choice = activeElements().find(e => e.type === 'choice');
         const keys = choice ? (choice.source ? '' : choice.options) : 'A, B, C';
         return {
-            type: 'colorkey', x: 0, y: 0, width: Math.round(320 * scale), height: Math.round(200 * scale),
-            var: freshName('colors'), keys: keys || 'A, B, C', ...(choice && choice.source ? { source: choice.source, use: choice.use, original: choice.original, keys: undefined } : {}),
-            entries: '', legend: 'yes', clickable: 'yes', label: '',
-            fontSize: Math.round(26 * scale), fontFamily: 'sans-serif', fontColor: state.isDarkMode ? '#f8fafc' : '#0f172a',
-            bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid',
+            ...ElementRegistry.langDefaults(ColorkeyLang),
+            var: freshName('colors'), keys: keys || 'A, B, C',
+            ...(choice && choice.source ? { source: choice.source, use: choice.use, original: choice.original, keys: undefined } : {}),
         };
     },
 

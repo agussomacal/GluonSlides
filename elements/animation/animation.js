@@ -19,6 +19,7 @@
 
 import { state, markDirty, activeElements } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { AnimationLang } from './animation.lang.js'; // what it is in a .gl file
 import { escapeHtml } from '../../core/render.js';
 import { parseTracks, animationAt, animationPlayer, liveUpdate, formatValue, EASINGS } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue } from '../../core/variables.js';
@@ -146,22 +147,12 @@ function initPanel() {
 }
 
 ElementRegistry.register({
-    type: 'animation', label: 'Add Animation', icon: '⏱️', className: 'element-animation', category: 'interactive',
+    lang: AnimationLang, label: 'Add Animation', icon: '⏱️', className: 'element-animation', category: 'interactive',
 
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'duration', 'easing', 'repeat', 'afterwards'],
-        numericProps: ['x', 'y', 'width', 'height', 'duration'],
-        body: 'tracks',
-    },
-
+    // the language's, moving the project's first variable
     defaults() {
-        const scale = state.slideWidth / 1920;
         const name = Object.keys(allVariables())[0] || 'v';
-        return {
-            type: 'animation', x: 0, y: 0, width: Math.round(420 * scale), height: Math.round(110 * scale),
-            duration: 2, easing: 'inout', repeat: 'once', tracks: `${name}: 0 -> 1`,
-            bg: 'transparent', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid',
-        };
+        return { ...ElementRegistry.langDefaults(AnimationLang), tracks: `${name}: 0 -> 1` };
     },
 
     renderDom(domEl, el) {

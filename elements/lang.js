@@ -17,3 +17,6 @@ import './path/path.lang.js';
 import './plot/plot.lang.js';
 import './slider/slider.lang.js';
 import './inputs/inputs.lang.js';
+import './glue/glue.lang.js';
+import './animation/animation.lang.js';
+import './colorkey/colorkey.lang.js';

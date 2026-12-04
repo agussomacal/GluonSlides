@@ -3,12 +3,16 @@
 // Validates every module against the element contract at
 // registration time so a broken element fails at startup.
 //
-// ELEMENT CONTRACT — each element module exports:
-//   type         : unique string key ('text', 'shape', ...)
+// ELEMENT CONTRACT — each element module registers:
+//   lang         : its language (elements/<type>/<type>.lang.js,
+//                  core/gl/elements.js): the type, what it is in a .gl
+//                  file, its defaults and model rules (syncGeometry,
+//                  propChanged). The registry sets type and gl from it.
 //   label        : toolbar label
 //   icon         : emoji/icon for the toolbar button
 //   className    : base CSS class for the element wrapper
-//   defaults(ctx)-> object with type-specific default properties
+//   defaults()   : optional; a new element when it depends on the open
+//                  project (else the language's: langDefaults(lang))
 //   renderDom(domEl, el, ctx) : paint the element (ctx.context =
 //                   'canvas' | 'thumb'; wire events only for canvas)
 //   exportInner(el) : return inner HTML string for exports
@@ -41,32 +45,31 @@
 // data-prop="fontSize" updates that property of the selection
 // (selects on change, other inputs while typing).
 //
-// .gl SERIALIZATION — each element's own `gl` block lists the
-// properties written to the file (props, numericProps, body);
-// core/gl/glformat.js reads it. An unknown type in a file is kept
-// with its parameters as they are (see docs/gluon-format.md).
+// .gl SERIALIZATION — the language's: core/gl/glformat.js reads the
+// languages directly (Node too); def.gl is their view for the rest of the
+// app. An unknown type in a file is kept with its parameters as they are
+// (see docs/gluon-format.md).
 // ============================================================
 
 import { glSpecOf } from './gl/elements.js';
-import { setRegisteredElementSpec } from './gl/glformat.js';
 
 const definitions = new Map();
 
 // What a language's defaults({ scale, dark }) are given (set by core/state.js).
 let langContext = () => ({ scale: 1, dark: false, usedVars: () => new Set() });
 
-const REQUIRED = ['type', 'label', 'icon', 'defaults', 'renderDom', 'exportInner', 'properties'];
+const REQUIRED = ['lang', 'type', 'label', 'icon', 'defaults', 'renderDom', 'exportInner', 'properties'];
 
 export const ElementRegistry = {
     register(def) {
         // An element in three parts (docs/developer.md): its language
         // (elements/<type>/<type>.lang.js: core/gl/elements.js) gives the type,
         // the .gl block, the defaults and the model's rules.
-        if (def.lang) {
+        if (def.lang) { // else: refused below
             const lang = def.lang;
             def.type = lang.type;
             def.gl = glSpecOf(lang);
-            if (!def.defaults) def.defaults = () => ({ type: lang.type, ...lang.defaults(langContext()) });
+            if (!def.defaults) def.defaults = () => ElementRegistry.langDefaults(lang);
             if (!def.syncGeometry && lang.syncGeometry) def.syncGeometry = lang.syncGeometry;
             if (!def.propChanged && lang.propChanged) def.propChanged = lang.propChanged;
         }
@@ -79,6 +82,14 @@ export const ElementRegistry = {
             throw new Error(`Duplicate element type registered: '${def.type}'`);
         }
         definitions.set(def.type, def);
+    },
+
+    /**
+     * A new element of language `lang` ({ type, ...lang.defaults(ctx) }): for
+     * an element whose defaults() adds what depends on the open project.
+     */
+    langDefaults(lang) {
+        return { type: lang.type, ...lang.defaults(langContext()) };
     },
 
     /** Where languages' defaults get the slide scale and dark mode from. */
@@ -103,6 +114,3 @@ export const ElementRegistry = {
         console.warn(`Unknown element action: ${type}.${action}`);
     },
 };
-
-// The .gl blocks of element types still without a language, for the format (core/gl/glformat.js).
-setRegisteredElementSpec(type => definitions.get(type) || null);
