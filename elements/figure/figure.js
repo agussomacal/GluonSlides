@@ -13,6 +13,7 @@
 import { linkedCopies } from '../../core/projectLinks.js';
 import { state, pyApi, markDirty, activeElements, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { FigureLang } from './figure.lang.js';
 import { escapeHtml, setImageResolver } from '../../core/render.js';
 import { busy, placeholder } from '../../ui/busy.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
@@ -352,38 +353,11 @@ export function rememberFigureSource(relPath, dataUri) {
 
 
 const FigureElement = {
-    type: 'figure',
+    lang: FigureLang, // what it is in a .gl file: figure.lang.js
     label: 'Add Figure',
     icon: '🖼️',
     className: 'element-shape',
     category: 'media',
-
-    gl: {
-        props: [
-            'x', 'y', 'width', 'height', 'filePath', 'originalPath', 'sync',
-            'bg', 'borderCol', 'borderWidth', 'borderStyle',
-        ],
-        numericProps: ['x', 'y', 'width', 'height', 'borderWidth'],
-        body: null,
-        serializeBody: () => null,
-        parseBody: () => {},
-    },
-
-    defaults(ctx) {
-        const scale = state.slideWidth / 1920;
-        return {
-            type: 'figure',
-            x: 0, y: 0,
-            width: Math.round(400 * scale),
-            height: Math.round(300 * scale),
-            originalPath: '',
-            filePath: '',
-            bg: state.isDarkMode ? '#1e293b' : '#f1f5f9',
-            borderCol: state.isDarkMode ? '#475569' : '#cbd5e1',
-            borderWidth: 2,
-            borderStyle: 'dashed',
-        };
-    },
 
     renderDom(domEl, el, ctx) {
         domEl.style.display = 'flex';
