@@ -147,18 +147,23 @@ export function systemFontsLoaded() {
     return systemFamilies !== null;
 }
 
+/** The font files of a project's fonts/ folder ([{ family, weight, style, data_uri, file, license }]). */
+export async function projectFontFiles(folder) {
+    const api = pyApi();
+    if (!api || !folder || typeof api.list_project_fonts !== 'function') return [];
+    try {
+        const res = await api.list_project_fonts(folder);
+        return res && res.success ? res.fonts || [] : [];
+    } catch (e) {
+        console.warn('Could not load project fonts:', e);
+        return [];
+    }
+}
+
 /** Loads <project>/fonts/ (call when a project opens or fonts are added). */
 export async function loadProjectFonts() {
-    const api = pyApi();
     projectFaces = [];
-    if (api && state.projectFolder && typeof api.list_project_fonts === 'function') {
-        try {
-            const res = await api.list_project_fonts(state.projectFolder);
-            if (res && res.success) projectFaces = res.fonts || [];
-        } catch (e) {
-            console.warn('Could not load project fonts:', e);
-        }
-    }
+    projectFaces = await projectFontFiles(state.projectFolder);
     installFontFaces();
 }
 
@@ -193,7 +198,7 @@ export async function loadSystemFonts() {
 // ---------- Export ----------
 
 /** Every font family used by text in the project (slides and macros). */
-function usedFamilies() {
+function usedFamilies(p) {
     const used = new Set();
     const visit = (elements) => (elements || []).forEach(el => {
         if (el.fontFamily) used.add(String(el.fontFamily));
@@ -201,12 +206,12 @@ function usedFamilies() {
         visit(el.extras);
         (el.overrides || []).forEach(o => { if (o.props && o.props.fontFamily) used.add(String(o.props.fontFamily)); });
     });
-    state.slides.forEach(s => visit(s.elements));
-    Object.values(state.macros || {}).forEach(m => visit(m.children));
+    (p.slides || []).forEach(s => visit(s.elements));
+    Object.values(p.macros || {}).forEach(m => visit(m.children));
     // Text that inherits the project's default font uses it too.
-    const projectFont = state.defaults && state.defaults.text && state.defaults.text.fontFamily;
+    const projectFont = p.defaults && p.defaults.text && p.defaults.text.fontFamily;
     if (projectFont) used.add(String(projectFont));
-    Object.values((state.styles && state.styles.text) || {}).forEach(st => { if (st.fontFamily) used.add(String(st.fontFamily)); });
+    Object.values((p.styles && p.styles.text) || {}).forEach(st => { if (st.fontFamily) used.add(String(st.fontFamily)); });
     return [...used].filter(f => !GENERIC.has(f));
 }
 
@@ -224,11 +229,13 @@ async function urlToDataUri(url) {
  * @font-face rules, with the font files embedded as data URIs, for the
  * fonts the project uses — so exported HTML/PDF need no installed fonts.
  */
-export async function exportFontCss() {
+export async function exportFontCss(p = state) {
     const rules = [];
+    // the open project's fonts are loaded already; another's are given with it (p.fontFaces)
+    const ownFaces = p === state ? projectFaces : (p.fontFaces || []);
     const api = pyApi();
     exportReport = { skipped: [], notOpen: [] };
-    for (const family of usedFamilies()) {
+    for (const family of usedFamilies(p)) {
         // Never embed a font whose licence forbids it; note non-open ones.
         const license = await fontLicense(family);
         if (license && license.embeddable === false) {
@@ -245,7 +252,7 @@ export async function exportFontCss() {
                 continue;
             }
             const embeddable = (f) => !(f.license && f.license.embeddable === false);
-            const faces = projectFaces.filter(f => f.family === family);
+            const faces = ownFaces.filter(f => f.family === family);
             if (faces.length) {
                 faces.filter(embeddable).forEach(f => rules.push(fontFaceRule(family, { weight: f.weight, style: f.style, url: f.data_uri })));
                 continue;

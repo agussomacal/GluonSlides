@@ -83,7 +83,7 @@ export const ElementRegistry = {
             const draw = def.renderDom;
             def.renderDom = (domEl, el, ctx) => draw.call(def, domEl, el, withRx(ctx, 'canvas'));
         }
-        ['exportInner', 'exportStyle'].forEach(k => {
+        ['exportInner', 'exportStyle', 'exportAttrs'].forEach(k => {
             if (typeof def[k] !== 'function') return;
             const fn = def[k];
             def[k] = (el, ctx) => fn.call(def, el, withRx(ctx, 'export'));

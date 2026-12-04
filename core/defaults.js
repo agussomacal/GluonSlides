@@ -18,8 +18,8 @@
 // ============================================================
 
 import { state } from './state.js';
-import { ElementRegistry } from './registry.js';
 import { COLOR_KEYS, resolveColor } from './colors.js';
+import { elementLang } from './gl/elements.js';
 
 export const STYLE_NAME_RE = /^[A-Za-z][\w-]*$/;
 
@@ -37,12 +37,12 @@ export function isStyleKey(type, key) {
     return Boolean(STYLE_KEYS[type] && STYLE_KEYS[type].includes(key));
 }
 
-/** Built-in style values of a type (from its defaults()). */
-export function builtinStyle(type) {
-    const def = ElementRegistry.get(type);
+/** Built-in style values of a type (from its language's defaults, at project p's size and mode). */
+export function builtinStyle(type, p = state) {
+    const lang = elementLang(type);
     const keys = STYLE_KEYS[type];
-    if (!def || !keys) return {};
-    const d = def.defaults({}) || {};
+    if (!lang || !keys) return {};
+    const d = lang.defaults({ scale: (p.slideWidth || 1920) / 1920, dark: Boolean(p.isDarkMode), usedVars: () => new Set() }) || {};
     const out = {};
     keys.forEach(k => { if (d[k] !== undefined) out[k] = d[k]; });
     if (type === 'path' && out.dash === undefined) out.dash = 'solid';
@@ -50,8 +50,8 @@ export function builtinStyle(type) {
 }
 
 /** The project's own defaults for a type (may be partial). */
-export function projectStyle(type) {
-    return (state.defaults && state.defaults[type]) || {};
+export function projectStyle(type, p = state) {
+    return (p.defaults && p.defaults[type]) || {};
 }
 
 // ---------- Named styles ----------
@@ -62,8 +62,8 @@ export function styleNames(type) {
 }
 
 /** A style's own values (may be partial), or null. */
-export function getStyle(type, name) {
-    return (state.styles && state.styles[type] && state.styles[type][name]) || null;
+export function getStyle(type, name, p = state) {
+    return (p.styles && p.styles[type] && p.styles[type][name]) || null;
 }
 
 /** Creates a style (optionally with values); false if the name is taken/invalid. */
@@ -124,14 +124,14 @@ export function styleUsage(type, name) {
 const TEXT_LIKE = new Set(['columns', 'table']);
 const FONT_KEYS = new Set(['fontFamily', 'fontSize', 'fontColor']);
 
-export function defaultValue(type, key) {
-    const p = projectStyle(type);
-    if (p[key] !== undefined && p[key] !== '') return p[key];
+export function defaultValue(type, key, p = state) {
+    const own = projectStyle(type, p);
+    if (own[key] !== undefined && own[key] !== '') return own[key];
     if (TEXT_LIKE.has(type) && FONT_KEYS.has(key)) {
-        const t = projectStyle('text');
+        const t = projectStyle('text', p);
         if (t[key] !== undefined && t[key] !== '') return t[key];
     }
-    return builtinStyle(type)[key];
+    return builtinStyle(type, p)[key];
 }
 
 /**
@@ -139,25 +139,25 @@ export function defaultValue(type, key) {
  * does not set returns the default; everything else (and every write)
  * goes to the element itself. Used wherever elements are drawn.
  */
-export function withDefaults(el, { resolveColors = false } = {}) {
+export function withDefaults(el, { resolveColors = false } = {}, p = state) {
     if (!el || (!STYLE_KEYS[el.type] && !resolveColors)) return el;
     return new Proxy(el, {
         get(target, key, receiver) {
             let value = Reflect.get(target, key, receiver);
             if (typeof key !== 'string') return value;
-            if (value === undefined && isStyleKey(target.type, key)) value = inheritedValue(target, key);
+            if (value === undefined && isStyleKey(target.type, key)) value = inheritedValue(target, key, p);
             // For drawing: theme colors and opacity become CSS colors.
-            if (resolveColors && COLOR_KEYS.includes(key)) return resolveColor(value);
+            if (resolveColors && COLOR_KEYS.includes(key)) return resolveColor(value, p);
             return value;
         },
     });
 }
 
 /** What an element inherits for `key`: its named style, then the defaults. */
-export function inheritedValue(el, key) {
-    const style = el.style ? getStyle(el.type, el.style) : null;
+export function inheritedValue(el, key, p = state) {
+    const style = el.style ? getStyle(el.type, el.style, p) : null;
     if (style && style[key] !== undefined && style[key] !== '') return style[key];
-    return defaultValue(el.type, key);
+    return defaultValue(el.type, key, p);
 }
 
 /** Where an inherited value comes from: the style name, or 'default'. */
@@ -166,9 +166,9 @@ export function inheritedFrom(el, key) {
     return style && style[key] !== undefined && style[key] !== '' ? el.style : 'default';
 }
 
-/** Drawing view of an element: defaults + named style + resolved colors. */
-export function forDrawing(el) {
-    return withDefaults(el, { resolveColors: true });
+/** Drawing view of an element: defaults + named style + resolved colors (of project p). */
+export function forDrawing(el, p = state) {
+    return withDefaults(el, { resolveColors: true }, p);
 }
 
 /** True when the element inherits `key` (does not set it itself). */

@@ -29,8 +29,22 @@
 //   rx.instance(el)  a macro instance's elements: { macro, children,
 //                missingTargets, error }; rx.insideMacro(ref, fn) draws
 //                fn() as inside macro ref (a macro using itself: an error)
+//   rx.connector(el)  for an export: a connector's ends when the shapes it
+//                joins follow the variables (it is redrawn as they move), else null
 // The element is already completed (styles, defaults, colours resolved).
 // ============================================================
+
+/** A Markdown image, ![alt](path "title"): its path in group 1. */
+export const MD_IMAGE_RE = /!\[[^\]]*\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
+
+/** The texts of an element that may hold Markdown (text, columns, table cells). */
+export function markdownTexts(el) {
+    const out = [];
+    if (typeof el.content === 'string') out.push(el.content);
+    (el.columns || []).forEach(c => out.push(c.content || ''));
+    (el.rows || []).forEach(r => (Array.isArray(r) ? r : []).forEach(c => out.push(c || '')));
+    return out;
+}
 
 export function escapeHtml(s) {
     return String(s)

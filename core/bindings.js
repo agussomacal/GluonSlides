@@ -28,12 +28,12 @@ export { COLOR_KEYS };
 onColorParams(setColorKeys); // the elements' colour parameters (their languages)
 
 /** The engine's theme colours (palette(i), @name in formulas) from the project's. */
-export function syncThemeColors() {
-    setThemeColors(palette().map(p => ({ name: p.name, color: resolveColor(p.color) || p.color })));
+export function syncThemeColors(project = state) {
+    setThemeColors(palette(project).map(p => ({ name: p.name, color: resolveColor(p.color, project) || p.color })));
 }
 
 /** A colour formula's value: { value: '#2563eb' } (a theme colour resolved) or { error }. */
-export function evaluateColor(formula, vars = allVariables()) {
+export function evaluateColor(formula, vars = allVariables(), p = state) {
     const f = compileFormula(String(formula), 'python');
     if (f.error) return { error: f.error };
     const missing = f.names.filter(n => !(n in vars));
@@ -41,7 +41,7 @@ export function evaluateColor(formula, vars = allVariables()) {
     try {
         const v = f.exec(Object.assign(Object.create(null), vars));
         if (typeof v !== 'string' || !v.trim()) return { error: 'not a colour (a text like \'#2563eb\' or \'@primary\')' };
-        return { value: resolveColor(v.trim()) || v.trim() };
+        return { value: resolveColor(v.trim(), p) || v.trim() };
     } catch (e) {
         return { error: e.message };
     }
@@ -61,24 +61,21 @@ export function evaluateFormula(formula, vars = allVariables()) {
     }
 }
 
-function everyElement(fn) {
-    const visit = (els) => forEachElementDeep(els || [], el => { if (el.formulas) fn(el); });
-    (state.slides || []).forEach(s => visit(s.elements));
-    (state.masters || []).forEach(m => visit(m.elements));
-    Object.values(state.macros || {}).forEach(m => visit(m.children));
+function everyElement(fn, p = state) {
+    everyElementAtAll(el => { if (el.formulas) fn(el); }, p);
 }
 
-function everyElementAtAll(fn) {
+function everyElementAtAll(fn, p = state) {
     const visit = (els) => forEachElementDeep(els || [], fn);
-    (state.slides || []).forEach(s => visit(s.elements));
-    (state.masters || []).forEach(m => visit(m.elements));
-    Object.values(state.macros || {}).forEach(m => visit(m.children));
+    (p.slides || []).forEach(s => visit(s.elements));
+    (p.masters || []).forEach(m => visit(m.elements));
+    Object.values(p.macros || {}).forEach(m => visit(m.children));
 }
 
 /** Elements with two descriptions of their geometry kept in step (a circle: centre and radius, and its box). */
-export function syncDerived(el = null) {
+export function syncDerived(el = null, p = state) {
     const one = (e) => { const def = ElementRegistry.get(e.type); if (def && typeof def.syncGeometry === 'function') def.syncGeometry(e); };
-    if (el) one(el); else everyElementAtAll(one);
+    if (el) one(el); else everyElementAtAll(one, p);
 }
 
 /** Whether the project has any formula-driven setting. */
@@ -89,13 +86,13 @@ export function hasFormulas() {
 }
 
 /** Sets one object's formula-driven values (errors in el._formulaErrors). */
-export function applyElementFormulas(el, vars = allVariables()) {
+export function applyElementFormulas(el, vars = allVariables(), p = state) {
     if (!el.formulas) return;
     const errors = {};
     Object.entries(el.formulas).forEach(([key, formula]) => {
         // a colour: the text it gives (not a number; dragging doesn't change it)
         if (COLOR_KEYS.includes(key)) {
-            const c = evaluateColor(formula, vars);
+            const c = evaluateColor(formula, vars, p);
             if (c.error) errors[key] = c.error; else el[key] = c.value;
             return;
         }
@@ -113,11 +110,12 @@ export function applyElementFormulas(el, vars = allVariables()) {
 }
 
 /** Recomputes every formula-driven value of the project. */
-export function applyFormulas(vars = allVariables()) {
-    applyLayouts(); // slide layouts first (core/layouts.js): a formula on x still wins
-    syncThemeColors();
-    everyElement(el => applyElementFormulas(el, vars));
-    syncDerived(); // e.g. a circle's box from a radius given by a formula
+export function applyFormulas(vars, p = state) {
+    if (vars === undefined) vars = allVariables(p);
+    applyLayouts(p); // slide layouts first (core/layouts.js): a formula on x still wins
+    syncThemeColors(p);
+    everyElement(el => applyElementFormulas(el, vars, p), p);
+    syncDerived(null, p); // e.g. a circle's box from a radius given by a formula
 }
 
 const round = (v) => Math.round(v * 100) / 100;

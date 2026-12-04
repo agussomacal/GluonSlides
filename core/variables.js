@@ -24,12 +24,12 @@ import { palette, resolveColor } from './colors.js';
 const fileState = new Map();   // `${folder}\u0000${file}` -> { values, mtime, error }
 const live = {};               // slider positions moved in the editor (not saved)
 
-const keyOf = (file) => `${state.projectFolder || ''}\u0000${file}`;
+const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
 
 /** The values of the project's variable files, as last read. */
-export function fileValues() {
+export function fileValues(p = state) {
     const out = {};
-    (state.varFiles || []).forEach(f => Object.assign(out, (fileState.get(keyOf(f.file)) || {}).values || {}));
+    (p.varFiles || []).forEach(f => Object.assign(out, (fileState.get(keyOf(f.file, p)) || {}).values || {}));
     return out;
 }
 
@@ -65,8 +65,8 @@ export function sliderStart(el) {
  * the default for JSON; a list: its items), keys:<path> (the keys of the
  * object at a.b inside it).
  */
-export function fileOptions(el) {
-    const t = el.source ? dataTable(el.source) : null;
+export function fileOptions(el, p = state) {
+    const t = el.source ? dataTable(el.source, p) : null;
     if (!el.source) return { options: [] };
     if (!t) return { options: [], loading: true };
     if (t.error) return { options: [], error: t.error };
@@ -101,9 +101,9 @@ export function fileOptions(el) {
 }
 
 /** The options of a choice: written ("Adam, SGD, NGD"), or from a file (while it is read: the written ones), less skip:"step, x". */
-export function choiceOptions(el) {
+export function choiceOptions(el, p = state) {
     if (el.source) {
-        const r = fileOptions(el);
+        const r = fileOptions(el, p);
         const skip = new Set(String(el.skip || '').split(',').map(o => o.trim()).filter(Boolean));
         if (!r.loading && !r.error) return r.options.filter(o => !skip.has(o));
     }
@@ -111,7 +111,7 @@ export function choiceOptions(el) {
 }
 
 /** Where an input starts: a slider's number, a checkbox's true / false, a box's number or text, a choice's option(s). */
-export function inputStart(el) {
+export function inputStart(el, p = state) {
     const num = (v, d) => (v === '' || v === undefined || v === null || !Number.isFinite(Number(v)) ? d : Number(v));
     switch (el.type) {
         case 'slider': return sliderStart(el);
@@ -124,7 +124,7 @@ export function inputStart(el) {
         }
         case 'textbox': return String(el.value ?? '');
         case 'choice': {
-            const opts = choiceOptions(el);
+            const opts = choiceOptions(el, p);
             const picked = String(el.value ?? '').split(',').map(o => o.trim()).filter(o => opts.includes(o));
             return el.multiple === 'yes' ? picked : (picked[0] ?? opts[0] ?? '');
         }
@@ -145,11 +145,11 @@ export function parseColorLines(text) {
 }
 
 /** Its keys, in order, each with its colour: [{ key, color (CSS), set (written by hand) }]. */
-export function colorKeyEntries(el) {
+export function colorKeyEntries(el, p = state) {
     const lines = parseColorLines(el.entries);
     let keys;
     if (el.source) {
-        const r = fileOptions(el);
+        const r = fileOptions(el, p);
         const skip = new Set(String(el.skip || '').split(',').map(o => o.trim()).filter(Boolean));
         keys = r.loading || r.error ? lines.map(l => l.key) : r.options.filter(o => !skip.has(o));
     } else if (el.keys) keys = String(el.keys).split(',').map(k => k.trim()).filter(Boolean);
@@ -157,34 +157,34 @@ export function colorKeyEntries(el) {
     // the order: the body's when it lists every key (reordered in the panel), else the keys' own
     const written = lines.map(l => l.key);
     const ordered = keys.length && keys.every(k => written.includes(k)) ? written.filter(k => keys.includes(k)) : keys;
-    const pal = palette().map(p => resolveColor(p.color) || p.color);
+    const pal = palette(p).map(c => resolveColor(c.color, p) || c.color);
     return [...new Set(ordered)].map((key, i) => {
         const line = lines.find(l => l.key === key);
         const set = Boolean(line && line.color);
-        return { key, color: set ? (resolveColor(line.color) || line.color) : pal[i % pal.length], set, written: line ? line.color : '' };
+        return { key, color: set ? (resolveColor(line.color, p) || line.color) : pal[i % pal.length], set, written: line ? line.color : '' };
     });
 }
 
 /** Each input's variable and its starting value, over the whole project. */
-export function sliderValues() {
+export function sliderValues(p = state) {
     const out = {};
     const visit = (els) => forEachElementDeep(els || [], el => {
-        if (INPUT_TYPES.includes(el.type) && el.var) out[el.var] = inputStart(el);
+        if (INPUT_TYPES.includes(el.type) && el.var) out[el.var] = inputStart(el, p);
         // a colour key: name.key = its colour; name.shown = the keys on (all, at the start)
         if (el.type === 'colorkey' && el.var) {
-            const entries = colorKeyEntries(el);
+            const entries = colorKeyEntries(el, p);
             entries.forEach(e => { out[`${el.var}.${e.key}`] = e.color; });
             out[`${el.var}.shown`] = entries.map(e => e.key);
         }
     });
-    (state.slides || []).forEach(s => visit(s.elements));
-    (state.masters || []).forEach(m => visit(m.elements));
+    (p.slides || []).forEach(s => visit(s.elements));
+    (p.masters || []).forEach(m => visit(m.elements));
     return out;
 }
 export const inputValues = sliderValues;
 
 /** Starting values of variables only animations set (their value at the start). */
-export function animationValues() {
+export function animationValues(p = state) {
     const out = {};
     const visit = (els) => forEachElementDeep(els || [], el => {
         if (el.type !== 'animation') return;
@@ -197,8 +197,8 @@ export function animationValues() {
             }
         });
     });
-    (state.slides || []).forEach(s => visit(s.elements));
-    (state.masters || []).forEach(m => visit(m.elements));
+    (p.slides || []).forEach(s => visit(s.elements));
+    (p.masters || []).forEach(m => visit(m.elements));
     return out;
 }
 
@@ -210,15 +210,16 @@ let lastErrors = {};
  * them in the order they need (a written constant gives way to an input of
  * its name); records also as dotted names and dotted names as records.
  */
-export function allVariables() {
-    const r = evaluateDefinitions(state.vars || {}, { ...fileValues(), ...animationValues(), ...sliderValues(), ...live });
-    lastErrors = r.errors;
+export function allVariables(p = state) {
+    // what inputs were moved to on the canvas: the open project's only
+    const r = evaluateDefinitions(p.vars || {}, { ...fileValues(p), ...animationValues(p), ...sliderValues(p), ...(p === state ? live : {}) });
+    if (p === state) lastErrors = r.errors;
     return r.values;
 }
 
 /** Starting values (no input moved): what an export starts with. */
-export function startingVariables() {
-    return evaluateDefinitions(state.vars || {}, { ...fileValues(), ...animationValues(), ...sliderValues() }).values;
+export function startingVariables(p = state) {
+    return evaluateDefinitions(p.vars || {}, { ...fileValues(p), ...animationValues(p), ...sliderValues(p) }).values;
 }
 
 /** What is wrong with the written variables: { name: message } (cycles, unknown names…). */
@@ -315,11 +316,11 @@ export function replaceDotVariables(text, replace) {
 // a colour argument given by a variable: \textcolor{.runcol.adam}{…}, $\color{.c} x$, \highlight{\var{c}}{…}
 const COLOR_ARG_RE = /\\(textcolor|color|colorbox|highlight)\{\s*(\.[A-Za-z_][\w.]*(?:\[[^\]\n{}]*\][\w.]*)*|\\var\{[^}]+\})\s*\}/g;
 
-export function resolveVars(text) {
+export function resolveVars(text, p = state) {
     let raw = String(text ?? '');
     const dots = HAS_DOT_VAR.test(raw) || raw.includes('\\.');
     if (!raw.includes('\\var{') && !dots) return raw;
-    const vars = allVariables();
+    const vars = allVariables(p);
     // colours first: the variable's value itself (a colour), not a value shown in text
     raw = raw.replace(COLOR_ARG_RE, (all, cmd, ref) => {
         const name = ref.startsWith('\\var{') ? ref.slice(5, -1) : ref.slice(1);
@@ -375,21 +376,23 @@ export function variableCandidates(typed = '') {
 
 let busy = false;
 
-/** Reads the variable files that changed (all of them with `force`). True if a value changed. */
-export async function syncVarFiles({ force = false } = {}) {
+/** Reads the variable files that changed (all of them with `force`) of `project` (the open one by default). True if a value changed. */
+export async function syncVarFiles({ force = false, project: p = state } = {}) {
     const api = pyApi();
-    if (busy || !api || typeof api.refresh_vars !== 'function' || !state.projectFolder) return false;
-    const files = (state.varFiles || []).filter(f => force || f.sync !== false || !fileState.has(keyOf(f.file)));
+    // a forced read (a project opened or compiled) waits for one under way
+    while (busy && force) await new Promise(r => setTimeout(r, 30));
+    if (busy || !api || typeof api.refresh_vars !== 'function' || !p.projectFolder) return false;
+    const files = (p.varFiles || []).filter(f => force || f.sync !== false || !fileState.has(keyOf(f.file, p)));
     if (!files.length) return false;
     busy = true;
     try {
-        const items = files.map(f => ({ src: f.file, original: f.sync === false ? '' : (f.original || ''), mtime: force ? 0 : ((fileState.get(keyOf(f.file)) || {}).mtime || 0) }));
-        const res = await api.refresh_vars(state.projectFolder, items);
+        const items = files.map(f => ({ src: f.file, original: f.sync === false ? '' : (f.original || ''), mtime: force ? 0 : ((fileState.get(keyOf(f.file, p)) || {}).mtime || 0) }));
+        const res = await api.refresh_vars(p.projectFolder, items);
         let changed = false;
         (res && res.updated || []).forEach(u => {
-            const before = JSON.stringify(fileState.get(keyOf(u.src)) || null);
-            fileState.set(keyOf(u.src), u.success ? { values: u.values || {}, mtime: u.mtime } : { values: {}, mtime: -1, error: u.error });
-            if (JSON.stringify(fileState.get(keyOf(u.src))) !== before) changed = true;
+            const before = JSON.stringify(fileState.get(keyOf(u.src, p)) || null);
+            fileState.set(keyOf(u.src, p), u.success ? { values: u.values || {}, mtime: u.mtime } : { values: {}, mtime: -1, error: u.error });
+            if (JSON.stringify(fileState.get(keyOf(u.src, p))) !== before) changed = true;
         });
         if (changed) document.dispatchEvent(new CustomEvent('slide-content-changed'));
         return changed;

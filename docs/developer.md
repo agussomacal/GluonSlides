@@ -17,6 +17,7 @@ types/              document types (.project … type:slides): the directives th
 
 core/               the model and what works on it (no editor UI)
   state.js          app state, undo/redo, autosave, the .gl <-> state boundary
+  project.js        a project as an object of its own (from a .gl and its files), not opened
   registry.js       element plugin registry + contract validation
   gl/glformat.js    the .gl format: serializer and parser, driven by each element's gl block
                     and by the file's document type
@@ -142,6 +143,12 @@ So far the editor itself is the slides editor: a second type (a board, a long pa
 - the pure modules (`liveEngine.js`, `mplEngine.js`, `glformat.js`, `tokenizer.js`…, listed in the suite) don't reach `core/state.js`, even through other modules.
 
 Today's breaches are listed in `tests/e2e/architecture-known.txt`, so the suite passes now and fails on any new one. A refactoring step that removes a breach must remove its line too (the suite says so): the list only shrinks.
+
+## The project being drawn
+
+The open project is `state` (`core/state.js`), but what draws and exports doesn't assume it: those functions take the project as their last parameter, `p`, which defaults to `state` (`resolveColor(v, p)`, `forDrawing(el, p)`, `resolveVars(text, p)`, `exportElementMarkup(el, p)`, `renderContext(mode, p)`, `getExportHtmlString(options, p)`…). The editor leaves it out; a compile passes the project it builds. `core/project.js` builds one without opening it: `projectFromText(gl, { path })`, then `loadProjectFiles(p)` for macros.tex, the bibliography, imported libraries, variable files, fonts and images (`loadProject(path)` does both). What is kept between draws is kept per project: the numbering on the project object, data and variable files by project folder, render contexts and measured text heights in a `WeakMap` by project. Images: the open project's come from the figure module, another's from `p.images`.
+
+When you add code on the drawing path, take `p` and pass it on rather than reading `state`. `tests/e2e/suites/project-object.mjs` exports a deck from its object while a project with clashing names (palette, styles, macros, variables, TeX macros, bibliography, slide size, dark mode) is open, and compares it with the deck opened and exported; a `state.` left on the way makes it fail.
 
 ## Building without the window (`app.py build`)
 

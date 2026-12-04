@@ -18,9 +18,9 @@ export function masters() {
 }
 
 /** The master a slide shows, or null (none defined, or master:none). */
-export function masterFor(slide) {
+export function masterFor(slide, p = state) {
     if (!slide || slide.master === 'none') return null;
-    const list = masters();
+    const list = p === state ? masters() : (p.masters || []);
     if (slide.master) return list.find(m => m.name === slide.master) || list[0] || null;
     return list[0] || null;
 }

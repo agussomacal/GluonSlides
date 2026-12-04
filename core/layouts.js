@@ -96,25 +96,25 @@ export function setUserLayouts(list) {
 }
 
 /** Every layout: the app's, then the user's, then the project's (layouts.gl, the project file); later ones win by name. */
-export function allLayouts() {
+export function allLayouts(p = state) {
     const byName = new Map(builtins.map(l => [l.name, l]));
     userLayouts.forEach(l => byName.set(l.name, l));
-    (state.layouts || []).forEach(l => byName.set(l.name, l));
+    (p.layouts || []).forEach(l => byName.set(l.name, l));
     return [...byName.values()];
 }
 
 /** Where a layout comes from: 'builtin' (the app), 'user' (all my projects), or the project's file. */
 export const layoutOrigin = (l) => (!l ? null : l.source === 'builtin' ? 'builtin' : l.source === 'user' ? 'user' : 'project');
 
-export function getLayout(name) {
-    return allLayouts().find(l => l.name === name) || null;
+export function getLayout(name, p = state) {
+    return allLayouts(p).find(l => l.name === name) || null;
 }
 // writing a slide asks which layout it names: every layout known here
-setLayoutLookup(getLayout);
+setLayoutLookup((name) => getLayout(name));
 
 /** Does `el` take its size from its glue (core/gl/glue.js), with every layout known here? */
-export function sizedByGlue(el, slide, masters = []) {
-    return sizedByGlueIn(el, slide, masters, getLayout);
+export function sizedByGlue(el, slide, masters = [], p = state) {
+    return sizedByGlueIn(el, slide, masters, (name) => getLayout(name, p));
 }
 
 /** The layouts a master offers first (its layouts:a,b,c), then the others. */
@@ -150,21 +150,21 @@ export function layoutBox(spec, params, W = state.slideWidth, H = state.slideHei
 const layoutGlueCache = new WeakMap(); // slide → its layout's glues (the same objects from draw to draw)
 
 /** The master a slide shows (null for a master, or master:none). */
-export function masterOf(slide) {
-    if (!slide || !(state.slides || []).includes(slide) || slide.master === 'none') return null;
-    const list = state.masters || [];
+export function masterOf(slide, p = state) {
+    if (!slide || !(p.slides || []).includes(slide) || slide.master === 'none') return null;
+    const list = p.masters || [];
     return (slide.master && list.find(m => m.name === slide.master)) || list[0] || null;
 }
 
 /** The glues of a slide's layout (virtual: { type:'glue', name, …, layout: true }), boxes worked out. */
-export function layoutGlues(slide) {
-    const layout = slide && slide.layout ? getLayout(slide.layout) : null;
+export function layoutGlues(slide, p = state) {
+    const layout = slide && slide.layout ? getLayout(slide.layout, p) : null;
     if (!layout) return [];
     const params = paramsFor(slide, layout);
     const kept = layoutGlueCache.get(slide) || [];
-    const scale = state.slideWidth / 1920;
+    const scale = p.slideWidth / 1920;
     const glues = layout.glues.map(spec => {
-        const box = spec.on ? { x: 0, y: 0, width: 0, height: 0 } : layoutBox(spec, params);
+        const box = spec.on ? { x: 0, y: 0, width: 0, height: 0 } : layoutBox(spec, params, p.slideWidth, p.slideHeight);
         const prev = kept.find(g => g.name === spec.name && g.layoutName === layout.name);
         return Object.assign(prev || {}, { ...GLUE_DEFAULTS, ...spec, ...box, gap: Number(spec.gap ?? GLUE_DEFAULTS.gap) * scale, type: 'glue', layout: true, layoutName: layout.name });
     });
@@ -173,15 +173,15 @@ export function layoutGlues(slide) {
 }
 
 /** The glue elements of a slide's master. */
-export function masterGlues(slide) {
-    const m = masterOf(slide);
+export function masterGlues(slide, p = state) {
+    const m = masterOf(slide, p);
     return m ? (m.elements || []).filter(el => el.type === 'glue') : [];
 }
 
 /** The glues a slide's objects can hang from: its own glue elements, its layout's, its master's. */
-export function gluesOf(slide) {
+export function gluesOf(slide, p = state) {
     if (!slide) return [];
-    return [...(slide.elements || []).filter(el => el.type === 'glue'), ...layoutGlues(slide), ...masterGlues(slide)];
+    return [...(slide.elements || []).filter(el => el.type === 'glue'), ...layoutGlues(slide, p), ...masterGlues(slide, p)];
 }
 
 // ---------- arranging ----------
@@ -200,10 +200,10 @@ const FLOW = new Set(['text', 'columns', 'table']); // as tall as their words, a
 const KEEPS_RATIO = new Set(['figure', 'plot', 'shape', 'path', 'macro', 'group']);
 
 /** How tall a text is in a box this wide: measured as drawn (Markdown, math, its font), else estimated. */
-function textHeight(el, width) {
-    const fs = Number(el.fontSize) || Number(inheritedValue(el, 'fontSize')) || 32;
+function textHeight(el, width, p) {
+    const fs = Number(el.fontSize) || Number(inheritedValue(el, 'fontSize', p)) || 32;
     if (el.type === 'text') {
-        const h = measuredHeight(el, width, fs);
+        const h = measuredHeight(el, width, fs, p);
         if (h) return h;
     }
     const text = String(el.content || el.text || '').replace(/[*_`#>$\\{}]/g, '');
@@ -213,13 +213,15 @@ function textHeight(el, width) {
 }
 
 // Texts measured off-screen, drawn like the canvas draws them (text-styles.css), by
-// what changes their height; kept, since slides are laid out on every redraw.
-const measured = new Map();
+// what changes their height; kept (per project), since slides are laid out on every redraw.
+const measuredBy = new WeakMap();
 let measureBox = null;
-function measuredHeight(el, width, fs) {
+function measuredHeight(el, width, fs, p) {
     if (typeof document === 'undefined' || !document.body) return 0;
-    const family = inheritedValue(el, 'fontFamily') || 'sans-serif';
+    const family = inheritedValue(el, 'fontFamily', p) || 'sans-serif';
     const key = `${Math.round(width)}|${fs}|${family}|${el.content || ''}`;
+    if (!measuredBy.has(p)) measuredBy.set(p, new Map());
+    const measured = measuredBy.get(p);
     if (measured.has(key)) return measured.get(key);
     try {
         if (!measureBox) {
@@ -232,7 +234,7 @@ function measuredHeight(el, width, fs) {
         div.className = 'element-text align-left';
         div.style.cssText = `box-sizing:border-box; width:${Math.max(20, width)}px; font-size:${fs}px; font-family:${fontStack(family)};`;
         measureBox.appendChild(div);
-        renderMarkdownAndKatex(div, el.content || '');
+        renderMarkdownAndKatex(div, el.content || '', p);
         const h = Math.ceil(div.scrollHeight) + 4;
         div.remove();
         if (measured.size > 2000) measured.clear();
@@ -254,7 +256,7 @@ const setBox = (el, b) => {
 };
 
 /** Puts the members of glue `g` in it, in order. */
-export function arrange(g, members) {
+export function arrange(g, members, p = state) {
     if (!members.length) return;
     const down = (g.dir || 'down') !== 'right';
     // along (A) and across (C): one piece of code for both directions
@@ -289,7 +291,7 @@ export function arrange(g, members) {
         // its own size: the glue only places it (one with no size of its own takes the glue's)
         if (!fill && Number(el.width) > 0 && Number(el.height) > 0) return [own[0], own[1], 'own'];
         if (FLOW.has(el.type)) {
-            if (down) return [textHeight(el, cross), cross, 'flow'];
+            if (down) return [textHeight(el, cross, p), cross, 'flow'];
             return [null, null, 'flow']; // a text in a row: a share of what the others leave (below)
         }
         if (KEEPS_RATIO.has(el.type)) {
@@ -308,7 +310,7 @@ export function arrange(g, members) {
         const share = Math.max(40, (length - fixed - gap * (members.length - 1)) / flowN);
         sizes.forEach((s, i) => {
             if (s[0] !== null) return;
-            s[0] = share; s[1] = Math.min(cross, textHeight(members[i], share));
+            s[0] = share; s[1] = Math.min(cross, textHeight(members[i], share, p));
         });
     }
     // filled and too long: shrink them together
@@ -355,8 +357,8 @@ function placeIn(el, cell, fill) {
  * A master's glue is arranged here with the slide's objects only (its
  * own were placed with the master).
  */
-export function layoutSlide(slide) {
-    const glues = gluesOf(slide);
+export function layoutSlide(slide, p = state) {
+    const glues = gluesOf(slide, p);
     const els = slide.elements || [];
     const members = new Map(glues.map(g => [g, []]));
     // the layout's nested glues, then the slide's objects, in order
@@ -364,7 +366,7 @@ export function layoutSlide(slide) {
     fromLayout.filter(g => g.on).forEach(g => { const p = findGlue(fromLayout, g.on); if (p && p !== g) members.get(p).push(g); });
     // A layout that isn't loaded (a typo in layouts.gl, My layouts of another computer,
     // loaded later): its objects keep their on: and are shown in a plain column for now.
-    const missingLayout = Boolean(slide.layout) && !getLayout(slide.layout);
+    const missingLayout = Boolean(slide.layout) && !getLayout(slide.layout, p);
     const waiting = [];
     els.forEach(el => {
         if (!el.on) return;
@@ -374,8 +376,8 @@ export function layoutSlide(slide) {
         delete el.on; // its glue is gone: free, where it is
     });
     if (waiting.length) {
-        const W = state.slideWidth || 1920, H = state.slideHeight || 1080;
-        arrange({ x: 0.05 * W, y: 0.21 * H, width: 0.9 * W, height: 0.72 * H, dir: 'down', align: 'start' }, waiting);
+        const W = p.slideWidth || 1920, H = p.slideHeight || 1080;
+        arrange({ x: 0.05 * W, y: 0.21 * H, width: 0.9 * W, height: 0.72 * H, dir: 'down', align: 'start' }, waiting, p);
     }
     // roots first (glues hanging from nothing), then down the tree
     const hanging = new Set([...members.values()].flat());
@@ -386,7 +388,7 @@ export function layoutSlide(slide) {
         if (done.has(g)) continue;
         done.add(g);
         const list = members.get(g) || [];
-        arrange(g, list);
+        arrange(g, list, p);
         list.forEach(m => { if (members.has(m)) queue.push(m); });
     }
     // glues hanging in a loop: freed
@@ -394,10 +396,10 @@ export function layoutSlide(slide) {
 }
 
 /** Places the hanging objects of every master, then every slide (before formulas: a formula on x still wins). */
-export function applyLayouts() {
+export function applyLayouts(p = state) {
     const uses = (s) => s.layout || (s.elements || []).some(el => el.type === 'glue' || el.on);
-    (state.masters || []).forEach(m => { if (uses(m)) layoutSlide(m); });
-    (state.slides || []).forEach(s => { if (uses(s) || masterGlues(s).length) layoutSlide(s); });
+    (p.masters || []).forEach(m => { if (uses(m)) layoutSlide(m, p); });
+    (p.slides || []).forEach(s => { if (uses(s) || masterGlues(s, p).length) layoutSlide(s, p); });
 }
 
 /** The objects hanging from glue `g` on a slide, in order. */

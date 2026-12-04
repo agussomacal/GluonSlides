@@ -33,9 +33,9 @@ export const STARTER_PALETTE = [
 
 export const COLOR_NAME_RE = /^[A-Za-z][\w-]*$/;
 
-/** The project's theme colors: [{ name, color }]. */
-export function palette() {
-    return Array.isArray(state.palette) ? state.palette : STARTER_PALETTE;
+/** The project's theme colors: [{ name, color }] (p: the project; the open one by default). */
+export function palette(p = state) {
+    return Array.isArray(p.palette) ? p.palette : STARTER_PALETTE;
 }
 
 /** Replaces the palette (the project then stores its own). */
@@ -66,22 +66,22 @@ function hexToRgb(hex) {
 }
 
 /** The hex color a base refers to (theme colors looked up), or null. */
-export function baseToHex(base) {
+export function baseToHex(base, p = state) {
     if (typeof base !== 'string') return null;
     if (base.startsWith('@')) {
-        const entry = palette().find(p => p.name === base.slice(1));
+        const entry = palette(p).find(c => c.name === base.slice(1));
         return entry ? entry.color : null;
     }
     return /^#[0-9a-fA-F]{3,6}$/.test(base) ? base : null;
 }
 
 /** CSS color for a color value (theme colors and opacity resolved). */
-export function resolveColor(value) {
+export function resolveColor(value, p = state) {
     if (value === undefined || value === null || value === '') return value;
     const { base, alpha } = parseColor(value);
     if (base === 'transparent' || base === 'none') return base;
     if (!base.startsWith('@') && alpha >= 100) return base; // plain color (or other CSS)
-    const hex = baseToHex(base);
+    const hex = baseToHex(base, p);
     if (!hex) return base.startsWith('@') ? '#ff00ff' : base; // unknown theme color: visible
     if (alpha >= 100) return hex;
     const rgb = hexToRgb(hex);

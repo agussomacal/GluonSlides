@@ -16,7 +16,7 @@ import { masterFor } from '../core/masters.js';
 import { withSlideContext, invalidateNumbering } from '../core/fields.js';
 import { startingVariables } from '../core/variables.js';
 import { palette, resolveColor, COLOR_KEYS } from '../core/colors.js';
-import { applyFormulas } from '../core/bindings.js';
+import { applyFormulas, syncThemeColors } from '../core/bindings.js';
 
 const KATEX_CDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
 
@@ -59,19 +59,19 @@ async function embedKatexFonts(css) {
  * inlined: the file works offline), with the variables' starting values.
  * Nothing when the presentation has none.
  */
-async function liveScript(needed, needsMatplotlib = false) {
+async function liveScript(needed, needsMatplotlib = false, p = state) {
     if (!needed) return '';
     // the matplotlib reader after the engine: its imports are then names already there
     const strip = (js) => js.replace(/^import [^;]*;\s*$/gm, '').replace(/^export /gm, '');
     const engine = strip(await fetchText('core/liveEngine.js', 'the plot engine'))
         // in a block of its own: its names can't collide with the engine's
         + (needsMatplotlib ? `\n{\n${strip(await fetchText('core/mplEngine.js', 'the matplotlib reader'))}\n}` : '');
-    const vars = JSON.stringify(startingVariables()).replace(/</g, '\\u003c');
+    const vars = JSON.stringify(startingVariables(p)).replace(/</g, '\\u003c');
     // only the computed ones (a name used): constants are in vars already
-    const computed = Object.fromEntries(Object.entries(state.vars || {}).filter(([, v]) => typeof v === 'string' && /[A-Za-z_]/.test(v.replace(/'[^']*'|"[^"]*"/g, ''))));
+    const computed = Object.fromEntries(Object.entries(p.vars || {}).filter(([, v]) => typeof v === 'string' && /[A-Za-z_]/.test(v.replace(/'[^']*'|"[^"]*"/g, ''))));
     const defs = JSON.stringify(computed).replace(/</g, '\\u003c');
     // the theme colours (palette(i), '@primary' in colour formulas)
-    const theme = JSON.stringify(palette().map(p => ({ name: p.name, color: resolveColor(p.color) || p.color }))).replace(/</g, '\\u003c');
+    const theme = JSON.stringify(palette(p).map(c => ({ name: c.name, color: resolveColor(c.color, p) || c.color }))).replace(/</g, '\\u003c');
     const run = `(function () {
 ${engine}
 setThemeColors(${theme});
@@ -149,18 +149,18 @@ syncAnimations();
 }
 
 /** One slide: its elements, the ones that build up marked with data-step. */
-function slideMarkup(slide, idx, source = idx) {
-    const bg = state.isDarkMode ? '#1e293b' : '#ffffff';
-    const style = `width: ${state.slideWidth}px; height: ${state.slideHeight}px;`
+function slideMarkup(slide, idx, source, p) {
+    const bg = p.isDarkMode ? '#1e293b' : '#ffffff';
+    const style = `width: ${p.slideWidth}px; height: ${p.slideHeight}px;`
         + `background: ${bg}; position: absolute;`
         + `box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;`;
     // data-source: the slide in the project (continuation pages share it).
     let markup = `<div class="slide ${idx === 0 ? 'active' : ''}" id="slide-${idx}" data-source="${source}" data-steps="${slideStepCount(slide)}" style="${style}">`;
     // The master underneath (always visible: master elements have no steps).
-    const master = masterFor(slide);
-    if (master) master.elements.forEach(el => { markup += exportElementMarkup(el); });
+    const master = masterFor(slide, p);
+    if (master) master.elements.forEach(el => { markup += exportElementMarkup(el, p); });
     (slide.elements || []).forEach(el => {
-        const html = exportElementMarkup(el);
+        const html = exportElementMarkup(el, p);
         const n = elementStep(el);
         const until = elementUntil(el);
         // data-step: appears at that step; data-until: gone after that step
@@ -178,9 +178,10 @@ function slideMarkup(slide, idx, source = idx) {
  *               (the in-app frame works offline)
  *   mode        'audience' (the slides) or 'presenter' (presenter view)
  *   notes       include the speaker notes (for the presenter view)
+ * of project `p` (the open one by default: any project object, opened or not, see core/state.js).
  */
-export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true } = {}) {
-    updateAllConnectors(); // attached lines where their shapes are
+export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true } = {}, p = state) {
+    updateAllConnectors(p); // attached lines where their shapes are
     let katexCss = await embedKatexFonts(await fetchText('libs/katex.min.css', 'KaTeX CSS'));
     katexCss = katexCss.replace(/url\((?!["']?(?:data:|https?:))/g, `url(${localAssets ? 'libs/' : KATEX_CDN}`);
     // Same stylesheet the editor uses — viewer matches canvas by construction.
@@ -190,27 +191,28 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
     // Text fonts the project uses, embedded so the file works anywhere.
     let fontCss = '';
     try {
-        fontCss = await exportFontCss();
+        fontCss = await exportFontCss(p);
     } catch (e) {
         console.warn('Could not embed fonts for export:', e);
     }
 
     // Formula-driven settings at the starting values (sliders move them from there).
-    applyFormulas(startingVariables());
+    applyFormulas(startingVariables(p), p);
     // Slides as presented: long reference lists continue on extra pages.
-    invalidateNumbering();
-    const pages = expandSlides();
+    invalidateNumbering(p);
+    const pages = expandSlides(p);
     // Fields (\slidenumber ...) count the slides as presented.
-    const slidesMarkup = pages.map((p, idx) => withSlideContext({ source: p.source, number: idx + 1, total: pages.length },
-        () => slideMarkup(p.slide, idx, p.source))).join('');
-    applyFormulas(); // back to the values the editor shows
-    const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim/.test(slidesMarkup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(slidesMarkup));
+    const slidesMarkup = pages.map((page, idx) => withSlideContext({ source: page.source, number: idx + 1, total: pages.length },
+        () => slideMarkup(page.slide, idx, page.source, p))).join('');
+    // back to the values the editor shows (another project: the engine's theme back to the open one's)
+    if (p === state) applyFormulas(); else syncThemeColors();
+    const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim/.test(slidesMarkup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(slidesMarkup), p);
     // Speaker notes for the presenter view; "<" escaped so the JSON can't end the script.
-    const notesJson = JSON.stringify(pages.map(p => (notes && p.slide.notes) || '')).replace(/</g, '\\u003c');
-    const wanted = startAt !== null ? Number(startAt) : pages.findIndex(p => p.source === (Number(startSlide) || 0));
+    const notesJson = JSON.stringify(pages.map(page => (notes && page.slide.notes) || '')).replace(/</g, '\\u003c');
+    const wanted = startAt !== null ? Number(startAt) : pages.findIndex(page => page.source === (Number(startSlide) || 0));
     const start = Math.max(0, Math.min(pages.length - 1, wanted));
 
-    return `<!DOCTYPE html><html lang="en" data-equations="${state.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><title>${escapeHtml(state.projectName || 'Presentation')}</title>
+    return `<!DOCTYPE html><html lang="en" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><title>${escapeHtml(p.projectName || 'Presentation')}</title>
         <style>${katexCss}</style>
         <style>${textStyles}</style>
         <style>${fontCss}</style>
@@ -259,7 +261,7 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
             .gp-notes-text { flex: 1; overflow: auto; white-space: pre-wrap; line-height: 1.45; background: #111827; border: 1px solid #1f2937; border-radius: 6px; padding: 12px 14px; color: #f1f5f9; }
             .gp-notes-text.empty { color: #64748b; font-style: italic; }
 
-            @page { size: ${state.slideWidth}px ${state.slideHeight}px; margin: 0; }
+            @page { size: ${p.slideWidth}px ${p.slideHeight}px; margin: 0; }
             @media print {
                 body { height: auto; display: block; background: #ffffff; }
                 /* Printing (vector PDF): one page per build step, made by the viewer. */

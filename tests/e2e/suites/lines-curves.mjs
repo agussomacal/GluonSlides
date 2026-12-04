@@ -174,7 +174,7 @@ check('No fill via the color picker', st.els[4].fill === 'transparent' && unfill
 }
 const rt = await page.evaluate(async (gl) => { const f = await import('/core/gl/glformat.js'); const p = f.parseGl(gl); return f.serializeGl({ ...p, projectName: p.name }) === gl; }, st.gl);
 check('round-trip stable', rt);
-const exp = await page.evaluate(async () => { const { exportElementMarkup } = await import('/core/render.js'); const m = await import('/core/state.js'); return m.state.slides[0].elements.map(exportElementMarkup).join(''); });
+const exp = await page.evaluate(async () => { const { exportElementMarkup } = await import('/core/render.js'); const m = await import('/core/state.js'); return m.state.slides[0].elements.map(el => exportElementMarkup(el)).join(''); });
 check('export has svg + markers', exp.includes('<svg') && exp.includes('<marker') && !exp.includes('path-hit'));
 
 // 14. Grouping a path scales its stroke with the group

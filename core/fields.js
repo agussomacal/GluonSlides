@@ -33,8 +33,8 @@ export const FIELDS = [
 const FIELD_RE = new RegExp(String.raw`\\(${FIELDS.map(f => f.name).join('|')})(?![A-Za-z])(\s*\{\})?`, 'g');
 
 let context = null;      // { source, number, total } of the slide being drawn
-let numbering = null;    // cached { first: Map(source -> number), total }
 let numbering_busy = false;
+// the numbering is cached on the project: p._numbering = { first: Map(source -> number), total }
 
 /** Draws `fn` as slide `source` (index in state.slides), presented as `number`. */
 export function withSlideContext(ctx, fn) {
@@ -48,39 +48,39 @@ export function withSlideContext(ctx, fn) {
 }
 
 /** Forget the cached numbering (slides, bibliography or sizes changed). */
-export function invalidateNumbering() {
-    numbering = null;
+export function invalidateNumbering(p = state) {
+    delete p._numbering;
 }
 
 /** First presented number of every slide, and the presented total. */
-function presentedNumbering() {
-    if (numbering) return numbering;
+function presentedNumbering(p = state) {
+    if (p._numbering) return p._numbering;
     if (numbering_busy) {
         // Measuring a reference list while numbering: plain numbers.
-        return { first: new Map((state.slides || []).map((_, i) => [i, i + 1])), total: (state.slides || []).length };
+        return { first: new Map((p.slides || []).map((_, i) => [i, i + 1])), total: (p.slides || []).length };
     }
     numbering_busy = true;
     try {
         const first = new Map();
-        const pages = expandSlides();
-        pages.forEach((p, i) => { if (!first.has(p.source)) first.set(p.source, i + 1); });
-        numbering = { first, total: pages.length };
+        const pages = expandSlides(p);
+        pages.forEach((page, i) => { if (!first.has(page.source)) first.set(page.source, i + 1); });
+        Object.defineProperty(p, '_numbering', { value: { first, total: pages.length }, configurable: true, enumerable: false, writable: true });
     } finally {
         numbering_busy = false;
     }
-    return numbering;
+    return p._numbering;
 }
 
 /** Context for project slide `source` (its first presented page). */
-export function contextForSlide(source) {
-    const n = presentedNumbering();
+export function contextForSlide(source, p = state) {
+    const n = presentedNumbering(p);
     return { source, number: n.first.get(source) || source + 1, total: n.total };
 }
 
-function currentContext() {
+function currentContext(p = state) {
     if (context) return context;
     // Editing a master: show the values of the first slide using it.
-    return contextForSlide(Math.max(0, state.currentSlideIndex || 0));
+    return contextForSlide(Math.max(0, p.currentSlideIndex || 0), p);
 }
 
 /** Markdown-safe text (field values are plain text: a $ is a dollar, not math). */
@@ -88,15 +88,15 @@ function plain(s) {
     return String(s ?? '').replace(/([\\`*_[\]<>#|$])/g, '\\$1');
 }
 
-export function sectionOf(index) {
-    const slide = (state.slides || [])[index];
+export function sectionOf(index, p = state) {
+    const slide = (p.slides || [])[index];
     return (slide && slide.section) || '';
 }
 
 /** Section names in order (each once). */
-export function sectionNames() {
+export function sectionNames(p = state) {
     const out = [];
-    (state.slides || []).forEach(s => {
+    (p.slides || []).forEach(s => {
         if (s.section && out[out.length - 1] !== s.section && !out.includes(s.section)) out.push(s.section);
     });
     return out;
@@ -110,31 +110,31 @@ export function formatDate(value) {
     return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-function tableOfContents(currentSection) {
-    const names = sectionNames();
+function tableOfContents(currentSection, p = state) {
+    const names = sectionNames(p);
     if (!names.length) return '_No sections yet: give slides a section (Properties, with no object selected)._';
     return names.map((n, i) => (n === currentSection ? `${i + 1}. **${plain(n)}**` : `${i + 1}. ${plain(n)}`)).join('\n');
 }
 
 /** Replaces the field commands in `text` with this slide's values. */
-export function resolveFields(text) {
+export function resolveFields(text, p = state) {
     const raw = String(text ?? '');
     if (!raw.includes('\\')) return raw;
     FIELD_RE.lastIndex = 0;
     if (!FIELD_RE.test(raw)) return raw;
     FIELD_RE.lastIndex = 0;
-    const ctx = currentContext();
-    const slide = (state.slides || [])[ctx.source];
+    const ctx = currentContext(p);
+    const slide = (p.slides || [])[ctx.source];
     return raw.replace(FIELD_RE, (_, name) => {
         switch (name) {
             case 'slidenumber': return String(ctx.number);
             case 'totalslides': return String(ctx.total);
             case 'slidetitle': return plain(slide ? slide.title : '');
-            case 'sectiontitle': return plain(sectionOf(ctx.source));
-            case 'presentationtitle': return plain(state.projectName || '');
-            case 'author': return plain(state.author || '');
-            case 'date': return plain(formatDate(state.date));
-            case 'tableofcontents': return tableOfContents(sectionOf(ctx.source));
+            case 'sectiontitle': return plain(sectionOf(ctx.source, p));
+            case 'presentationtitle': return plain(p.projectName || '');
+            case 'author': return plain(p.author || '');
+            case 'date': return plain(formatDate(p.date));
+            case 'tableofcontents': return tableOfContents(sectionOf(ctx.source, p), p);
             default: return _;
         }
     });

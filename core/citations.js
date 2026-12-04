@@ -256,35 +256,35 @@ function normalizeCiteText(raw) {
 }
 
 /** Texts of an element and everything inside it (groups, macro instances). */
-function elementTexts(el, seenMacros, out) {
+function elementTexts(el, seenMacros, out, p = state) {
     if (!el) return out;
     if (typeof el.content === 'string') out.push(withoutCode(el.content));
     // columns and table cells are text too
     if (Array.isArray(el.columns)) el.columns.forEach(c => { if (c && typeof c.content === 'string') out.push(withoutCode(c.content)); });
     if (Array.isArray(el.rows)) el.rows.forEach(r => (Array.isArray(r) ? r : []).forEach(cell => { if (typeof cell === 'string') out.push(withoutCode(cell)); }));
-    (el.children || []).forEach(c => elementTexts(c, seenMacros, out));
+    (el.children || []).forEach(c => elementTexts(c, seenMacros, out, p));
     if (el.type === 'macro') {
         // Overridden bodies first, then the definition, then extra elements.
         (el.overrides || []).forEach(o => { if (typeof o.body === 'string') out.push(withoutCode(o.body)); });
-        const def = state.macros && state.macros[el.ref];
+        const def = p.macros && p.macros[el.ref];
         if (def && !seenMacros.has(el.ref)) {
             seenMacros.add(el.ref);
-            (def.children || []).forEach(c => elementTexts(c, seenMacros, out));
+            (def.children || []).forEach(c => elementTexts(c, seenMacros, out, p));
             seenMacros.delete(el.ref);
         }
-        (el.extras || []).forEach(c => elementTexts(c, seenMacros, out));
+        (el.extras || []).forEach(c => elementTexts(c, seenMacros, out, p));
     }
     return out;
 }
 
-/** Cited keys in order of first citation. */
-export function collectCitationKeys() {
+/** Cited keys in order of first citation (of project p; the open one by default). */
+export function collectCitationKeys(p = state) {
     const keys = [];
     const seen = new Set();
     // masters first (drawn under every slide), then the slides
-    [...(state.masters || []), ...(state.slides || [])].forEach(slide => {
+    [...(p.masters || []), ...(p.slides || [])].forEach(slide => {
         (slide.elements || []).forEach(el => {
-            elementTexts(el, new Set(), []).forEach(text => {
+            elementTexts(el, new Set(), [], p).forEach(text => {
                 const re = new RegExp(KEYS_SOURCE, 'g');
                 let m;
                 while ((m = re.exec(normalizeCiteText(text))) !== null) {
@@ -298,23 +298,23 @@ export function collectCitationKeys() {
     return keys;
 }
 
-export function beginCitationPass() {
-    state._citationOrder = collectCitationKeys();
+export function beginCitationPass(p = state) {
+    p._citationOrder = collectCitationKeys(p);
 }
 
 /** Cited keys that are not in the bibliography. */
-export function missingCitationKeys() {
-    const bib = getBibMap();
-    return collectCitationKeys().filter(k => !bib[k]);
+export function missingCitationKeys(p = state) {
+    const bib = getBibMap(p);
+    return collectCitationKeys(p).filter(k => !bib[k]);
 }
 
 // ---------- Resolution ----------
 
-function getBibMap() {
-    if (!state.bibEntries || typeof state.bibEntries !== 'object') {
-        state.bibEntries = {};
+function getBibMap(p = state) {
+    if (!p.bibEntries || typeof p.bibEntries !== 'object') {
+        p.bibEntries = {};
     }
-    return state.bibEntries;
+    return p.bibEntries;
 }
 
 function escapeText(s) {
@@ -325,26 +325,26 @@ function missingMark(key) {
     return `<span class="cite-missing" title="Not in bibliography.bib">[? ${escapeText(key)}]</span>`;
 }
 
-function citationNumber(key) {
-    const order = Array.isArray(state._citationOrder) ? state._citationOrder : collectCitationKeys();
+function citationNumber(key, p = state) {
+    const order = Array.isArray(p._citationOrder) ? p._citationOrder : collectCitationKeys(p);
     const idx = order.indexOf(key);
     return idx >= 0 ? idx + 1 : '?';
 }
 
-function ensureOrderIncludesCitedKeys(text) {
+function ensureOrderIncludesCitedKeys(text, p = state) {
     const re = new RegExp(KEYS_SOURCE, 'g');
     let m;
     while ((m = re.exec(text)) !== null) {
         const keys = m[1].split(',').map(k => k.trim()).filter(Boolean);
-        if (keys.some(k => !(state._citationOrder || []).includes(k))) {
-            beginCitationPass();
+        if (keys.some(k => !(p._citationOrder || []).includes(k))) {
+            beginCitationPass(p);
             return;
         }
     }
 }
 
-function resolveCiteCommand(command, rawNote, rawKeys) {
-    const bib = getBibMap();
+function resolveCiteCommand(command, rawNote, rawKeys, p = state) {
+    const bib = getBibMap(p);
     const keys = String(rawKeys || '').split(',').map(k => k.trim()).filter(Boolean);
     const note = rawNote ? decodeLatex(rawNote) : '';
     const known = keys.filter(k => bib[k]);
@@ -353,14 +353,14 @@ function resolveCiteCommand(command, rawNote, rawKeys) {
     const textual = TEXTUAL.has(command);
 
     let out;
-    if (state.citestyle === 'authoryear') {
+    if (p.citestyle === 'authoryear') {
         if (textual) {
             out = known.map((k, i) => `${formatAuthorsBrief(bib[k])} (${year(bib[k])}${note && i === known.length - 1 ? `, ${note}` : ''})`).join(', ');
         } else {
             out = `(${known.map(k => `${formatAuthorsBrief(bib[k])}, ${year(bib[k])}`).join('; ')}${note ? `, ${note}` : ''})`;
         }
     } else {
-        const numbers = known.map(citationNumber).sort((a, b) => (Number(a) || 1e9) - (Number(b) || 1e9));
+        const numbers = known.map(k => citationNumber(k, p)).sort((a, b) => (Number(a) || 1e9) - (Number(b) || 1e9));
         const nums = `**[${numbers.join(', ')}${note ? `, ${note}` : ''}]**`;
         out = textual
             ? `${known.map(k => formatAuthorsBrief(bib[k])).join(', ')} ${nums}`
@@ -369,21 +369,21 @@ function resolveCiteCommand(command, rawNote, rawKeys) {
     return out + missing;
 }
 
-export function resolveCitations(rawText) {
+export function resolveCitations(rawText, p = state) {
     let text = normalizeCiteText(rawText);
-    ensureOrderIncludesCitedKeys(text);
+    ensureOrderIncludesCitedKeys(text, p);
 
-    const bib = getBibMap();
+    const bib = getBibMap(p);
 
     // \printbibliography, or a part of the list: [9-], [1-8], [5] (1-based, citation order).
     text = text.replace(PRINT_BIB_RE, (_, from, dash, to) => {
-        const order = state._citationOrder || [];
+        const order = p._citationOrder || [];
         if (!order.length) return '_No citations in this presentation._';
         const start = Math.max(1, Number(from) || 1);
         const end = Math.min(order.length, to ? Number(to) : (dash || !from ? order.length : start));
         const lines = order.slice(start - 1, end).map(key => {
             const entry = bib[key];
-            const label = state.citestyle === 'authoryear' ? '-' : `${citationNumber(key)}.`;
+            const label = p.citestyle === 'authoryear' ? '-' : `${citationNumber(key, p)}.`;
             return entry ? `${label} ${formatFullReference(key, entry)}` : `${label} ${missingMark(key)}`;
         });
         if (!lines.length) return '';
@@ -398,7 +398,7 @@ export function resolveCitations(rawText) {
         }).join('; '),
     );
 
-    text = text.replace(new RegExp(CITE_SOURCE, 'g'), (_, command, note, keys) => resolveCiteCommand(command, note, keys));
+    text = text.replace(new RegExp(CITE_SOURCE, 'g'), (_, command, note, keys) => resolveCiteCommand(command, note, keys, p));
     return text;
 }
 

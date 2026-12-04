@@ -72,24 +72,30 @@ export function setImageSource(fn) {
     imageSource = fn;
 }
 
-/** A project image for drawing (the render context's image()): its URL, '' while not loaded. */
-export function projectImage(path) {
+/**
+ * A project image for drawing (the render context's image()): its URL, '' while not loaded.
+ * The open project's come from the figure module; another project's are given with it
+ * (p.images: path -> URL, core/project.js).
+ */
+export function projectImage(path, p = state) {
+    if (p !== state) return (p.images && p.images.get(path)) || '';
     return imageSource(path) || '';
 }
 
-function resolveImages(root) {
-    if (!imageResolver) return;
+function resolveImages(root, p) {
+    const resolver = p === state ? imageResolver : (path) => (p.images && p.images.get(path)) || null;
+    if (!resolver) return;
     root.querySelectorAll('img[src]').forEach(img => {
         const src = img.getAttribute('src');
         if (/^(data:|https?:|blob:|\/)/i.test(src)) return;
-        const resolved = imageResolver(decodeURIComponent(src));
+        const resolved = resolver(decodeURIComponent(src));
         if (resolved) img.setAttribute('src', resolved);
         else img.removeAttribute('src');
         img.classList.add('md-image');
     });
 }
 
-export function renderMarkdownAndKatex(element, rawText) {
+export function renderMarkdownAndKatex(element, rawText, p = state) {
     // Citations are resolved at render time only — the stored content
     // keeps the raw \cite{...} markers for round-trip fidelity.
     // Code (`…`, ```…```) is shown as written: nothing is replaced inside it (core/codeSpans.js).
@@ -97,7 +103,7 @@ export function renderMarkdownAndKatex(element, rawText) {
     let processed;
     try {
         // Fields first (\slidenumber ...), variables (\var{x}), then citations.
-        processed = resolveCitations(resolveVars(resolveFields(code.text)));
+        processed = resolveCitations(resolveVars(resolveFields(code.text, p), p), p);
     } catch (e) {
         console.error('Citation resolution error:', e);
         processed = code.text;
@@ -107,7 +113,7 @@ export function renderMarkdownAndKatex(element, rawText) {
     // \textcolor{red}{...}, \textbf{...}, your text macros (core/textCommands.js)
     let source = withoutMath;
     try {
-        source = applyTextCommands(withoutMath);
+        source = applyTextCommands(withoutMath, 0, p);
     } catch (e) {
         console.error('Text command error:', e);
     }
@@ -122,7 +128,7 @@ export function renderMarkdownAndKatex(element, rawText) {
     }
     html = restoreMath(html, pieces);
     element.innerHTML = sanitizeHtml(html);
-    resolveImages(element);
+    resolveImages(element, p);
     if (window.renderMathInElement) {
         try {
             renderMathInElement(element, {
@@ -132,7 +138,7 @@ export function renderMarkdownAndKatex(element, rawText) {
                     { left: '\\(', right: '\\)', display: false },
                     { left: '\\[', right: '\\]', display: true },
                 ],
-                macros: state.projectMacros,
+                macros: p.projectMacros,
                 ignoredClasses: ['gl-dollar'],
                 // \htmlData only: the markers of \var{…} values (core/variables.js)
                 trust: (ctx) => ctx.command === '\\htmlData',
@@ -144,9 +150,9 @@ export function renderMarkdownAndKatex(element, rawText) {
     }
 }
 
-export function renderMarkdownAndKatexToString(el) {
+export function renderMarkdownAndKatexToString(el, p = state) {
     const tempDiv = document.createElement('div');
-    renderMarkdownAndKatex(tempDiv, el.content);
+    renderMarkdownAndKatex(tempDiv, el.content, p);
     return tempDiv.innerHTML;
 }
 
@@ -199,21 +205,21 @@ function bindAttr(el) {
  * contents of groups that are not being edited, and for elements
  * outside the group being edited.
  */
-export function buildStaticElement(raw, className = 'thumb-element') {
-    const el = forDrawing(raw); // defaults/style fill unset properties; colors resolved
+export function buildStaticElement(raw, className = 'thumb-element', p = state) {
+    const el = forDrawing(raw, p); // defaults/style fill unset properties; colors resolved
     const def = ElementRegistry.get(el.type);
     const domEl = document.createElement('div');
     domEl.className = `${className} ${def ? def.className : 'element-shape'}`;
     domEl.style.position = 'absolute';
     applyCommonBoxStyles(domEl, el);
-    if (def) def.renderDom(domEl, el, { context: 'thumb', elIndex: -1, rx: renderContext('thumb') });
+    if (def) def.renderDom(domEl, el, { context: 'thumb', elIndex: -1, rx: renderContext('thumb', p) });
     return domEl;
 }
 
 /** Positioned HTML for one element in HTML/PDF exports. */
-export function exportElementMarkup(raw) {
-    const el = forDrawing(raw);
-    const ctx = { context: 'export', rx: renderContext('export') };
+export function exportElementMarkup(raw, p = state) {
+    const el = forDrawing(raw, p);
+    const ctx = { context: 'export', rx: renderContext('export', p) };
     const def = ElementRegistry.get(el.type);
     const geo = `position: absolute; left:${el.x}px; top:${el.y}px;`
         + `width:${el.width}px; height:${el.height}px;`
@@ -224,7 +230,7 @@ export function exportElementMarkup(raw) {
         + (raw.opacity !== undefined && Number(raw.opacity) < 1 ? `opacity:${Math.max(0, Number(raw.opacity))};` : '')
         + (def && typeof def.exportStyle === 'function' ? def.exportStyle(el, ctx) : '');
     // its id (connectors find their shapes by it), formulas, a connector's ends (redrawn as they move)
-    const connect = def && typeof def.exportAttrs === 'function' ? def.exportAttrs(raw) : '';
+    const connect = def && typeof def.exportAttrs === 'function' ? def.exportAttrs(raw, ctx) : '';
     const bind = `${raw.id !== undefined ? ` data-glid="${escapeHtml(String(raw.id))}"` : ''}${bindAttr(raw)}${connect}`;
     // hidden by its condition (a class: the element's own display stays for when it shows)
     const off = raw._hidden ? ' gl-off' : '';

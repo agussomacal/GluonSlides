@@ -123,7 +123,7 @@ check('uncheck -> no', st.els[1].lockAspect === 'no');
 const exp = await page.evaluate(async () => {
     const { exportElementMarkup } = await import('/core/render.js');
     const m = await import('/core/state.js');
-    return m.state.slides[0].elements.map(exportElementMarkup);
+    return m.state.slides[0].elements.map(el => exportElementMarkup(el));
 });
 check('export border-radius', exp[3].includes('border-radius:50%') && !exp[0].includes('border-radius'));
 

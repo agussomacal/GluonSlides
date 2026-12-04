@@ -20,9 +20,10 @@ import { state } from './state.js';
 import { resolveColor } from './colors.js';
 
 const BUILTIN = {
-    textcolor: { args: 2, html: (c, t) => wrapColor('color', c, t) },
-    highlight: { args: 2, html: (c, t) => wrapColor('background-color', c, t, ';padding:0 0.15em;border-radius:0.15em') },
-    colorbox: { args: 2, html: (c, t) => wrapColor('background-color', c, t, ';padding:0 0.15em') },
+    // p: the project (its palette)
+    textcolor: { args: 2, html: (c, t, p) => wrapColor('color', c, t, '', p) },
+    highlight: { args: 2, html: (c, t, p) => wrapColor('background-color', c, t, ';padding:0 0.15em;border-radius:0.15em', p) },
+    colorbox: { args: 2, html: (c, t, p) => wrapColor('background-color', c, t, ';padding:0 0.15em', p) },
     textbf: { args: 1, html: (t) => `<strong>${t}</strong>` },
     textit: { args: 1, html: (t) => `<em>${t}</em>` },
     emph: { args: 1, html: (t) => `<em>${t}</em>` },
@@ -64,32 +65,32 @@ function cssRgb(name) {
 const hex = (rgb) => '#' + rgb.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 
 /** CSS colour for a colour written in text, or null when it isn't one. */
-export function textColor(value) {
+export function textColor(value, p = state) {
     const v = String(value || '').trim();
     if (!v || !SAFE_COLOR.test(v)) return null;
     if (!v.includes('!')) {
-        if (v.startsWith('@') || /^#[0-9a-fA-F]{3,8}(\/\d+)?$/.test(v)) return resolveColor(v);
+        if (v.startsWith('@') || /^#[0-9a-fA-F]{3,8}(\/\d+)?$/.test(v)) return resolveColor(v, p);
         return cssRgb(v) ? v : null;
     }
     // xcolor mixes: c1!p!c2!q!c3 ... (a missing last colour is white)
     const parts = v.split('!');
     const rgbOf = (c) => {
-        const css = c.startsWith('@') ? resolveColor(c) : c;
+        const css = c.startsWith('@') ? resolveColor(c, p) : c;
         return cssRgb(css);
     };
     let acc = rgbOf(parts[0]);
     if (!acc) return null;
     for (let i = 1; i < parts.length; i += 2) {
-        const p = Math.max(0, Math.min(100, Number(parts[i]))) / 100;
+        const share = Math.max(0, Math.min(100, Number(parts[i]))) / 100;
         const other = parts[i + 1] !== undefined ? rgbOf(parts[i + 1]) : [255, 255, 255];
-        if (!Number.isFinite(p) || !other) return null;
-        acc = acc.map((a, k) => a * p + other[k] * (1 - p));
+        if (!Number.isFinite(share) || !other) return null;
+        acc = acc.map((a, k) => a * share + other[k] * (1 - share));
     }
     return hex(acc);
 }
 
-function wrapColor(prop, color, text, extra = '') {
-    const css = textColor(color);
+function wrapColor(prop, color, text, extra = '', p = state) {
+    const css = textColor(color, p);
     return css ? `<span style="${prop}:${css}${extra}">${text}</span>` : text;
 }
 
@@ -99,8 +100,8 @@ let macroCache = { raw: null, macros: {} };
 
 /** The macros.tex macros usable in text: those whose body uses a text command
  *  (or another such macro). { name: { body, args } } */
-function textMacros() {
-    const raw = state.rawTexMacros || '';
+function textMacros(p = state) {
+    const raw = p.rawTexMacros || '';
     if (macroCache.raw === raw) return macroCache.macros;
     const all = {};
     const re = /\\(?:re)?newcommand\*?\s*\{?\s*\\([A-Za-z]+)\s*\}?\s*(?:\[(\d)\])?\s*\{/g;
@@ -145,11 +146,11 @@ function readGroup(text, i) {
     return null;
 }
 
-/** Text with the text commands (and text macros) turned into HTML. */
-export function applyTextCommands(text, depth = 0) {
+/** Text with the text commands (and text macros) turned into HTML (p: the project). */
+export function applyTextCommands(text, depth = 0, p = state) {
     const src = String(text ?? '');
     if (depth > MAX_DEPTH || !src.includes('\\')) return src;
-    const macros = textMacros();
+    const macros = textMacros(p);
     let out = '';
     let i = 0;
     const re = /\\([A-Za-z]+)/g;
@@ -173,11 +174,11 @@ export function applyTextCommands(text, depth = 0) {
         out += src.slice(i, m.index);
         if (builtin) {
             // the colour argument is a name, not text
-            const done = args.map((a, k) => (builtin.args === 2 && k === 0 ? a : applyTextCommands(a, depth + 1)));
-            out += builtin.html(...done);
+            const done = args.map((a, k) => (builtin.args === 2 && k === 0 ? a : applyTextCommands(a, depth + 1, p)));
+            out += builtin.html(...done, p);
         } else {
             const body = macro.body.replace(/#([1-9])/g, (_, d) => args[Number(d) - 1] ?? '');
-            out += applyTextCommands(body, depth + 1);
+            out += applyTextCommands(body, depth + 1, p);
         }
         i = end;
         re.lastIndex = end;

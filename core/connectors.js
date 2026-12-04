@@ -192,10 +192,10 @@ export function updateConnectors(elements) {
 }
 
 /** Every connector of the project (slides, masters, macro definitions). */
-export function updateAllConnectors() {
-    (state.slides || []).forEach(s => updateConnectors(s.elements));
-    (state.masters || []).forEach(m => updateConnectors(m.elements));
-    Object.values(state.macros || {}).forEach(m => updateConnectors(m.children));
+export function updateAllConnectors(p = state) {
+    (p.slides || []).forEach(s => updateConnectors(s.elements));
+    (p.masters || []).forEach(m => updateConnectors(m.elements));
+    Object.values(p.macros || {}).forEach(m => updateConnectors(m.children));
 }
 
 /**
@@ -228,10 +228,10 @@ export function remapConnectors(pasted, idMap, container) {
  * liveConnectors). Its ends as ids and sides, its route and its free ends
  * (absolute points); null when nothing it is attached to moves.
  */
-export function connectorExportSpec(el) {
+export function connectorExportSpec(el, p = state) {
     if (!isConnector(el)) return null;
     let container = null;
-    const lists = [...(state.slides || []).map(s => s.elements), ...(state.masters || []).map(m => m.elements)];
+    const lists = [...(p.slides || []).map(s => s.elements), ...(p.masters || []).map(m => m.elements)];
     for (const list of lists) if ((list || []).includes(el)) { container = list; break; }
     if (!container) return null;
     const moves = (t) => Boolean(t && t.el && t.el.formulas && Object.keys(t.el.formulas).length);

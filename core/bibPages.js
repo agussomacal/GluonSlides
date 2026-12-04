@@ -46,10 +46,10 @@ function measuringHost() {
 }
 
 /** True when `content` fits in the element's box. */
-function fits(el, content) {
+function fits(el, content, p = state) {
     const box = measuringHost();
-    box.style.width = `${state.slideWidth}px`;
-    box.innerHTML = exportElementMarkup({ ...el, content, x: 0, y: 0 });
+    box.style.width = `${p.slideWidth}px`;
+    box.innerHTML = exportElementMarkup({ ...el, content, x: 0, y: 0 }, p);
     const node = box.firstElementChild;
     if (!node) return true;
     node.style.height = 'auto';
@@ -71,15 +71,16 @@ function hash(s) {
  * (or nothing is cited). Needs the element's raw properties (`el` may
  * be a plain copy: styles and defaults are applied when measuring).
  */
-export function bibliographyPages(el) {
+export function bibliographyPages(el, p = state) {
     if (!hasAutoBibliography(el)) return [[1, Infinity]];
-    if (!Array.isArray(state._citationOrder)) beginCitationPass();
-    const total = state._citationOrder.length;
+    if (!Array.isArray(p._citationOrder)) beginCitationPass(p);
+    const total = p._citationOrder.length;
     if (total <= 1 || typeof document === 'undefined') return [[1, Infinity]];
 
+    // (the key holds everything the measure depends on: another project measures apart)
     const key = JSON.stringify([el.content, el.width, el.height, el.fontSize, el.fontFamily, el.style,
-        state.citestyle, state._citationOrder, hash(state.rawBib || ''), state.slideWidth,
-        hash(JSON.stringify(state.defaults || {})), hash(JSON.stringify(state.styles || {})), document.fonts && document.fonts.size]);
+        p.citestyle, p._citationOrder, hash(p.rawBib || ''), p.slideWidth,
+        hash(JSON.stringify(p.defaults || {})), hash(JSON.stringify(p.styles || {})), hash(JSON.stringify(p.palette || null)), document.fonts && document.fonts.size]);
     if (cache.has(key)) return cache.get(key);
 
     const plain = { ...el };
@@ -91,7 +92,7 @@ export function bibliographyPages(el) {
         let hi = total;
         while (lo < hi) {
             const mid = Math.ceil((lo + hi) / 2);
-            if (fits(plain, withRange(el.content, from, mid))) lo = mid;
+            if (fits(plain, withRange(el.content, from, mid), p)) lo = mid;
             else hi = mid - 1;
         }
         pages.push([from, lo]);
@@ -103,8 +104,8 @@ export function bibliographyPages(el) {
 }
 
 /** The content to show for page `page` of a paginated element. */
-export function bibliographyPageContent(el, page = 0) {
-    const pages = bibliographyPages(el);
+export function bibliographyPageContent(el, page = 0, p = state) {
+    const pages = bibliographyPages(el, p);
     if (pages.length <= 1) return el.content;
     const [from, to] = pages[Math.min(page, pages.length - 1)];
     return withRange(el.content, from, to);
@@ -115,19 +116,19 @@ export function bibliographyPageContent(el, page = 0) {
  * continuation copies when a reference list does not fit.
  * Returns [{ slide, source, page, pages }] (source = index in state.slides).
  */
-export function expandSlides() {
-    beginCitationPass();
+export function expandSlides(p = state) {
+    beginCitationPass(p);
     const out = [];
-    (state.slides || []).forEach((slide, source) => {
+    (p.slides || []).forEach((slide, source) => {
         const idx = (slide.elements || []).findIndex(hasAutoBibliography);
-        const pages = idx >= 0 ? bibliographyPages(slide.elements[idx]) : [[1, Infinity]];
+        const pages = idx >= 0 ? bibliographyPages(slide.elements[idx], p) : [[1, Infinity]];
         if (pages.length <= 1) {
             out.push({ slide, source, page: 0, pages: 1 });
             return;
         }
         pages.forEach((_, page) => {
             const elements = slide.elements.map((el, i) => (i === idx
-                ? { ...el, content: bibliographyPageContent(el, page) }
+                ? { ...el, content: bibliographyPageContent(el, page, p) }
                 : el));
             out.push({ slide: { ...slide, elements }, source, page, pages: pages.length });
         });

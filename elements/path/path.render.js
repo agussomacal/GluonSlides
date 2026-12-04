@@ -154,6 +154,12 @@ export const PathRender = {
         return 'background-color:transparent; border:none; overflow:visible;';
     },
 
+    // a connector to shapes that follow the variables: redrawn in the export as they move
+    exportAttrs(el, { rx }) {
+        const spec = rx.connector(el);
+        return spec ? ` data-glconnect="${escapeHtml(JSON.stringify(spec))}"` : '';
+    },
+
     exportInner(el, { rx }) {
         return svgMarkup(el, rx);
     },

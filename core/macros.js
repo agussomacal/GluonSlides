@@ -25,8 +25,8 @@ import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
 export const DEFAULT_LIBRARY = 'macros.gl';
 export const MACRO_NAME_RE = /^[A-Za-z][\w-]*$/;
 
-export function getMacro(name) {
-    return (state.macros && state.macros[name]) || null;
+export function getMacro(name, p = state) {
+    return (p.macros && p.macros[name]) || null;
 }
 
 export function macroNames() {
@@ -86,8 +86,8 @@ export function withinMacro(ref, fn) {
  * instance's overrides applied, plus its extra elements.
  * Returns { macro, children, missingTargets, error }.
  */
-export function resolveInstance(inst) {
-    const macro = getMacro(inst.ref);
+export function resolveInstance(inst, p = state) {
+    const macro = getMacro(inst.ref, p);
     if (!macro) return { macro: null, children: [], missingTargets: [], error: `Unknown macro "${inst.ref}"` };
     if (drawing.includes(inst.ref)) {
         return { macro, children: [], missingTargets: [], error: `Macro loop: ${[...drawing, inst.ref].join(' → ')}` };
@@ -369,22 +369,22 @@ export function applyLibraryText(file, text) {
 
 /**
  * Loads every file the project imports (and what those import), adding
- * their macros to state.macros. Missing files are skipped with a
+ * their macros to the project's (the open one by default). Missing files are skipped with a
  * warning; macros already defined in the project file take precedence.
  */
-export async function loadImportedLibraries() {
+export async function loadImportedLibraries(p = state) {
     const api = pyApi();
-    const loaded = state._loadedLibraries || (state._loadedLibraries = {});
-    const queue = [...(state.imports || [])];
+    const loaded = p._loadedLibraries || (p._loadedLibraries = {});
+    const queue = [...(p.imports || [])];
     const seen = new Set();
     while (queue.length) {
         const file = queue.shift();
         if (seen.has(file)) continue;
         seen.add(file);
-        if (!api || !state.projectFolder) continue;
+        if (!api || !p.projectFolder) continue;
         let res;
         try {
-            res = await api.load_text_file(state.projectFolder, file);
+            res = await api.load_text_file(p.projectFolder, file);
         } catch (e) {
             res = null;
         }
@@ -395,16 +395,16 @@ export async function loadImportedLibraries() {
         }
         try {
             const lib = parseGlLibrary(res.content, file);
-            (state._libraryImports || (state._libraryImports = {}))[file] = lib.imports;
+            (p._libraryImports || (p._libraryImports = {}))[file] = lib.imports;
             lib.macros.forEach(m => {
-                const existing = state.macros[m.name];
-                if (!existing || existing.source !== 'project') state.macros[m.name] = { ...m, source: file };
+                const existing = p.macros[m.name];
+                if (!existing || existing.source !== 'project') p.macros[m.name] = { ...m, source: file };
             });
             // its layouts (layouts.gl): a name the project file defines stays the project's
-            const own = new Set((state.layouts || []).filter(l => l.source === 'project').map(l => l.name));
-            state.layouts = [...(state.layouts || []).filter(l => l.source !== file), ...(lib.layouts || []).filter(l => !own.has(l.name))];
+            const own = new Set((p.layouts || []).filter(l => l.source === 'project').map(l => l.name));
+            p.layouts = [...(p.layouts || []).filter(l => l.source !== file), ...(lib.layouts || []).filter(l => !own.has(l.name))];
             queue.push(...lib.imports);
-            loaded[file] = libraryText(file);
+            if (p === state) loaded[file] = libraryText(file); // the text as loaded (saving compares with it)
         } catch (e) {
             console.error(`Could not read ${file}: ${e.message}`);
         }

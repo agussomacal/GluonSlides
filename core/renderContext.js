@@ -13,39 +13,47 @@ import { dataTable } from './plotData.js';
 import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from './bibPages.js';
 import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage, buildStaticElement, exportElementMarkup } from './render.js';
 import { resolveInstance, withinMacro } from './macros.js';
+import { connectorExportSpec } from './connectors.js';
 
-const contexts = new Map();
+import { state } from './state.js';
 
-function make(mode) {
+// Per project (the open one, or one being compiled), per mode.
+const contexts = new WeakMap();
+
+function make(mode, p) {
+    const vars = () => (mode === 'export' ? startingVariables(p) : allVariables(p));
     return Object.freeze({
         mode,
-        vars: mode === 'export' ? startingVariables : allVariables,
-        startVars: startingVariables,
-        inputStart,
-        choiceOptions,
-        colorKeyEntries,
-        color: resolveColor,
+        vars,
+        startVars: () => startingVariables(p),
+        inputStart: (el) => inputStart(el, p),
+        choiceOptions: (el) => choiceOptions(el, p),
+        colorKeyEntries: (el) => colorKeyEntries(el, p),
+        color: (v) => resolveColor(v, p),
         font: fontStack,
-        markdown: (node, text) => renderMarkdownAndKatex(node, text),
-        markdownHtml: (text) => renderMarkdownAndKatexToString({ content: text }),
+        markdown: (node, text) => renderMarkdownAndKatex(node, text, p),
+        markdownHtml: (text) => renderMarkdownAndKatexToString({ content: text }, p),
         pagedText(el) {
             if (!hasAutoBibliography(el)) return { content: el.content, more: 0 };
-            const pages = bibliographyPages({ ...el });
-            return { content: bibliographyPageContent({ ...el }, 0), more: Math.max(0, pages.length - 1) };
+            const pages = bibliographyPages({ ...el }, p);
+            return { content: bibliographyPageContent({ ...el }, 0, p), more: Math.max(0, pages.length - 1) };
         },
-        image: (path) => projectImage(path),
-        data: (path) => dataTable(path),
-        element: (child, className = 'group-child') => buildStaticElement(child, className),
-        elementHtml: (child) => exportElementMarkup(child),
-        instance: (el) => resolveInstance(el),
+        image: (path) => projectImage(path, p),
+        data: (path) => dataTable(path, p),
+        element: (child, className = 'group-child') => buildStaticElement(child, className, p),
+        elementHtml: (child) => exportElementMarkup(child, p),
+        instance: (el) => resolveInstance(el, p),
         insideMacro: (ref, fn) => withinMacro(ref, fn),
+        connector: (el) => connectorExportSpec(el, p),
     });
 }
 
-/** The render context for 'canvas', 'thumb' or 'export'. */
-export function renderContext(mode = 'canvas') {
-    if (!contexts.has(mode)) contexts.set(mode, make(mode));
-    return contexts.get(mode);
+/** The render context for 'canvas', 'thumb' or 'export', of project `p` (the open one by default). */
+export function renderContext(mode = 'canvas', p = state) {
+    let byMode = contexts.get(p);
+    if (!byMode) contexts.set(p, byMode = new Map());
+    if (!byMode.has(mode)) byMode.set(mode, make(mode, p));
+    return byMode.get(mode);
 }
 
 ElementRegistry.setRenderContext(renderContext);

@@ -134,9 +134,9 @@ export function whenApiReady(timeoutMs = 10000) {
  * share one counter, so every ID is unique project-wide; the counter
  * travels with the project (.gl header param `nextid`).
  */
-export function allocateId() {
-    const id = state.nextId;
-    state.nextId += 1;
+export function allocateId(p = state) {
+    const id = p.nextId;
+    p.nextId += 1;
     return id;
 }
 
@@ -148,26 +148,26 @@ export const allocateSlideId = allocateId;
  * (legacy JSON, hand-edited files), and lifts nextId above every ID
  * seen. Safe to call repeatedly.
  */
-export function ensureIds() {
+export function ensureIds(p = state) {
     let maxSeen = 0;
     const isId = v => Number.isInteger(v) && v > 0;
-    const all = [...(state.masters || []), ...state.slides]; // shared ID space
+    const all = [...(p.masters || []), ...p.slides]; // shared ID space
     all.forEach(s => {
         if (isId(s.id)) maxSeen = Math.max(maxSeen, s.id);
         forEachElementDeep(s.elements || [], el => {
             if (isId(el.id)) maxSeen = Math.max(maxSeen, el.id);
         });
     });
-    if (state.nextId <= maxSeen) state.nextId = maxSeen + 1;
+    if (p.nextId <= maxSeen) p.nextId = maxSeen + 1;
 
     const seenSlides = new Set();
     const seenElements = new Set();
     all.forEach(s => {
-        if (!isId(s.id) || seenSlides.has(s.id)) s.id = allocateId();
+        if (!isId(s.id) || seenSlides.has(s.id)) s.id = allocateId(p);
         seenSlides.add(s.id);
         s.elements = s.elements || [];
         forEachElementDeep(s.elements, el => {
-            if (!isId(el.id) || seenElements.has(el.id)) el.id = allocateId();
+            if (!isId(el.id) || seenElements.has(el.id)) el.id = allocateId(p);
             seenElements.add(el.id);
         });
     });
@@ -606,46 +606,48 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
 
 /**
  * The single place that copies parsed project data (from .gl, legacy
- * JSON, an undo snapshot or the inspector) into `state`.
+ * JSON, an undo snapshot or the inspector) into `state` (or into project
+ * object `p`: core/project.js).
  * With resetSelection=false the current slide index is clamped instead
  * of reset (the caller restores selection itself).
  */
-export function applyProjectData(data, { resetSelection = true } = {}) {
+export function applyProjectData(data, { resetSelection = true } = {}, p = state) {
     const num = (v, fallback) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : fallback);
 
-    state.slides = Array.isArray(data.slides) ? data.slides : [];
-    state.masters = Array.isArray(data.masters) ? data.masters : [];
-    state.slideWidth = num(data.slideWidth, DEFAULT_SLIDE_WIDTH);
-    state.slideHeight = num(data.slideHeight, DEFAULT_SLIDE_HEIGHT);
-    state.gridSize = num(data.gridSize, DEFAULT_GRID_SIZE);
-    state.isDarkMode = !!data.isDarkMode;
-    state.citestyle = data.citestyle === 'authoryear' ? 'authoryear' : 'numeric';
-    state.docType = data.docType || 'slides';
-    state.nextId = Math.max(1, num(data.nextId, 1));
-    state.author = data.author || '';
-    state.date = data.date || '';
+    p.slides = Array.isArray(data.slides) ? data.slides : [];
+    p.masters = Array.isArray(data.masters) ? data.masters : [];
+    p.slideWidth = num(data.slideWidth, DEFAULT_SLIDE_WIDTH);
+    p.slideHeight = num(data.slideHeight, DEFAULT_SLIDE_HEIGHT);
+    p.gridSize = num(data.gridSize, DEFAULT_GRID_SIZE);
+    p.isDarkMode = !!data.isDarkMode;
+    p.citestyle = data.citestyle === 'authoryear' ? 'authoryear' : 'numeric';
+    p.docType = data.docType || 'slides';
+    p.nextId = Math.max(1, num(data.nextId, 1));
+    p.author = data.author || '';
+    p.date = data.date || '';
     // Display equations: 'center' (as in LaTeX) or 'text' (follow the text's alignment).
-    state.equations = data.equations === 'text' ? 'text' : 'center';
-    document.documentElement.dataset.equations = state.equations;
+    p.equations = data.equations === 'text' ? 'text' : 'center';
+    if (p === state) document.documentElement.dataset.equations = p.equations;
     const name = data.name || data.projectName;
-    if (name) state.projectName = name;
-    applyMacroData(data);
-    if (data.defaults !== undefined) state.defaults = structuredClone(data.defaults || {});
-    if (data.styles !== undefined) state.styles = structuredClone(data.styles || {});
-    if (data.palette !== undefined) state.palette = data.palette ? structuredClone(data.palette) : null;
+    if (name) p.projectName = name;
+    applyMacroData(data, p);
+    if (data.defaults !== undefined) p.defaults = structuredClone(data.defaults || {});
+    if (data.styles !== undefined) p.styles = structuredClone(data.styles || {});
+    if (data.palette !== undefined) p.palette = data.palette ? structuredClone(data.palette) : null;
     if (data.varFiles !== undefined || data.vars !== undefined) {
-        state.varFiles = structuredClone(data.varFiles || []);
-        state.vars = structuredClone(data.vars || {});
+        p.varFiles = structuredClone(data.varFiles || []);
+        p.vars = structuredClone(data.vars || {});
     }
-    ensureIds();
+    ensureIds(p);
 
-    const lastIdx = Math.max(0, state.slides.length - 1);
-    state.currentSlideIndex = resetSelection ? 0 : Math.max(0, Math.min(state.currentSlideIndex, lastIdx));
-    state.selectedSlideIndices = state.slides.length > 0 ? [state.currentSlideIndex] : [];
-    state.selectedElementIndex = null;
-    state.selectedElementIndices = [];
-    if (resetSelection) state.editingGroupId = null;
-    if (resetSelection || !state.masters[state.editingMasterIndex]) state.editingMasterIndex = null;
+    if (p !== state) return; // the editor's selection: the open project's only
+    const lastIdx = Math.max(0, p.slides.length - 1);
+    p.currentSlideIndex = resetSelection ? 0 : Math.max(0, Math.min(p.currentSlideIndex, lastIdx));
+    p.selectedSlideIndices = p.slides.length > 0 ? [p.currentSlideIndex] : [];
+    p.selectedElementIndex = null;
+    p.selectedElementIndices = [];
+    if (resetSelection) p.editingGroupId = null;
+    if (resetSelection || !p.masters[p.editingMasterIndex]) p.editingMasterIndex = null;
 }
 
 /**
@@ -653,25 +655,25 @@ export function applyProjectData(data, { resetSelection = true } = {}) {
  * library; a parsed .gl only its own definitions (source 'project'),
  * so macros loaded from imported files are kept.
  */
-function applyMacroData(data) {
+function applyMacroData(data, p) {
     if (data.macrosComplete) {
-        state.macros = structuredClone(data.macros || {});
-        state.layouts = structuredClone(data.layouts || []);
-        state.imports = [...(data.imports || [])];
+        p.macros = structuredClone(data.macros || {});
+        p.layouts = structuredClone(data.layouts || []);
+        p.imports = [...(data.imports || [])];
         return;
     }
     if (data.macros === undefined && data.imports === undefined) return;
-    const kept = Object.fromEntries(Object.entries(state.macros || {}).filter(([, m]) => m.source !== 'project'));
+    const kept = Object.fromEntries(Object.entries(p.macros || {}).filter(([, m]) => m.source !== 'project'));
     (data.macros || []).forEach(m => { kept[m.name] = { ...m, source: 'project' }; });
-    state.macros = kept;
+    p.macros = kept;
     // layouts (core/layouts.js): the project file's replace its own; a library's stay
-    state.layouts = [...(state.layouts || []).filter(l => l.source !== 'project'), ...(data.layouts || []).map(l => ({ ...l, source: 'project' }))];
-    state.imports = [...(data.imports || [])];
+    p.layouts = [...(p.layouts || []).filter(l => l.source !== 'project'), ...(data.layouts || []).map(l => ({ ...l, source: 'project' }))];
+    p.imports = [...(data.imports || [])];
 }
 
 /**
  * Parses project file content (.gl or legacy JSON). Throws on invalid
- * content. Pure: does not touch state.
+ * content. Pure: does not touch p.
  */
 export function parseProjectContent(content) {
     if (looksLikeGl(content)) return parseGl(content);

@@ -112,7 +112,7 @@ check('round-trip stable', rt);
 // Export resolves colors/styles
 const exp = await page.evaluate(async () => {
     const { exportElementMarkup } = await import('/core/render.js'); const m = await import('/core/state.js');
-    return m.state.slides[0].elements.map(exportElementMarkup).join('');
+    return m.state.slides[0].elements.map(el => exportElementMarkup(el)).join('');
 });
 check('export: resolved opacity color', exp.includes('rgba(34, 197, 94, 0.40)'), exp.slice(0, 160));
 check('export: style values', exp.includes('font-size:64px') && exp.includes('color:#1d4ed8'));

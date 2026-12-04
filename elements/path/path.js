@@ -33,7 +33,7 @@ import { PathRender, pathData, filePoints as filePointsIn, pointsOf as pointsOfI
 
 import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../../ui/colorPicker.js';
-import { parseEnd, connectorExportSpec } from '../../core/connectors.js';
+import { parseEnd } from '../../core/connectors.js';
 
 export { pathData };
 /** The numbers of a path's data file as points (path.render.js), from the project's files. */
@@ -162,11 +162,7 @@ const PathElement = {
     exportStyle: PathRender.exportStyle,
     exportInner: PathRender.exportInner,
 
-    // a connector to shapes that follow the variables: redrawn in the export as they move
-    exportAttrs(el) {
-        const spec = connectorExportSpec(el);
-        return spec ? ` data-glconnect="${escapeHtml(JSON.stringify(spec))}"` : '';
-    },
+    exportAttrs: PathRender.exportAttrs,
 
     // ---------- Handles (drawn by the editor when selected) ----------
 

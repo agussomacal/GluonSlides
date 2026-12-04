@@ -15,6 +15,7 @@ import { state, pyApi, markDirty, activeElements, forEachElementDeep } from '../
 import { ElementRegistry } from '../../core/registry.js';
 import { FigureLang } from './figure.lang.js';
 import { escapeHtml, setImageResolver, setImageSource } from '../../core/render.js';
+import { MD_IMAGE_RE, markdownTexts } from '../../core/draw.js';
 import { FigureRender } from './figure.render.js';
 import { busy, placeholder } from '../../ui/busy.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
@@ -113,7 +114,7 @@ export async function hydrateFigures(slides, projectFolder) {
     for (const slide of slides) {
         forEachElementDeep(slide.elements, (el) => {
             // Markdown images in text, columns and table cells
-            for (const text of elementTexts(el)) {
+            for (const text of markdownTexts(el)) {
                 for (const m of String(text).matchAll(MD_IMAGE_RE)) {
                     const path = decodeURIComponent(m[1]);
                     if (!/^(data:|https?:|blob:|\/)/i.test(path) && !figureSources.has(path)) pending.set(path, path);
@@ -299,17 +300,6 @@ export async function replaceFigureImageData(elIndex, file) {
 }
 
 // ---------- Markdown images in text (![](figures/x.png)) ----------
-
-const MD_IMAGE_RE = /!\[[^\]]*\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
-
-/** The texts of an element that may hold Markdown (text, columns, table cells). */
-export function elementTexts(el) {
-    const out = [];
-    if (typeof el.content === 'string') out.push(el.content);
-    (el.columns || []).forEach(c => out.push(c.content || ''));
-    (el.rows || []).forEach(r => (Array.isArray(r) ? r : []).forEach(c => out.push(c || '')));
-    return out;
-}
 
 const loadingImages = new Set();
 

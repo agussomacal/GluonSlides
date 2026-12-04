@@ -11,31 +11,46 @@ import { linkedCopies } from './projectLinks.js';
 import { state, pyApi, forEachElementDeep } from './state.js';
 
 const cache = new Map();     // `${folder}\u0000${file}` -> { header, rows, total, mtime, error } | 'loading'
-const keyOf = (file) => `${state.projectFolder || ''}\u0000${file}`;
+const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
 const changed = () => document.dispatchEvent(new CustomEvent('slide-content-changed'));
 
 // what is kept of a file: a CSV's rows, a JSON's content
 const kept = (res) => (res.json !== undefined ? { json: res.json, mtime: res.mtime } : { header: res.header, rows: res.rows, total: res.total, mtime: res.mtime });
 
 /** The rows of a data file ({ header, rows }; a .json: { json }), or null while it is read (the plot is redrawn then). */
-export function dataTable(file) {
-    const key = keyOf(file);
+/** A data file of project p (its folder) as a table, or null while it is read (then the slides redraw). */
+export function dataTable(file, p = state) {
+    const key = keyOf(file, p);
     const got = cache.get(key);
     if (got && got !== 'loading') return got;
-    if (!got) load(file);
+    if (!got) load(file, p);
     return null;
 }
 
-async function load(file) {
+const pending = new Set(); // reads in flight
+
+/** Resolves once no data file is being read (a compile waits for its plots' data). */
+export async function whenDataLoaded() {
+    while (pending.size) await Promise.allSettled([...pending]);
+}
+
+function load(file, p = state) {
+    const job = read(file, p);
+    pending.add(job);
+    job.finally(() => pending.delete(job));
+    return job;
+}
+
+async function read(file, p) {
     const api = pyApi();
-    const key = keyOf(file);
+    const key = keyOf(file, p);
     if (!api || typeof api.read_plot_data !== 'function') {
         cache.set(key, { error: `${file}: data files need the app` });
         return;
     }
     cache.set(key, 'loading');
     try {
-        const res = await api.read_plot_data(state.projectFolder || '', file);
+        const res = await api.read_plot_data(p.projectFolder || '', file);
         cache.set(key, res && res.success ? kept(res) : { error: (res && res.error) || `${file}: can't be read`, mtime: -1 });
     } catch (e) {
         cache.set(key, { error: `${file}: ${e.message}`, mtime: -1 });
