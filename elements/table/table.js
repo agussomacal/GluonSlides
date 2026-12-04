@@ -26,18 +26,18 @@
 import { linkedCopies } from '../../core/projectLinks.js';
 import { state, markDirty, pyApi, flashSaveIndicator, forEachElementDeep } from '../../core/state.js';
 import { clickedWord, selectWord } from '../../editor/clickedWord.js';
-import { fontStack } from '../../core/fonts.js';
 import { colorField } from '../../ui/colorPicker.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { TableLang, STYLE_KEYS, splitRow, rowsOf, stylesOf } from './table.lang.js';
-import { renderMarkdownAndKatex, escapeHtml } from '../../core/render.js';
+import { TableRender, buildTable, colCount, shares, findStyle, cellStyle, formatNumber } from './table.render.js';
+import { renderContext } from '../../core/renderContext.js';
+import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
-import { resolveColor } from '../../core/colors.js';
 import { busy } from '../../ui/busy.js';
 
 // A big CSV shows its first rows (header included): a slide can't show
 // thousands, and drawing them would freeze the app. `rows:N` on .data.
-export { splitRow, rowsOf };
+export { splitRow, rowsOf, formatNumber };
 export const DEFAULT_CSV_ROWS = 20;
 const MIN_SHARE = 0.05;
 
@@ -50,33 +50,7 @@ function notifyContentChanged() {
     document.dispatchEvent(new CustomEvent('slide-content-changed'));
 }
 
-function colCount(el) {
-    return rowsOf(el)[0].length;
-}
-
-function shares(el) {
-    const n = colCount(el);
-    const w = Array.isArray(el.widths) && el.widths.length === n ? el.widths.map(Number) : Array(n).fill(1);
-    const total = w.reduce((s, v) => s + (v > 0 ? v : 1), 0) || 1;
-    return w.map(v => (v > 0 ? v : 1) / total);
-}
-
 // ---------- styles ----------
-
-function findStyle(el, scope, index) {
-    const key = JSON.stringify(index);
-    return stylesOf(el).find(s => s.scope === scope && JSON.stringify(s.index) === key);
-}
-
-/** Effective style of a cell (1-based r, c): column < row < cell. */
-function cellStyle(el, r, c) {
-    const out = {};
-    const apply = (s) => { if (s) Object.assign(out, s.props); };
-    apply(findStyle(el, 'col', c));
-    apply(findStyle(el, 'row', r));
-    apply(findStyle(el, 'cell', [r, c]));
-    return out;
-}
 
 function setStyle(el, scope, index, key, value) {
     let s = findStyle(el, scope, index);
@@ -103,80 +77,6 @@ function shiftStyles(el, axis, at, delta) {
     });
 }
 
-// ---------- number formats: %.2f  %.3e  %.4g  %d  %.1%% ----------
-
-export function formatNumber(text, fmt) {
-    const raw = String(text ?? '').trim();
-    if (!fmt || raw === '' || !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(raw)) return text;
-    const v = Number(raw);
-    const m = String(fmt).match(/^%(\.(\d+))?([fegd%])$/);
-    if (!m) return text;
-    const p = m[2] !== undefined ? Number(m[2]) : 2;
-    switch (m[3]) {
-        case 'f': return v.toFixed(p);
-        case 'e': return v.toExponential(p);
-        case 'g': return String(Number(v.toPrecision(Math.max(1, p))));
-        case 'd': return String(Math.round(v));
-        case '%': return `${(v * 100).toFixed(p)}%`;
-        default: return text;
-    }
-}
-
-// ---------- drawing ----------
-
-function buildTable(domEl, el, { editing = null, context = 'canvas' } = {}) {
-    const rows = rowsOf(el);
-    const table = document.createElement('table');
-    table.className = `gl-table borders-${el.borders || 'horizontal'}${el.stripes === 'yes' ? ' stripes' : ''}`;
-    // Colours may be theme colours (@primary, @accent/40): resolved to CSS
-    table.style.setProperty('--rule', resolveColor(el.ruleColor || el.fontColor || '#0f172a'));
-    table.style.setProperty('--header-bg', resolveColor(el.headerBg || 'transparent'));
-    const colgroup = document.createElement('colgroup');
-    shares(el).forEach(f => {
-        const col = document.createElement('col');
-        col.style.width = `${(f * 100).toFixed(2)}%`;
-        colgroup.appendChild(col);
-    });
-    table.appendChild(colgroup);
-    const body = document.createElement('tbody');
-    const active = activeCell.get(el.id);
-    rows.forEach((row, ri) => {
-        const tr = document.createElement('tr');
-        const isHeader = el.header !== 'no' && ri === 0;
-        if (isHeader) tr.className = 'gl-table-header';
-        row.forEach((text, ci) => {
-            const cell = document.createElement(isHeader ? 'th' : 'td');
-            cell.dataset.r = String(ri + 1);
-            cell.dataset.c = String(ci + 1);
-            const st = cellStyle(el, ri + 1, ci + 1);
-            if (st.bold === 'yes') cell.style.fontWeight = '700';
-            else if (st.bold === 'no') cell.style.fontWeight = '400';
-            if (st.italic === 'yes') cell.style.fontStyle = 'italic';
-            if (st.color) cell.style.color = resolveColor(st.color);
-            if (st.bg) cell.style.background = resolveColor(st.bg);
-            if (st.align) cell.style.textAlign = st.align;
-            if (context === 'canvas' && active && active[0] === ri + 1 && active[1] === ci + 1) cell.classList.add('gl-cell-active');
-            if (editing && editing[0] === ri + 1 && editing[1] === ci + 1) {
-                cell.contentEditable = 'true';
-                cell.classList.add('gl-cell-editing');
-                cell.innerText = text;
-            } else {
-                const shown = formatNumber(text, cellStyle(el, ri + 1, ci + 1).format);
-                try {
-                    renderMarkdownAndKatex(cell, shown);
-                } catch (err) {
-                    cell.textContent = shown;
-                }
-            }
-            tr.appendChild(cell);
-        });
-        body.appendChild(tr);
-    });
-    table.appendChild(body);
-    domEl.replaceChildren(table);
-    return table;
-}
-
 // ---------- editing cells ----------
 
 function commitCell(domEl, el) {
@@ -199,7 +99,7 @@ function editCell(domEl, el, r, c, word = null) {
     activeCell.set(el.id, [r, c]);
     domEl.classList.add('editing-mode');
     domEl.dataset.editingCell = `${r},${c}`;
-    buildTable(domEl, el, { editing: [r, c] });
+    buildTable(domEl, el, renderContext('canvas'), { editing: [r, c], active: activeCell.get(el.id) });
     const cell = domEl.querySelector('.gl-cell-editing');
     if (!cell) return;
     cell.focus();
@@ -572,9 +472,7 @@ const TableElement = {
     },
 
     renderDom(domEl, el, ctx) {
-        domEl.style.fontSize = `${el.fontSize}px`;
-        domEl.style.fontFamily = fontStack(el.fontFamily);
-        domEl.style.color = el.fontColor;
+        // Drawing: table.render.js; on the canvas, cells edited in place and the panel's cell.
         if (ctx.context === 'canvas') {
             domEl.ondblclick = (e) => {
                 e.stopPropagation();
@@ -599,11 +497,12 @@ const TableElement = {
             const editing = domEl.dataset.editingCell;
             if (domEl.classList.contains('editing-mode') && editing) {
                 const [r, c] = editing.split(',').map(Number);
+                TableRender.renderDom(domEl, el, ctx); // the font
                 editCell(domEl, el, r, c);
                 return;
             }
         }
-        buildTable(domEl, el, { context: ctx.context });
+        TableRender.renderDom(domEl, el, { ...ctx, active: ctx.context === 'canvas' ? activeCell.get(el.id) : null });
     },
 
     commitEditing(domEl, el) {
@@ -718,11 +617,7 @@ const TableElement = {
         },
     },
 
-    exportInner(el) {
-        const div = document.createElement('div');
-        buildTable(div, el, { context: 'export' });
-        return div.innerHTML;
-    },
+    exportInner: TableRender.exportInner,
 
     properties(el) {
         panelTable = el;
