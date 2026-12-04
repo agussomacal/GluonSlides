@@ -37,6 +37,11 @@ import { ElementRegistry } from './registry.js';
 import { renderMarkdownAndKatex } from './render.js';
 import { inheritedValue } from './defaults.js';
 import { fontStack } from './fonts.js';
+import { GLUE_DEFAULTS, sizesMembers, parseLayouts, serializeLayout, findGlue, glueRef, sizedByGlue as sizedByGlueIn } from './gl/glue.js';
+import { parseGlParamLine, setLayoutLookup } from './gl/glformat.js';
+
+// reading and writing layouts and glue (pure): core/gl/glue.js
+export { GLUE_DEFAULTS, sizesMembers, parseLayouts, serializeLayout, findGlue, glueRef };
 
 // what a glue's `accepts` names: element types, or groups of them
 const KIND_GROUPS = {
@@ -47,78 +52,18 @@ const KIND_GROUPS = {
     any: null,
 };
 
-export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap: 24, fit: 'fill', wrap: 'no' };
-
-/** Does glue `g` size what hangs from it (constrained: the default; fit:none keeps their own size)? */
-export const sizesMembers = (g) => Boolean(g) && g.fit !== 'none';
-
 /** The app's own layouts: a file shipped with it, read at start (loadDefaultLayouts). */
 export const DEFAULT_LAYOUTS_FILE = 'layouts/default.gl';
 /** The user's layouts, for every project: layouts.gl in their settings folder (backend/user_settings.py). */
 export const USER_LAYOUTS = '~/layouts.gl';
 
-// ---------- reading and writing layouts ----------
-
-const GLUE_KEYS = ['x', 'y', 'width', 'height', 'dir', 'align', 'pack', 'gap', 'fit', 'wrap', 'accepts', 'on'];
-
-/** [{ name, label, title, params, glues, source }] from .layout blocks (each glue on its own .glue line). */
-export function parseLayouts(text, source, parseLine) {
-    const out = [];
-    let cur = null;
-    String(text || '').split('\n').forEach(raw => {
-        const line = raw.replace(/\s+$/, '');
-        if (!line.trim() || line.trim().startsWith('#')) return;
-        const m = /^\s*\.(layout|glue)\b(.*)$/.exec(line);
-        if (!m) return;
-        const { braceArg, params } = parseLine(m[2]);
-        if (m[1] === 'layout') {
-            const { label, title, ...rest } = params;
-            cur = { name: braceArg, label: label || braceArg, params: numbersOf(rest), glues: [], source };
-            if (title === 'own') cur.title = 'own';
-            out.push(cur);
-        } else if (cur) {
-            cur.glues.push(glueSpec(braceArg, params));
-        }
-    });
-    return out;
-}
-
-function numbersOf(params) {
-    return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, Number.isFinite(Number(v)) && v !== '' ? Number(v) : v]));
-}
-
-function glueSpec(name, params) {
-    const num = (v, d) => (v === undefined || v === '' ? d : Number.isFinite(Number(v)) ? Number(v) : String(v));
-    const spec = { name, x: num(params.x, 0), y: num(params.y, 0), width: num(params.width, 100), height: num(params.height, 100) };
-    ['dir', 'align', 'pack', 'fit', 'wrap', 'accepts', 'on'].forEach(k => { if (params[k] !== undefined && params[k] !== '') spec[k] = params[k]; });
-    if (params.gap !== undefined && params.gap !== '') spec.gap = num(params.gap, GLUE_DEFAULTS.gap);
-    return spec;
-}
-
-/** The .layout block of one layout, as written in layouts.gl. */
-export function serializeLayout(layout, encode) {
-    // formulas always quoted (x:"=split"), as elements' are
-    const quote = (v) => (typeof v === 'string' && v.trim().startsWith('=') ? `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : encode(v));
-    const p = Object.entries(layout.params || {}).map(([k, v]) => `${k}:${quote(v)}`).join(' ');
-    const lines = [`.layout {${layout.name}}${layout.label && layout.label !== layout.name ? ` label:${quote(layout.label)}` : ''}${layout.title === 'own' ? ' title:own' : ''}${p ? ` ${p}` : ''}`];
-    (layout.glues || []).forEach(g => {
-        const parts = GLUE_KEYS.filter(k => g[k] !== undefined && g[k] !== '').map(k => `${k}:${quote(g[k])}`);
-        lines.push(`\t.glue {${g.name}} ${parts.join(' ')}`);
-    });
-    return lines;
-}
-
 // ---------- the layouts known ----------
 
-let parser = null;
+const parser = parseGlParamLine;
 let builtins = [];     // layouts/default.gl
 let defaultText = '';  // its text (to copy from)
 let userLayouts = [];  // ~/layouts.gl: the user's, for every project
 
-/** Sets the line parser (from core/gl/glformat.js: no import cycle). */
-export function initLayouts(parseLine) {
-    parser = parseLine;
-}
 
 /** Reads the app's layouts (layouts/default.gl) and the user's (their settings folder). */
 export async function loadLayoutLibraries(api = null) {
@@ -163,6 +108,13 @@ export const layoutOrigin = (l) => (!l ? null : l.source === 'builtin' ? 'builti
 
 export function getLayout(name) {
     return allLayouts().find(l => l.name === name) || null;
+}
+// writing a slide asks which layout it names: every layout known here
+setLayoutLookup(getLayout);
+
+/** Does `el` take its size from its glue (core/gl/glue.js), with every layout known here? */
+export function sizedByGlue(el, slide, masters = []) {
+    return sizedByGlueIn(el, slide, masters, getLayout);
 }
 
 /** The layouts a master offers first (its layouts:a,b,c), then the others. */
@@ -231,16 +183,6 @@ export function gluesOf(slide) {
     if (!slide) return [];
     return [...(slide.elements || []).filter(el => el.type === 'glue'), ...layoutGlues(slide), ...masterGlues(slide)];
 }
-
-/** The glue `ref` (a name or an id) names, among `glues`. */
-export function findGlue(glues, ref) {
-    if (ref === undefined || ref === null || ref === '') return null;
-    const r = String(ref);
-    return glues.find(g => g.name === r) || glues.find(g => g.id !== undefined && g.id !== null && String(g.id) === r) || null;
-}
-
-/** What an object writes in on: for glue `g` (its name, else its id). */
-export const glueRef = (g) => (g.name ? g.name : String(g.id));
 
 // ---------- arranging ----------
 
@@ -510,18 +452,3 @@ export function masterShowsTitle(slide) {
     return Boolean(m && (m.elements || []).some(el => /\\slidetitle\b/.test(String(el.content || ''))));
 }
 
-/**
- * For writing a slide (core/gl/glformat.js): does `el` take its size from
- * the glue it hangs from (fit:fill)? Then its width / height aren't
- * written; otherwise they are (only its x / y come from the glue).
- * Pure: works from the slide, its layout and the project's masters.
- */
-export function sizedByGlue(el, slide, masters = []) {
-    if (!el || !el.on || !slide) return false;
-    const own = (slide.elements || []).filter(x => x.type === 'glue');
-    const layout = slide.layout ? getLayout(slide.layout) : null;
-    const isMaster = masters.includes(slide);
-    const master = isMaster || slide.master === 'none' ? null : (slide.master && masters.find(m => m.name === slide.master)) || masters[0];
-    const glues = [...own, ...(layout ? layout.glues : []), ...(master ? (master.elements || []).filter(x => x.type === 'glue') : [])];
-    return sizesMembers(findGlue(glues, el.on));
-}

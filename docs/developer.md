@@ -138,6 +138,7 @@ So far the editor itself is the slides editor: a second type (a board, a long pa
 - `elements/` don't import `ui/` or `editor/`;
 - `export/` uses `core/` only; `present/` (the viewer) imports nothing of the app;
 - the code editor (`codeEditor.js`, `tokenizer.js`) stands alone;
+- an element's language (`*.lang.js`) uses `core/gl/` only, and its drawing (`*.render.js`) no editor, interface or global state;
 - the pure modules (`liveEngine.js`, `mplEngine.js`, `glformat.js`, `tokenizer.js`…, listed in the suite) don't reach `core/state.js`, even through other modules.
 
 Today's breaches are listed in `tests/e2e/architecture-known.txt`, so the suite passes now and fails on any new one. A refactoring step that removes a breach must remove its line too (the suite says so): the list only shrinks.
@@ -150,97 +151,66 @@ Today's breaches are listed in `tests/e2e/architecture-known.txt`, so the suite 
 
 ## Adding a new element type
 
-Elements are plugins registered in a central registry (`core/registry.js`). To add one — say, a table element:
+Elements are plugins: a folder under `elements/` and one import line in `elements/index.js`, nothing else in the app. An element comes in three parts, so that the format can be read and written without the editor (in Node, by a command-line compiler, by another app on the same format):
 
-1. **Create `elements/shape2/shape2.js`** and export an object implementing the element contract:
+| file | what it is | may use |
+|---|---|---|
+| `<type>.lang.js` | what the element is in a `.gl` file: its parameters (the schema), defaults, the rules of its model | `core/gl/` only: no state, no DOM |
+| `<type>.render.js` | drawing it in the editor, presenting and exported HTML | the element; no editor, interface or global state |
+| `<type>.editor.js` | toolbar entries and presets, the property panel, handles, menu entries | the editor's contract (`elements/fields.js` builds controls from the schema) |
+| `<type>.js` | puts the three together: `ElementRegistry.register({ lang, ...render, ...editor })` | |
 
-   ```javascript
-    // ============================================================
-    // elements/shape/shape.js — Rectangle shape element
-    // ============================================================
-    
-    import { state } from '../../core/state.js';
-    import { ElementRegistry } from '../../core/registry.js';
-    
-    const ShapeElement = {
-        type: 'shape',
-        label: 'Add Rectangle',
-        icon: '⬛',
-        className: 'element-shape',
-    
-        gl: {
-            props: ['x', 'y', 'width', 'height', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
-            numericProps: ['x', 'y', 'width', 'height', 'borderWidth'],
-            body: null,
-        },
-    
-        defaults(ctx) {
-            const scale = state.slideWidth / 1920;
-            return {
-                type: 'shape',
-                x: 0, y: 0,
-                width: Math.round(400 * scale),
-                height: Math.round(300 * scale),
-                bg: state.isDarkMode ? '#334155' : '#cbd5e1',
-                borderCol: state.isDarkMode ? '#64748b' : '#475569',
-                borderWidth: 2,
-                borderStyle: 'solid',
-            };
-        },
-    
-        renderDom(domEl, el, ctx) {
-            // Shapes are purely visual boxes — common box styles handle layout/appearance.
-        },
-    
-        exportInner(el) {
-            return '';
-        },
-    
-        properties(el, elIndex) {
-            return '';
-        },
-    };
-    
-    ElementRegistry.register(ShapeElement);
-   ```
+`elements/shape/` is the example to copy. Its language:
 
-2. **Register it** in `elements/index.js` — one import line:
+```javascript
+import { registerElementLang, BOX, BOX_STYLE } from '../../core/gl/elements.js';
 
-   ```javascript
-   import './shape2/shape2.js';
-   ```
+export const ShapeLang = registerElementLang({
+    type: 'shape',                       // written .element.shape
+    params: {                            // written key:value, in this order
+        ...BOX,                          // x, y, width, height
+        kind: { kind: 'choice', label: 'Shape', values: ['rect', 'ellipse', 'circle'], labels: ['Rectangle', 'Ellipse', 'Circle'] },
+        radius: { kind: 'number', label: 'Corner Radius', min: 0 },
+        lockAspect: { kind: 'yesno', label: 'Keep proportions when resizing' },
+        ...BOX_STYLE,                    // bg, borderCol, borderWidth, borderStyle
+    },
+    body: null,                          // the property written as the indented body
+    defaults: ({ scale, dark }) => ({ x: 0, y: 0, width: Math.round(400 * scale), height: Math.round(300 * scale), bg: dark ? '#334155' : '#cbd5e1' }),
+    omit: (el) => ...,                   // optional: parameters not written for this element
+    afterParse(el) { ... },              // optional: completes an element just read
+    syncGeometry(el) { ... },            // optional: model rules (a circle's centre and its box)
+    propChanged(el, prop, before) { ... },
+});
+```
 
-That's it. The toolbar entry appears automatically: the toolbar is generated from the registry and grouped by each element's `category` (`text`, `shapes`, `lines`, `media`, …); a category with several entries, or an element with several `variants` (presets), becomes a dropdown, geometry/selection/drag/resize/undo come for free from the editor core, and the element persists to `.gl` with the properties you whitelisted.
+A field's `kind` is `number`, `text`, `color`, `choice` (with `values`, and `labels` to show), `yesno` or `file`; numbers are read back as numbers. A body of its own (table rows, path points) is `serializeBody(el)` / `parseBody(text, el)`; a directive other than `element.<type>` is `directive(el)`. The whole contract is at the top of `core/gl/elements.js`. Add the language to `elements/lang.js` too (what Node imports).
 
-To give the element editable fields in the properties panel, return controls from `properties()` that name the property they edit; no event handlers needed. For buttons that run element code, add an `actions` object:
+The panel builds its controls from the schema, so labels, choices and limits are written once:
+
+```javascript
+import { fieldControl, fieldRow } from '../fields.js';
+properties(el) {
+    const field = (name, opts) => fieldControl(ShapeLang, name, el, opts);
+    return fieldRow(field('kind'), field('radius', { disabled: el.kind === 'ellipse' })) + field('lockAspect');
+},
+```
+
+Each control is a `.prop-control` with `data-prop="<name>"`, which the editor reads and writes: no event handlers. For buttons that run element code, add an `actions` object:
 
 ```javascript
 properties(el) {
-    return `
-        <input type="number" class="prop-control" value="${el.cornerRadius}" data-prop="cornerRadius">
-        <button class="btn btn-secondary" data-element-action="reset" data-arg="12">Reset</button>`;
+    return `<button class="btn btn-secondary" data-element-action="reset" data-arg="12">Reset</button>`;
 },
 actions: {
     reset: (elIndex, arg) => { /* runs on click; arg === '12' */ },
 },
 ```
 
-### Saving it in `.gl`
+The toolbar entry appears by itself: the toolbar is generated from the registry and grouped by each element's `category` (`text`, `shapes`, `lines`, `media`, …); a category with several entries, or an element with several `variants` (presets: `preset(scale, { dark })`), becomes a dropdown. Geometry, selection, drag, resize and undo come from the editor.
 
-The element's `gl` block says how it is written in the [`.gl` file](gluon-format.md) (`core/gl/glformat.js` is generic and reads it):
+**Still in one file.** The other element types are being moved to this shape one by one; until then they register a single object with a `gl` block (`props`, `numericProps`, `body`, `serializeBody`, `parseBody`, `directive`, `omit`, `afterParse`) and `defaults()` themselves. `tests/e2e/suites/format-node.mjs` reads every test file in Node and in the app and checks that the elements with a language come out the same; it lists the types not yet in Node.
 
-```javascript
-gl: {
-    props: ['x', 'y', 'width', 'height', 'bg', 'cornerRadius'], // written as key:value, in this order
-    numericProps: ['x', 'y', 'width', 'height', 'cornerRadius'], // read back as numbers
-    body: 'content',            // the property written as the indented body (or null)
-    serializeBody(el) { ... },  // optional: a body of your own (table rows, path points)
-    parseBody(text, el) { ... },// optional: its reader
-    directive: (el) => '...',   // optional: a directive other than element.<type> (macro.<name>)
-},
-```
-
-Only the listed `props` are written and read; the common head (`id`, `name`, `style`, `step`, `until`, `locked`, `rotate`) is handled for every type. Add an example of the new element to [docs/gluon-format.md](gluon-format.md): `tests/e2e/suites/docs-examples.mjs` checks that every example there parses and uses only keys the type reads.
+Only the parameters listed are written and read; the common head (`id`, `name`, `style`, `step`, `until`, `locked`, `rotate`) is handled for every type. Add an example of the new element to [docs/gluon-format.md](gluon-format.md): `tests/e2e/suites/docs-examples.mjs` checks that every example there parses and uses only keys the type reads.
 
 ### Right-click entries
 

@@ -17,7 +17,7 @@
 //                  'media' | any new id). Categories with several
 //                  entries become a dropdown (editor/toolbar.js).
 //   variants     : optional [{ id, label, icon, preset }] — toolbar
-//                  entries for this type; preset(scale) returns props
+//                  entries for this type; preset(scale, { dark }) returns props
 //                  merged over defaults() (scale = slideWidth / 1920).
 //   exportStyle(el): optional extra CSS for the exported wrapper box
 //   typeLabel(el): optional name for the properties panel's Object Type
@@ -47,12 +47,28 @@
 // with its parameters as they are (see docs/gluon-format.md).
 // ============================================================
 
+import { glSpecOf } from './gl/elements.js';
+
 const definitions = new Map();
+
+// What a language's defaults({ scale, dark }) are given (set by core/state.js).
+let langContext = () => ({ scale: 1, dark: false });
 
 const REQUIRED = ['type', 'label', 'icon', 'defaults', 'renderDom', 'exportInner', 'properties'];
 
 export const ElementRegistry = {
     register(def) {
+        // An element in three parts (docs/developer.md): its language
+        // (elements/<type>/<type>.lang.js: core/gl/elements.js) gives the type,
+        // the .gl block, the defaults and the model's rules.
+        if (def.lang) {
+            const lang = def.lang;
+            def.type = lang.type;
+            def.gl = glSpecOf(lang);
+            if (!def.defaults) def.defaults = () => ({ type: lang.type, ...lang.defaults(langContext()) });
+            if (!def.syncGeometry && lang.syncGeometry) def.syncGeometry = lang.syncGeometry;
+            if (!def.propChanged && lang.propChanged) def.propChanged = lang.propChanged;
+        }
         for (const key of REQUIRED) {
             if (typeof def[key] === 'undefined') {
                 throw new Error(`Element '${def.type || '?'}' missing required contract member: ${key}`);
@@ -62,6 +78,11 @@ export const ElementRegistry = {
             throw new Error(`Duplicate element type registered: '${def.type}'`);
         }
         definitions.set(def.type, def);
+    },
+
+    /** Where languages' defaults get the slide scale and dark mode from. */
+    setLangContext(fn) {
+        langContext = fn;
     },
 
     get(type) {

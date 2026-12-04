@@ -18,8 +18,11 @@ const PURE = [ // no global state, no DOM: they will move into packages as they 
     'core/liveEngine.js', 'core/mplEngine.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
     'core/arrange.js', 'core/steps.js', 'core/registry.js', 'core/shortcuts.js', 'core/gl/glformat.js',
     'editor/inspector/tokenizer.js', 'editor/inspector/glNavigation.js',
-    'core/gl/doctypes.js', 'types/slides/lang.js',
+    'core/gl/doctypes.js', 'core/gl/glue.js', 'core/gl/elements.js', 'types/slides/lang.js', 'elements/lang.js',
 ];
+// an element's language and its drawing: elements/<type>/<type>.lang.js, .render.js
+const LANG = /^elements\/[^/]+\/[^/]+\.lang\.js$/;
+const RENDER = /^elements\/[^/]+\/[^/]+\.render\.js$/;
 const RULES = [
     { name: 'core/ does not import the editor, the interface, elements, exports or document types', from: /^core\//, not: [/^editor\//, /^ui\//, /^elements\//, /^export\//, /^present\//, /^types\//] },
     { name: 'a document type\'s language (types/*/lang.js) uses core/gl/ only', from: /^types\/[^/]+\/lang\.js$/, not: [/^(?!core\/gl\/)/] },
@@ -27,8 +30,10 @@ const RULES = [
     { name: 'export/ uses core/ only', from: /^export\//, not: [/^editor\//, /^ui\//, /^elements\//] },
     { name: 'present/ (the viewer) imports nothing of the app', from: /^present\//, not: [/^(core|editor|ui|elements|export)\//] },
     { name: 'the code editor (codeEditor.js, tokenizer.js) stands alone', from: /^editor\/inspector\/(codeEditor|tokenizer)\.js$/, not: [/^(?!editor\/inspector\/(codeEditor|tokenizer)\.js$)/] },
+    { name: 'an element\'s language (*.lang.js) uses core/gl/ only', from: LANG, not: [/^(?!core\/gl\/)/], transitive: true },
+    { name: 'an element\'s drawing (*.render.js) uses no editor, interface or global state', from: RENDER, not: [/^(editor|ui)\//, /^core\/state\.js$/], transitive: true },
     // also through what they import: glformat.js -> layouts.js -> state.js counts
-    { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$`), not: [/^core\/state\.js$/, /^(editor|ui|elements|export)\//], transitive: true },
+    { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$|${LANG.source}`), not: [/^core\/state\.js$/, /^(editor|ui|export)\//, /^elements\/(?!lang\.js$|[^/]+\/[^/]+\.lang\.js$)/], transitive: true },
 ];
 
 // Breaches there are today, "importer -> imported", in tests/e2e/architecture-known.txt.

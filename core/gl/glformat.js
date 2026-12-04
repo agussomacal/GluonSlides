@@ -7,8 +7,9 @@
 
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
-import { parseLayouts, serializeLayout, initLayouts, sizedByGlue } from '../layouts.js';
+import { parseLayouts, serializeLayout, sizedByGlue } from './glue.js';
 import {ElementRegistry} from '../registry.js';
+import { elementLang, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, DEFAULT_DOC_TYPE } from './doctypes.js';
 
 export const GL_FORMAT_VERSION = 2;
@@ -53,8 +54,11 @@ const COMMON_ELEMENT_PROPS = [
 ];
 
 function getElementGlSpec(type) {
-    const def = ElementRegistry.get ? ElementRegistry.get(type) : null;
-    const gl = def && def.gl ? def.gl : null;
+    // An element's language (elements/<type>/<type>.lang.js) when it has one:
+    // what Node has too; else what the app registered.
+    const lang = elementLang(type);
+    const def = lang || (ElementRegistry.get ? ElementRegistry.get(type) : null);
+    const gl = lang ? glSpecOf(lang) : def && def.gl ? def.gl : null;
     return {
         registered: Boolean(def),
         props: Array.isArray(gl?.props) ? gl.props : COMMON_ELEMENT_PROPS,
@@ -219,6 +223,7 @@ export function serializeGl(project) {
         masters: structuredClone(project.masters || []),
     };
     normalizeUniqueIds(working);
+    projectLayouts = project.layouts || [];
 
     const lines = [];
     lines.push('# Gluon slide project — saved by GluonSlides');
@@ -345,9 +350,19 @@ export function indentGlBlock(lines) {
 
 // While a slide is written: does an element take its size from its glue (core/layouts.js)?
 let sizedHere = () => false;
+// Which layout a slide names, when writing it (does a glue of its layout size an object?).
+// The app sets it (core/layouts.js: the app's, the user's and the project's layouts);
+// otherwise only the layouts written in the project file are known.
+let layoutLookup = null;
+export function setLayoutLookup(fn) {
+    layoutLookup = fn;
+}
+let projectLayouts = [];
+const findLayout = (name) => (layoutLookup && layoutLookup(name)) || projectLayouts.find(l => l.name === name) || null;
+
 function withGlueSizes(slide, masters, write) {
     const before = sizedHere;
-    sizedHere = (el) => sizedByGlue(el, slide, masters || []);
+    sizedHere = (el) => sizedByGlue(el, slide, masters || [], findLayout);
     try { return write(); } finally { sizedHere = before; }
 }
 
@@ -835,4 +850,3 @@ export function looksLikeGl(content) {
     return false;
 }
 // the built-in layouts, read with this file's parameter reader
-initLayouts(parseGlParamLine);

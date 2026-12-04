@@ -5,7 +5,6 @@ core/clipboard.js -> editor/editor.js
 core/clipboard.js -> elements/figure/figure.js
 core/clipboard.js -> elements/table/table.js
 core/clipboard.js -> ui/busy.js
-core/gl/glformat.js ->> core/state.js
 core/projectTransfer.js -> elements/figure/figure.js
 core/shortcuts.js ->> core/state.js
 elements/animation/animation.js -> editor/editor.js

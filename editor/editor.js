@@ -111,7 +111,7 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
         ? def.variants.find(v => v.id === variantId)
         : null;
     const preset = variant && typeof variant.preset === 'function'
-        ? variant.preset(state.slideWidth / 1920)
+        ? variant.preset(state.slideWidth / 1920, { dark: state.isDarkMode })
         : (variant && variant.preset) || {};
 
     const el = {

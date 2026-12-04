@@ -94,6 +94,7 @@ It prints one line per check, `PASS name` or `FAIL name — details`, plus any J
 | `arrange` | Align on the slide and to each other, distribute, undo, layer order (buttons, disabled states, Ctrl+[ ]), locking (no drag/arrows/align, a drag on it selects with a rectangle, a click selects it, `locked:yes`, Ctrl+Shift+L), smart guides while moving, resizing and moving several, Alt to place freely |
 | `golden` | `app.py build` (headless, the real backend): the decks of `tests/golden/decks/`, the tutorial and the example export exactly as `tests/golden/expected/` (inlined libraries left out); the project left as it was; the same HTML twice; `--pdf`; a missing file; `--help`. `GOLDEN_UPDATE=1` writes new expected files |
 | `architecture` | The import rules between folders (no browser): no new breach beyond `tests/e2e/architecture-known.txt`, and no line there that no longer happens |
+| `format-node` | The `.gl` format in Node, no browser (`core/gl/`, `elements/lang.js`): every test file reads and writes back stably, and the elements whose type has a language come out as in the app |
 | `file-format` | The `.gl` files in `fixtures/` (and your local `Slides/` projects, if present) parse, keep their content and round-trip; friendly errors |
 
 ### Fixtures

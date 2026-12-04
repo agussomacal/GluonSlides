@@ -1,0 +1,9 @@
+// ============================================================
+// elements/lang.js — Every element type's language (what it is in a .gl
+// file), without drawing or editing: what reads and writes .gl files
+// outside the app (Node, tests, a future command-line compiler) imports.
+// The app gets them through elements/index.js (each element's wiring
+// file imports its own .lang.js).
+// ============================================================
+
+import './shape/shape.lang.js';

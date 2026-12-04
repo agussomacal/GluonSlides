@@ -4,6 +4,7 @@
 // No DOM manipulation here except the save indicator.
 // ============================================================
 
+import { ElementRegistry } from './registry.js';
 import {serializeGl, parseGl, looksLikeGl, GL_FORMAT_VERSION} from './gl/glformat.js';
 import {saveChangedLibraries, syncOpenSessions, closeSessionsExcept} from './macros.js';
 
@@ -81,6 +82,9 @@ export const state = {
     lastSnapshot: '',
     recents: [],
 };
+
+// A new element's defaults (an element language's defaults({ scale, dark })) follow the slide's size and dark mode.
+ElementRegistry.setLangContext(() => ({ scale: state.slideWidth / 1920, dark: state.isDarkMode }));
 
 /** Returns the pywebview API object or null in browser preview. */
 export function pyApi() {

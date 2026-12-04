@@ -46,7 +46,7 @@ export function startTool(type, variantId) {
     const variant = def && (def.variants || []).find(v => v.id === variantId);
     if (!def || !variant || !variant.create) return false;
     cancelTool();
-    const preset = (typeof variant.preset === 'function' ? variant.preset(state.slideWidth / 1920) : variant.preset) || {};
+    const preset = (typeof variant.preset === 'function' ? variant.preset(state.slideWidth / 1920, { dark: state.isDarkMode }) : variant.preset) || {};
     tool = { type, variant: variantId, mode: variant.create, def, preset, closed: preset.closed === 'yes' };
     options.workspace.classList.add('tool-active');
     showHint(tool.mode === 'points' && tool.closed ? HINTS.pointsClosed : HINTS[tool.mode]);

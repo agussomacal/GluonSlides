@@ -1,0 +1,89 @@
+// ============================================================
+// core/gl/elements.js — Element types in the language: what each type
+// is in a .gl file, without drawing or editing it. Each type's
+// elements/<type>/<type>.lang.js registers one (elements/lang.js imports
+// them all), so the format can be read and written anywhere, in Node
+// too. No state, no DOM.
+//
+// ELEMENT LANGUAGE CONTRACT — registerElementLang({
+//   type        'shape': written .element.shape
+//   params      { name: field, … } in the order they are written; a
+//               field is { kind, label, doc, values, labels, min, max,
+//               step, default }:
+//                 kind  'number' | 'text' | 'color' | 'choice' (values;
+//                       labels: what the panel shows) | 'yesno' | 'file'
+//                 default  the value when it isn't written (the panel's)
+//               numbers are read back as numbers. BOX, BOX_STYLE and
+//               TEXT_STYLE below are the usual ones.
+//   body        the property written as the indented body (or null);
+//               serializeBody(el) / parseBody(text, el, ctx) for a body
+//               of its own (rows, points, children)
+//   directive(el)  optional: a directive other than element.<type>
+//   omit(el)    optional: a Set of params not written for this element
+//   afterParse(el)  optional: completes an element just read
+//   defaults({ scale, dark })  a new element's values (scale: slide
+//               width / 1920; dark: dark mode)
+//   syncGeometry(el), propChanged(el, prop, before)  optional: model
+//               rules (a circle's centre and radius kept with its box)
+//   files(el)   optional: the project files it uses (paths)
+//   texts(el)   optional: the texts it shows (Markdown)
+// })
+// ============================================================
+
+const LANGS = new Map();
+
+const num = (label, extra = {}) => ({ kind: 'number', label, ...extra });
+
+/** Position and size: every element's first parameters. */
+export const BOX = { x: num('X'), y: num('Y'), width: num('Width', { min: 0 }), height: num('Height', { min: 0 }) };
+/** The box's look. */
+export const BOX_STYLE = {
+    bg: { kind: 'color', label: 'Background' },
+    borderCol: { kind: 'color', label: 'Border colour' },
+    borderWidth: num('Border width', { min: 0 }),
+    borderStyle: { kind: 'choice', label: 'Border style', values: ['solid', 'dashed', 'dotted', 'none'] },
+};
+/** A text's font. */
+export const TEXT_STYLE = {
+    fontSize: num('Font size', { min: 1 }),
+    fontFamily: { kind: 'text', label: 'Font' },
+    fontColor: { kind: 'color', label: 'Text colour' },
+};
+
+const KINDS = new Set(['number', 'text', 'color', 'choice', 'yesno', 'file']);
+
+export function registerElementLang(def) {
+    if (!def || !def.type) throw new Error('An element language needs a type');
+    if (LANGS.has(def.type)) throw new Error(`Element language '${def.type}' is registered twice`);
+    for (const [name, field] of Object.entries(def.params || {})) {
+        if (!KINDS.has(field.kind)) throw new Error(`Element '${def.type}': parameter ${name} has an unknown kind '${field.kind}'`);
+        if (field.kind === 'choice' && !Array.isArray(field.values)) throw new Error(`Element '${def.type}': choice ${name} needs values`);
+    }
+    if (typeof def.defaults !== 'function') throw new Error(`Element '${def.type}' needs defaults({ scale, dark })`);
+    LANGS.set(def.type, def);
+    return def;
+}
+
+/** The language of element type `type`, else null. */
+export function elementLang(type) {
+    return LANGS.get(type) || null;
+}
+
+export function elementLangs() {
+    return [...LANGS.values()];
+}
+
+/** The format's view of a language: what core/gl/glformat.js reads and writes. */
+export function glSpecOf(lang) {
+    const params = Object.entries(lang.params || {});
+    return {
+        props: params.map(([k]) => k),
+        numericProps: params.filter(([, f]) => f.kind === 'number').map(([k]) => k),
+        body: lang.body ?? null,
+        serializeBody: lang.serializeBody,
+        parseBody: lang.parseBody,
+        directive: lang.directive,
+        omit: lang.omit,
+        afterParse: lang.afterParse,
+    };
+}
