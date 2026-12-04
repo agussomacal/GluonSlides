@@ -66,9 +66,15 @@ export function setImageResolver(fn) {
     imageResolver = fn;
 }
 
-/** A project image for drawing (the render context's image()): a URL, or null while it loads. */
-export function markdownImage(path) {
-    return imageResolver ? imageResolver(path) : null;
+// What is loaded of the project's images (path -> URL; '' not yet): the figure module's cache.
+let imageSource = () => '';
+export function setImageSource(fn) {
+    imageSource = fn;
+}
+
+/** A project image for drawing (the render context's image()): its URL, '' while not loaded. */
+export function projectImage(path) {
+    return imageSource(path) || '';
 }
 
 function resolveImages(root) {

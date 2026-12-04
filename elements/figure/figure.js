@@ -14,7 +14,8 @@ import { linkedCopies } from '../../core/projectLinks.js';
 import { state, pyApi, markDirty, activeElements, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { FigureLang } from './figure.lang.js';
-import { escapeHtml, setImageResolver } from '../../core/render.js';
+import { escapeHtml, setImageResolver, setImageSource } from '../../core/render.js';
+import { FigureRender } from './figure.render.js';
 import { busy, placeholder } from '../../ui/busy.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
 
@@ -327,6 +328,7 @@ function markdownImage(path) {
     return null;
 }
 setImageResolver(markdownImage);
+setImageSource((path) => figureSources.get(path) || ''); // what drawing sees (core/draw.js rx.image)
 
 /** Drops cached image data (e.g. when switching projects). */
 export function clearFigureCache() {
@@ -359,27 +361,10 @@ const FigureElement = {
     className: 'element-shape',
     category: 'media',
 
+    // Drawing: figure.render.js; on the canvas, an empty one asks for its picture when clicked.
     renderDom(domEl, el, ctx) {
-        domEl.style.display = 'flex';
-        domEl.style.flexDirection = 'column';
-        domEl.style.alignItems = 'center';
-        domEl.style.justifyContent = 'center';
-        domEl.style.overflow = 'hidden';
-
-        const src = figureSrc(el);
-        if (src) {
-            domEl.innerHTML = `<img src="${escapeHtml(src)}" style="width: 100%; height: 100%; object-fit: contain; pointer-events: none;" />`;
-        } else {
-            domEl.innerHTML = `
-                <div style="text-align: center; pointer-events: none; padding: 10px;">
-                    <span style="font-size: 28px; display: block; margin-bottom: 6px;">🖼️</span>
-                    <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">Drop / Browse Figure</span>
-                </div>`;
-            if (ctx.context === 'canvas') {
-                domEl.onclick = () => browseFigurePath(ctx.elIndex);
-            }
-        }
-
+        const drawn = FigureRender.renderDom(domEl, el, ctx);
+        if (!drawn && ctx.context === 'canvas') domEl.onclick = () => browseFigurePath(ctx.elIndex);
     },
 
     // Buttons in properties() call these via data-element-action.
@@ -395,13 +380,8 @@ const FigureElement = {
         { icon: '∑', label: 'Convert to LaTeX', when: canReadEquation, run: (el) => convertFigureToLatex(el) },
     ],
 
-    exportInner(el) {
-        const src = figureSrc(el);
-        if (src) {
-            return `<img src="${escapeHtml(src)}" style="width:100%; height:100%; object-fit:contain;" />`;
-        }
-        return `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-family:sans-serif;">[Figure Placeholder]</div>`;
-    },
+    exportInner: FigureRender.exportInner,
+
 
     properties(el, elIndex) {
         const origPath = el.originalPath || '';

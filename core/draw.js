@@ -18,7 +18,7 @@
 //   rx.markdownHtml(text)  the same as an HTML string
 //   rx.pagedText(el)  { content, more }: a text's first page and how many
 //                more it continues on (an automatic reference list)
-//   rx.image(path)  a project image as a URL (null while it loads)
+//   rx.image(path)  a project image (figures/…) as a URL ('' until loaded)
 //   rx.data(path)  a project data file as a table (null while it loads)
 // The element is already completed (styles, defaults, colours resolved).
 // ============================================================

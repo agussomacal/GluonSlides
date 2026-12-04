@@ -11,7 +11,7 @@ import { fontStack } from './fonts.js';
 import { allVariables, startingVariables } from './variables.js';
 import { dataTable } from './plotData.js';
 import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from './bibPages.js';
-import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, markdownImage } from './render.js';
+import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage } from './render.js';
 
 const contexts = new Map();
 
@@ -28,7 +28,7 @@ function make(mode) {
             const pages = bibliographyPages({ ...el });
             return { content: bibliographyPageContent({ ...el }, 0), more: Math.max(0, pages.length - 1) };
         },
-        image: (path) => markdownImage(path),
+        image: (path) => projectImage(path),
         data: (path) => dataTable(path),
     });
 }
