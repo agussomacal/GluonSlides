@@ -20,6 +20,7 @@ import { clickedWord, selectWord } from '../../editor/clickedWord.js';
 import { fontStack } from '../../core/fonts.js';
 import { colorField } from '../../ui/colorPicker.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { ColumnsLang, columnsOf } from './columns.lang.js';
 import { renderMarkdownAndKatex, escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
 import { resolveColor } from '../../core/colors.js';
@@ -27,10 +28,7 @@ import { resolveColor } from '../../core/colors.js';
 const MIN_SHARE = 0.08;             // a column keeps at least 8% of the width
 const VALIGN = { top: 'flex-start', center: 'center', bottom: 'flex-end' };
 
-export function columnsOf(el) {
-    if (!Array.isArray(el.columns) || !el.columns.length) el.columns = [{ width: 50, content: '' }, { width: 50, content: '' }];
-    return el.columns;
-}
+export { columnsOf };
 
 function shares(el) {
     const cols = columnsOf(el);
@@ -145,7 +143,7 @@ function setColumnCount(el, n) {
 const PRESETS = { 2: [[50, 50], [60, 40], [40, 60], [70, 30], [30, 70]], 3: [[33, 34, 33], [25, 50, 25], [50, 25, 25]], 4: [[25, 25, 25, 25]] };
 
 const ColumnsElement = {
-    type: 'columns',
+    lang: ColumnsLang, // what it is in a .gl file: columns.lang.js
     label: 'Add Columns',
     icon: '▥',
     className: 'element-columns',
@@ -156,79 +154,6 @@ const ColumnsElement = {
         { id: 'wide-left', label: 'Two columns, wide left (60/40)', icon: '◧', preset: () => ({ columns: [{ width: 60, content: 'Left column' }, { width: 40, content: 'Right column' }] }) },
         { id: 'three', label: 'Three columns', icon: '▥', preset: () => ({ columns: [{ width: 33, content: 'One' }, { width: 34, content: 'Two' }, { width: 33, content: 'Three' }] }) },
     ],
-
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'gap', 'divider', 'fontSize', 'fontFamily', 'fontColor',
-            'bg', 'borderCol', 'borderWidth', 'borderStyle'],
-        numericProps: ['x', 'y', 'width', 'height', 'gap', 'fontSize', 'borderWidth'],
-        body: 'columns',
-        serializeBody(el) {
-            const lines = [];
-            columnsOf(el).forEach(c => {
-                const params = [`width:${Math.round(Number(c.width) || 0)}`];
-                if (c.valign && c.valign !== 'top') params.push(`valign:${c.valign}`);
-                if (c.align && c.align !== 'left') params.push(`align:${c.align}`);
-                lines.push(`\t.column ${params.join(' ')}`);
-                String(c.content || '').split('\n').forEach(line => {
-                    if (line === '') lines.push('');
-                    // text starting with ".column" gets one more escape than other dot lines
-                    else if (/^\\*\.column\b/.test(line)) lines.push(`\t\\\\${line}`);
-                    else lines.push(`\t${/^\\*\./.test(line) ? '\\' : ''}${line}`);
-                });
-            });
-            return lines.join('\n');
-        },
-        parseBody(text, el) {
-            const cols = [];
-            let current = null;
-            text.split('\n').forEach(line => {
-                const m = line.match(/^\.column\b(.*)$/);
-                if (m) {
-                    current = { width: 0, content: '' };
-                    const lines = [];
-                    current._lines = lines;
-                    for (const [, k, v] of m[1].matchAll(/(\w+):(\S+)/g)) {
-                        if (k === 'width') current.width = Number(v) || 0;
-                        if (k === 'valign' && VALIGN[v]) current.valign = v;
-                        if (k === 'align' && ['left', 'center', 'right'].includes(v)) current.align = v;
-                    }
-                    cols.push(current);
-                    return;
-                }
-                if (!current) {  // text before any .column: the first column
-                    current = { width: 0, content: '', _lines: [] };
-                    cols.push(current);
-                }
-                // the file reader took one backslash off; the other was this escape (writer above)
-                current._lines.push(line.replace(/^\\(\\*\.column\b)/, '$1'));
-            });
-            cols.forEach(c => {
-                c.content = c._lines.join('\n').replace(/^\n+|\n+$/g, '');
-                delete c._lines;
-                if (!(c.width > 0)) c.width = Math.round(100 / cols.length);
-            });
-            el.columns = cols.length ? cols : [{ width: 50, content: '' }, { width: 50, content: '' }];
-        },
-    },
-
-    defaults() {
-        const scale = state.slideWidth / 1920;
-        return {
-            type: 'columns',
-            x: 0, y: 0,
-            width: Math.round(1400 * scale),
-            height: Math.round(400 * scale),
-            gap: Math.round(48 * scale),
-            columns: [{ width: 50, content: 'Left column' }, { width: 50, content: 'Right column' }],
-            fontSize: Math.round(32 * scale),
-            fontFamily: 'sans-serif',
-            fontColor: state.isDarkMode ? '#f8fafc' : '#0f172a',
-            bg: 'transparent',
-            borderCol: 'transparent',
-            borderWidth: 0,
-            borderStyle: 'solid',
-        };
-    },
 
     renderDom(domEl, el, ctx) {
         domEl.style.fontSize = `${el.fontSize}px`;

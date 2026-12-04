@@ -10,3 +10,4 @@ import './shape/shape.lang.js';
 import './group/group.lang.js';
 import './macro/macro.lang.js';
 import './text/text.lang.js';
+import './columns/columns.lang.js';
