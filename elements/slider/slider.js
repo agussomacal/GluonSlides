@@ -9,37 +9,18 @@
 // presenting changes the value shown, not the file.
 // ============================================================
 
-import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { SliderLang } from './slider.lang.js';
-import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
-import { fontStack } from '../../core/fonts.js';
-import { resolveColor } from '../../core/colors.js';
+import { SliderRender } from './slider.render.js';
+import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../../ui/colorPicker.js';
-import { formatValue, bindSliders, liveUpdate } from '../../core/liveEngine.js';
+import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, sliderStart } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 
 /** The canvas redrawn (through editor.js, loaded later: no import cycle at load). */
 function redrawCanvasLater() {
     import('../../editor/editor.js').then(m => m.redrawCanvas());
-}
-
-const num = (v, d) => (v === '' || v === undefined || v === null || !Number.isFinite(Number(v)) ? d : Number(v));
-
-/** The slider's markup at `value`. */
-function markup(el, value) {
-    const name = String(el.var || 'a');
-    const fs = num(el.fontSize, 28);
-    const accent = resolveColor(el.accent) || el.accent || '#2563eb';
-    const label = el.label ? renderMarkdownAndKatexToString({ content: el.label }) : '';
-    const shown = el.showValue === 'no' ? '' : `<span class="gl-var gl-slider-value" data-glvar="${escapeHtml(name)}"${el.format ? ` data-glfmt="${escapeHtml(el.format)}"` : ''}>${escapeHtml(formatValue(value, el.format))}</span>`;
-    return `<div class="gl-slider" style="position:absolute; inset:0; display:flex; align-items:center; gap:${fs * 0.5}px; font-size:${fs}px;">
-        ${label ? `<span class="gl-slider-label">${label}</span>` : ''}
-        <input type="range" data-glslider="${escapeHtml(name)}" min="${num(el.min, 0)}" max="${num(el.max, 1)}" step="${num(el.step, 0.01) || 'any'}" value="${value}"
-               style="flex:1; min-width:0; accent-color:${escapeHtml(accent)}; height:${fs * 0.9}px; cursor:pointer;">
-        ${shown}
-    </div>`;
 }
 
 const SliderElement = {
@@ -57,19 +38,10 @@ const SliderElement = {
         }
     },
 
+    // Drawing: slider.render.js; on the canvas the slider works: plots and values follow (not saved).
     renderDom(domEl, el, ctx) {
-        domEl.style.fontFamily = fontStack(el.fontFamily);
-        domEl.style.color = el.fontColor;
-        const vars = allVariables();
-        const value = num(vars[el.var], sliderStart(el));
-        domEl.innerHTML = markup(el, value);
-        const input = domEl.querySelector('input');
-        if (ctx.context !== 'canvas') {
-            input.disabled = true;
-            input.style.pointerEvents = 'none';
-            return;
-        }
-        // On the canvas the slider works: plots and values follow (not saved).
+        SliderRender.renderDom(domEl, el, ctx);
+        if (ctx.context !== 'canvas') return;
         bindSliders(domEl, {}, (name, v) => {
             setLiveValue(name, v);
             const canvas = document.getElementById('slide-canvas');
@@ -83,13 +55,8 @@ const SliderElement = {
         });
     },
 
-    exportStyle(el) {
-        return `font-family:${fontStack(el.fontFamily)}; color:${el.fontColor};`;
-    },
-
-    exportInner(el) {
-        return markup(el, sliderStart(el));
-    },
+    exportStyle: SliderRender.exportStyle,
+    exportInner: SliderRender.exportInner,
 
     properties(el) {
         const field = (key, label, type = 'number', extra = '') => `

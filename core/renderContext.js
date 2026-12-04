@@ -8,7 +8,7 @@
 import { ElementRegistry } from './registry.js';
 import { resolveColor } from './colors.js';
 import { fontStack } from './fonts.js';
-import { allVariables, startingVariables } from './variables.js';
+import { allVariables, startingVariables, inputStart, choiceOptions, colorKeyEntries } from './variables.js';
 import { dataTable } from './plotData.js';
 import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from './bibPages.js';
 import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage, buildStaticElement, exportElementMarkup } from './render.js';
@@ -21,6 +21,9 @@ function make(mode) {
         mode,
         vars: mode === 'export' ? startingVariables : allVariables,
         startVars: startingVariables,
+        inputStart,
+        choiceOptions,
+        colorKeyEntries,
         color: resolveColor,
         font: fontStack,
         markdown: (node, text) => renderMarkdownAndKatex(node, text),
