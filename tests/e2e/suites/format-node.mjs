@@ -108,7 +108,9 @@ for (const [name, text] of Object.entries(files)) {
     if (node.error) continue;
     // macro definitions' children are a group's body: compared once group has a language
     const comparable = (p) => (langTypes.has('group') ? p : { ...p, macros: [] });
-    const els = (p) => elementsOf(comparable(p)).filter(e => langTypes.has(e.type)).map(e => JSON.stringify(e));
+    // inside them, an element of a type without a language counts by its type only
+    const typeOnly = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) && isElement(v) && !langTypes.has(v.type) ? { type: v.type } : v);
+    const els = (p) => elementsOf(comparable(p)).filter(e => langTypes.has(e.type)).map(e => JSON.stringify(e, typeOnly));
     const a = els(app.project);
     const n = els(node.project);
     const same = a.length === n.length && a.every((e, i) => e === n[i]);

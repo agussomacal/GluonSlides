@@ -48,6 +48,7 @@
 // ============================================================
 
 import { glSpecOf } from './gl/elements.js';
+import { setRegisteredElementSpec } from './gl/glformat.js';
 
 const definitions = new Map();
 
@@ -102,3 +103,6 @@ export const ElementRegistry = {
         console.warn(`Unknown element action: ${type}.${action}`);
     },
 };
+
+// The .gl blocks of element types still without a language, for the format (core/gl/glformat.js).
+setRegisteredElementSpec(type => definitions.get(type) || null);

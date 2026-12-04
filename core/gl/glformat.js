@@ -8,7 +8,6 @@
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
 import { parseLayouts, serializeLayout, sizedByGlue } from './glue.js';
-import {ElementRegistry} from '../registry.js';
 import { elementLang, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, DEFAULT_DOC_TYPE } from './doctypes.js';
 
@@ -53,11 +52,18 @@ const COMMON_ELEMENT_PROPS = [
     'x', 'y', 'width', 'height', 'bg', 'borderCol', 'borderWidth', 'borderStyle',
 ];
 
+// Element types still without a language: the app's registry gives their
+// .gl block (core/registry.js sets this). Goes once every type has one.
+let registeredSpec = () => null;
+export function setRegisteredElementSpec(fn) {
+    registeredSpec = fn;
+}
+
 function getElementGlSpec(type) {
     // An element's language (elements/<type>/<type>.lang.js) when it has one:
     // what Node has too; else what the app registered.
     const lang = elementLang(type);
-    const def = lang || (ElementRegistry.get ? ElementRegistry.get(type) : null);
+    const def = lang || registeredSpec(type);
     const gl = lang ? glSpecOf(lang) : def && def.gl ? def.gl : null;
     return {
         registered: Boolean(def),

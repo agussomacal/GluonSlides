@@ -7,3 +7,4 @@
 // ============================================================
 
 import './shape/shape.lang.js';
+import './group/group.lang.js';

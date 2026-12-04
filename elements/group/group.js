@@ -18,7 +18,7 @@
 
 import { ElementRegistry } from '../../core/registry.js';
 import { buildStaticElement, exportElementMarkup } from '../../core/render.js';
-import { serializeGlElements, parseGlElements, indentGlBlock } from '../../core/gl/glformat.js';
+import { GroupLang } from './group.lang.js';
 
 /** Horizontal / vertical scale from frame space to the group's box. */
 export function groupScale(group) {
@@ -39,41 +39,13 @@ export function createGroupFrame(group) {
     return frame;
 }
 
+// Drawing and editing; what it is in a .gl file: group.lang.js.
 const GroupElement = {
-    type: 'group',
+    lang: GroupLang,
     label: 'Group',
     icon: '🗂️',
     className: 'element-group',
     toolbar: false, // created with Ctrl+G, not from the toolbar
-
-    gl: {
-        props: [
-            'x', 'y', 'width', 'height', 'frameWidth', 'frameHeight',
-            'bg', 'borderCol', 'borderWidth', 'borderStyle',
-        ],
-        numericProps: ['x', 'y', 'width', 'height', 'frameWidth', 'frameHeight', 'borderWidth'],
-        body: 'children',
-        serializeBody(el) {
-            const lines = serializeGlElements(el.children || []);
-            return lines.length ? indentGlBlock(lines) : null;
-        },
-        parseBody(text, el, { lineOffset = 0 } = {}) {
-            el.children = parseGlElements(text, lineOffset);
-        },
-    },
-
-    defaults() {
-        return {
-            type: 'group',
-            x: 0, y: 0, width: 100, height: 100,
-            frameWidth: 100, frameHeight: 100,
-            bg: 'transparent',
-            borderCol: 'transparent',
-            borderWidth: 0,
-            borderStyle: 'solid',
-            children: [],
-        };
-    },
 
     renderDom(domEl, el, ctx) {
         el.children = el.children || [];
