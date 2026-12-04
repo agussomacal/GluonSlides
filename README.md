@@ -8,6 +8,8 @@ A local-first, freeform presentation builder with a twist: **your slides live in
 
 GluonSlides runs entirely on your machine (Python + pywebview, no cloud, no accounts) and treats the `.gl` project file as the single source of truth: every drag, resize, and property change in the GUI is serialized back into clean, human-readable text.
 
+Slides come first, and the same editor and format also make **pages** (a long page that scrolls, for a write-up or a project page) and **sites** (pages and talks tied together by a menu), with the same texts, figures, plots and sliders ([three kinds of file](#three-kinds-of-file)).
+
 ## Download
 
 **[⬇ Download the latest version](https://github.com/agussomacal/GluonSlides/releases/latest)**: Windows, macOS (Apple Silicon) and Linux. Nothing else to install: no Python, no terminal. Test versions (pre-releases) are on the [list of all releases](https://github.com/agussomacal/GluonSlides/releases).
@@ -33,6 +35,7 @@ The builds aren't signed yet, so the first start shows a warning; the release pa
 - ➡️ **Drawing**: shapes, lines, arrows, curves, freehand, and **connectors** that stay attached to shapes as they move.
 - ▶️ **Present from the app**: builds (objects that appear and disappear click by click), a presenter view with notes, next slide and timer, the audience on a second screen.
 - 📤 **Export to HTML and PDF**: an interactive HTML presentation, or a vector PDF; math, fonts and builds included.
+- 🌐 **Pages and sites, too**: a page scrolls instead of advancing, its objects fading in as the reader reaches them; a site ties pages and talks together with a menu (tabs on top or a list on the side). Objects link to other files and to named objects in them, and buttons do the same. Export as one HTML file holding everything (to send), or as a folder to put online; **▶ Preview** shows it at full, tablet or phone width without exporting.
 - 🗂️ **Several projects in tabs**, with copy and paste between them (figures, tables, macros and styles come along).
 - 🧩 **Reusable pieces**: master slides, fields (`\slidenumber`, `\sectiontitle`, a table of contents), named styles, theme colours, macros (components with per-instance overrides).
 - 🔤 **The Gluon format (`.gl`)**: the project is a readable text file, with a source view inside the app. Diff it, version it, generate it from a script.
@@ -68,6 +71,39 @@ The rules are simple:
 Because the format is deterministic (fixed property order, stable IDs, no timestamps), the file plays nicely with `git diff`, and every position change in the GUI translates into a tiny, reviewable edit. You can also hand-edit the file and reopen it — the parser reports friendly, actionable errors.
 
 The [Gluon format reference](docs/gluon-format.md) describes every directive and parameter, with tips for writing `.gl` files from a script.
+
+## Three kinds of file
+
+The first line of a `.gl` file says what it is:
+
+| File | First line | What it is | Exported as |
+|---|---|---|---|
+| Slides (the default) | `.project {My talk}` | a presentation: slides, masters, builds, presenter view | an HTML slide show, a PDF |
+| Page | `.project {Notes} type:page` | one long page, 1200 wide, as tall as its content | an HTML page (scaled to the reader's screen), a one-page PDF |
+| Site | `.project {Lab notes} type:site` | a list of pages and talks, in groups | every page with the site's menu: one HTML file, or a folder |
+
+A page holds the same objects as a slide:
+
+```
+.project {Method} type:page width:1200
+.page {The method} id:1
+.element.text id:2 x:60 y:40 width:1000 height:100
+	# How we measured, see [the results](results.gl)
+```
+
+A site has no content of its own; it lists files that stay complete on their own (each opens, edits and exports alone):
+
+```
+.project {Lab notes} type:site
+.menu place:side
+.home {index.gl}
+.section {Results}
+.entry {method.gl} title:"How we measured"
+.entry {results.gl}
+.entry {talks/talk.gl}
+```
+
+The start screen makes either (**New slides**, **New page**, **New site**); in a site, **＋ New page** and **＋ New talk** add files next to it. More in the user guide ([slides and pages](docs/user-guide.md#slides-and-pages), sites in the same section) and the format reference ([`.page`](docs/gluon-format.md#page), [sites](docs/gluon-format.md#site)).
 
 ## Documentation
 
