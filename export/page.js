@@ -12,6 +12,7 @@ import { withSlideContext, invalidateNumbering } from '../core/fields.js';
 import { applyFormulas, syncThemeColors } from '../core/bindings.js';
 import { startingVariables } from '../core/variables.js';
 import { state, applyDocumentSize } from '../core/state.js';
+import { linksScript } from './links.js';
 
 /** The page's markup: its objects, those that appear on scrolling marked data-step. */
 export function pageMarkup(p) {
@@ -75,6 +76,7 @@ export async function pageHtml(p, { styles, liveScript }) {
             .gl-page { position: absolute; left: 0; top: 0; transform-origin: top left; overflow: hidden; }
             .gl-page [data-step] { transition: opacity 0.6s ease, translate 0.6s ease; }
             .gl-page .gl-unrevealed { opacity: 0; translate: 0 32px; }
+            [data-gl-link] { cursor: pointer; }
             .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
             .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; }
             .gl-colorkey .gl-key.off .gl-key-swatch { filter: grayscale(1); }
@@ -86,5 +88,5 @@ export async function pageHtml(p, { styles, liveScript }) {
                 .gl-page .gl-unrevealed { opacity: 1; translate: none; }
             }
         </style></head><body class="gluon-page"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>
-        ${pageScript(p)}${liveJs}</body></html>`;
+        ${pageScript(p)}${linksScript()}${liveJs}</body></html>`;
 }

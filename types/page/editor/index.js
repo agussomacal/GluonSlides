@@ -170,7 +170,13 @@ function panelPage() {
         <p class="prop-hint">Select an object and set <strong>On the page</strong> to make it appear when the reader scrolls to it. Texts starting with <code>#</code> make the outline on the left. <strong>HTML</strong> (bottom left) exports the page.</p>`;
 }
 
+/** A link went to object el: scrolled to it. */
+function showElement(el) {
+    if (el) scrollToY(Number(el.y) || 0);
+}
+
 registerDocEditor('page', {
+    showElement,
     renderSidebar,
     fitCanvas,
     placeNew,

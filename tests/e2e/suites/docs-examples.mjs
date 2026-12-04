@@ -33,7 +33,7 @@ check('the element types are registered', registered.length === TYPES.length, `$
 const results = await page.evaluate(async (blocks) => {
     const { parseProjectContent, applyProjectData, serializeProject } = await import('/core/state.js');
     const { ElementRegistry } = await import('/core/registry.js');
-    const HEAD = ['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'on', 'ratio'];
+    const HEAD = ['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'on', 'ratio', 'link'];
     const res = [];
     for (const [i, raw] of blocks.entries()) {
         let text = raw;

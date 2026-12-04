@@ -25,6 +25,8 @@
 //                              (slides: its steps)
 //   beforeCanvas()             each time the canvas is drawn (slides: the
 //                              toolbar's step preview)
+//   showElement(el)            el (on the page shown) brought into view
+//                              (a page: scrolled to; a link went there)
 //   panelBanner()              over the panel (slides: editing a master)
 //   panelPage(page)            the panel with nothing selected
 //   panelElement(el)           more fields for one selected object

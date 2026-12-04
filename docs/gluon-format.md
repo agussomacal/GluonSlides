@@ -334,7 +334,7 @@ These come first on an element's line, before the type's own parameters. Only `x
 | Parameter | Values | Meaning |
 |---|---|---|
 | `id` | number | unique id (none inside `.define`) |
-| `name` | letters, digits, `-`, `_` | a name: used by macro overrides and by connectors (`{name}`) |
+| `name` | letters, digits, `-`, `_` | a name: used by macro overrides, by connectors (`{name}`) and by links (`#name`) |
 | `style` | a style's name | the named style it uses |
 | `step` | 2, 3, … | builds: appears at this step of the slide (step 1, from the start, isn't written) |
 | `until` | ≥ `step` | disappears after this step: shown at steps `step`…`until` |
@@ -350,12 +350,30 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `borderStyle` | `solid` / `dashed` / `dotted` / `none` | border style |
 | `opacity` | 0 to 1 | how opaque (1, not written, is solid) |
 | `visible` | a formula | a condition on the variables: the element is shown only while it is true (`visible:"=mu > 0"`) |
+| `link` | a target | a click on it goes there (below) |
 
 `bg` and the border parameters are not used by `path`, `group` and macro instances, which don't write them.
 
 **Formulas.** Any number of an element (`x`, `y`, `width`, `height`, `rotate`, `opacity`, `fontSize`, `borderWidth`, and the element's own numbers) can be a formula of the [variables](#variables), written with `=` first: `x:"=860 + 300*mu"`, `rotate:"=30*mu"`, `width:"=200 + 50*sigma"`. Formulas use Python's syntax and functions, as in plots. The element is drawn with the formula's value; when a slider moves, it moves, turns, grows, fades or shows with it, on the canvas, while presenting and in the exported HTML (where position, size, rotation, opacity, visibility, font size and border width follow; other numbers keep their starting value). Dragging or resizing it in the editor changes the formula's constant (`860 + 300*mu` dragged 40 to the right becomes `900 + 300*mu`).
 
 `step` and `until` count only for a slide's own elements: elements inside a group or a macro appear with it.
+
+**Links.** `link:` makes an object a link (several objects: group them and link the group); a text links words as Markdown does, `[the method](method.gl#results)`. A target is:
+
+| Target | Goes to |
+|---|---|
+| `method.gl` | another file (a page or slides), from this file's folder (`../talk/talk.gl` too); exported, `method.html` |
+| `method.gl#results` | the object named `results` in it (its slide, or scrolled to on a page) |
+| `#results` | the object named `results` in this file |
+| `https://…`, `mailto:…` | an address (opened in a new tab) |
+
+```gl
+.element.shape id:7 x:60 y:400 width:300 height:200 link:method.gl#results
+.element.text id:8 x:60 y:700 width:600 height:100
+	See [the results](#results) or [the paper](https://arxiv.org/abs/2401.00001).
+```
+
+The exported file follows them (an exported file opened with `#name` starts there). `gluonslides build` warns about a link to a file that isn't there or to a name no object has.
 
 ## Colours
 

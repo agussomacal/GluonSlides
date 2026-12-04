@@ -2403,3 +2403,8 @@ body[data-doc-type="page"] .toolbar-field:has(#global-slide-size) { display: non
 /* where the exported page ends (types/page/editor: decorateCanvas) */
 .page-end-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(124, 58, 237, 0.55); pointer-events: none; z-index: 0; }
 .page-end-marker span { position: absolute; right: 12px; top: 6px; font: 600 14px system-ui, sans-serif; color: rgba(124, 58, 237, 0.85); background: rgba(255, 255, 255, 0.8); padding: 2px 8px; border-radius: 4px; }
+
+/* A linked object on the canvas (editor/links.js): its 🔗 follows the link */
+.link-badge { position: absolute; top: calc(4px * var(--ui-unit, 1)); right: calc(4px * var(--ui-unit, 1)); z-index: 5; width: calc(26px * var(--ui-unit, 1)); height: calc(26px * var(--ui-unit, 1)); padding: 0; border: none; border-radius: calc(13px * var(--ui-unit, 1)); background: #0ea5e9; color: #ffffff; font-size: calc(14px * var(--ui-unit, 1)); line-height: 1; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.link-badge:hover { background: #0284c7; }
+#slide-canvas a[href] { cursor: pointer; }

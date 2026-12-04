@@ -373,6 +373,8 @@ function serializeElementDirective(el) {
     if (formula('opacity')) head.push(formula('opacity'));
     else if (el.opacity !== undefined && Number(el.opacity) < 1) head.push(`opacity:${Math.round(Number(el.opacity) * 100) / 100}`);
     if (formula('visible')) head.push(formula('visible'));
+    // a link (core/links.js): another file, a place (#name), an address
+    if (el.link) head.push(`link:${encodeParamValue(el.link)}`);
     // hanging from a glue (core/layouts.js): which; its position is the glue's (not written)
     if (el.on) head.push(`on:${encodeParamValue(el.on)}`);
     // sized by its glue (fit:fill): a picture keeps its proportions; its width / height aren't written
@@ -382,7 +384,7 @@ function serializeElementDirective(el) {
 
     if (!spec.registered) {
         const raw = Object.keys(el)
-            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas', 'on', 'ratio'].includes(k) && !laidOut(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
+            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas', 'on', 'ratio', 'link'].includes(k) && !laidOut(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
             .filter(k => !(typeof el[k] === 'string' && el[k].startsWith('data:')))
             .map(k => `${k}:${encodeParamValue(typeof el[k] === 'object' ? JSON.stringify(el[k]) : el[k])}`);
         return `.element.${el.type} ${[...head, ...raw].join(' ')}`.trimEnd();
@@ -827,6 +829,7 @@ function buildElement(type, params) {
     const until = Math.round(Number(params.until));
     if (until >= Math.max(1, step || 1)) el.until = until;
     if (params.locked === 'yes') el.locked = 'yes';
+    if (params.link) el.link = String(params.link); // core/links.js
     if (params.on) el.on = params.on; // hangs from a glue (core/layouts.js)
     if (Number(params.ratio) > 0) el.ratio = Number(params.ratio); // its proportions, laid out
     // "=…": a formula of the variables (core/bindings.js); its value comes when drawing
@@ -842,7 +845,7 @@ function buildElement(type, params) {
     if (isFormula(params.visible)) keepFormula('visible', params.visible);
     const spec = getElementGlSpec(type);
 
-    const keysToRead = spec.registered ? spec.props : Object.keys(params).filter(k => !['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'visible'].includes(k));
+    const keysToRead = spec.registered ? spec.props : Object.keys(params).filter(k => !['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'visible', 'link'].includes(k));
     keysToRead.forEach(key => {
         if (params[key] === undefined) return;
         const raw = params[key];

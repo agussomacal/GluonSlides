@@ -4,6 +4,7 @@
 //    never take down element painting or editing handlers.
 // ============================================================
 
+import { parseLink, exportHref } from './links.js';
 import { state } from './state.js';
 import { resolveCitations } from './citations.js';
 import { resolveFields } from './fields.js';
@@ -129,6 +130,7 @@ export function renderMarkdownAndKatex(element, rawText, p = state) {
     html = restoreMath(html, pieces);
     element.innerHTML = sanitizeHtml(html);
     resolveImages(element, p);
+    resolveLinks(element);
     if (window.renderMathInElement) {
         try {
             renderMathInElement(element, {
@@ -217,6 +219,22 @@ export function buildStaticElement(raw, className = 'thumb-element', p = state) 
 }
 
 /** Positioned HTML for one element in HTML/PDF exports. */
+/**
+ * Links in text ([words](target)): a .gl file's points to its .html (the
+ * target kept in data-gl-target, which the editor follows); an address
+ * outside opens in a new tab.
+ */
+function resolveLinks(element) {
+    element.querySelectorAll('a[href]').forEach(a => {
+        const target = a.getAttribute('href');
+        const link = parseLink(target);
+        if (!link) return;
+        a.dataset.glTarget = target;
+        if (link.kind === 'file') a.setAttribute('href', exportHref(target));
+        if (link.kind === 'url') { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
+    });
+}
+
 export function exportElementMarkup(raw, p = state) {
     const el = forDrawing(raw, p);
     const ctx = { context: 'export', rx: renderContext('export', p) };
@@ -231,7 +249,10 @@ export function exportElementMarkup(raw, p = state) {
         + (def && typeof def.exportStyle === 'function' ? def.exportStyle(el, ctx) : '');
     // its id (connectors find their shapes by it), formulas, a connector's ends (redrawn as they move)
     const connect = def && typeof def.exportAttrs === 'function' ? def.exportAttrs(raw, ctx) : '';
-    const bind = `${raw.id !== undefined ? ` data-glid="${escapeHtml(String(raw.id))}"` : ''}${bindAttr(raw)}${connect}`;
+    // a link (core/links.js; export/links.js follows it), and its name: a place links go to
+    const linkAttrs = (raw.link ? ` data-gl-link="${escapeHtml(exportHref(raw.link))}" data-gl-target="${escapeHtml(raw.link)}"` : '')
+        + (raw.name ? ` data-gl-name="${escapeHtml(String(raw.name))}"` : '');
+    const bind = `${raw.id !== undefined ? ` data-glid="${escapeHtml(String(raw.id))}"` : ''}${bindAttr(raw)}${connect}${linkAttrs}`;
     // hidden by its condition (a class: the element's own display stays for when it shows)
     const off = raw._hidden ? ' gl-off' : '';
     const hide = '';

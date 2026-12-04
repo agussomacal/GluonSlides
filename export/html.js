@@ -18,6 +18,7 @@ import { startingVariables } from '../core/variables.js';
 import { palette, resolveColor, COLOR_KEYS } from '../core/colors.js';
 import { applyFormulas, syncThemeColors } from '../core/bindings.js';
 import { pageHtml } from './page.js';
+import { linksScript } from './links.js';
 
 const KATEX_CDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
 
@@ -234,6 +235,7 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
             [data-step], [data-until] { transition: opacity 0.25s ease; }
             .step-hidden { opacity: 0; visibility: hidden; }
             .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
+            [data-gl-link] { cursor: pointer; }
             .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; } /* a colour key's legend: a key turned off */
             .gl-colorkey .gl-key.off .gl-key-swatch { filter: grayscale(1); }
             .gluon-blank { position: fixed; inset: 0; z-index: 2000; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
@@ -287,5 +289,5 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
         <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide</div>
         <script type="application/json" id="gluon-notes">${notesJson}<\/script>
         <script>window.GLUON_START = { slide: ${start}, step: ${Math.max(1, Number(startStep) || 1)} };${mode === 'presenter' ? " window.GLUON_MODE = 'presenter';" : ''}<\/script>
-        <script>${viewerJs.replace(/<\/script/gi, '<\\/script')}<\/script>${liveJs}</body></html>`;
+        <script>${viewerJs.replace(/<\/script/gi, '<\\/script')}<\/script>${linksScript()}${liveJs}</body></html>`;
 }

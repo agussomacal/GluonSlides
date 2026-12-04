@@ -73,6 +73,7 @@ It prints one line per check, `PASS name` or `FAIL name — details`, plus any J
 | `lines-curves` | Drawing lines/arrows/curves/polygons/freehand, point and corner handles, add/remove points, stroke options, export, strokes scaling in groups |
 | `drawing-tools` | Drawing with human-speed clicks: the preview stays visible and shows every point, double-click/Enter/closing on the first point, no stray clicks |
 | `macros` | Make macro, the Macros menu, overrides (`::name`), hidden/extra elements, editing `macros.gl`, save and reopen, missing library, Detach, loops |
+| `links` | Links: what a target is and its exported address, link: on any object read and written, the 🔗 badge and the panel's Link to, a file opened at its named object, a click on a link in text not leaving the app (Alt+click follows), the build's check of broken links, the exported page and deck following them |
 | `macro-editing` | Editing an instance on the canvas (changes become overrides), Reset to macro, Edit definition, Go to definition, menu thumbnails, autocomplete |
 | `dropdowns` | The styled option lists (mouse, keyboard, Esc, click outside) |
 | `fonts` | Font list sections, search, previews, built-in/project/system fonts on the canvas and embedded in exports |

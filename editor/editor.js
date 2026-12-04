@@ -50,6 +50,8 @@ import {
 } from '../editor-core/session.js';
 import { getGridSvgDataUri, updateDimensionsCSS, syncSlideSizeSelect, syncGridSizeSelect } from './projectChrome.js';
 import { pageHook } from './docEditor.js';
+import { linkBadge, followLink } from './links.js';
+import { objectNames } from '../core/links.js';
 
 // Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
 registerFieldKind('color', ({ name, field, value, disabled }) =>
@@ -147,6 +149,11 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
     renderEditor();
 }
 
+/** What the Link field suggests: the places in this file (#name: its named objects). */
+function linkSuggestions() {
+    return [...objectNames(state)].sort().map(n => `#${n}`);
+}
+
 /** The alignment last chosen for a text (new texts start with it). */
 let lastTextAlign = null;
 
@@ -170,6 +177,14 @@ function updateProp(propName, value) {
     if (['x', 'y', 'width', 'height'].includes(propName)) freeByHand(indices.map(i => elements[i]), 'Position typed');
     // a plain value typed where a formula was: the formula goes
     indices.forEach(idx => { const e = elements[idx]; if (e && e.formulas && e.formulas[propName]) setFormula(e, propName, null); });
+    if (propName === 'link') { // core/links.js: empty, none
+        const target = String(value ?? '').trim();
+        indices.forEach(idx => { const e = elements[idx]; if (!e) return; if (target) e.link = target; else delete e.link; });
+        markDirty();
+        renderCanvas();
+        pageHook('refreshCurrentPage');
+        return;
+    }
     if (propName === 'opacity') {
         const o = Math.max(0, Math.min(1, Number(value)));
         indices.forEach(idx => { const e = elements[idx]; if (!e) return; if (value === '' || !(o < 1)) delete e.opacity; else e.opacity = o; });
@@ -438,6 +453,12 @@ propertiesPanel.addEventListener('change', onPropertyControl);
 }));
 
 propertiesPanel.addEventListener('click', (e) => {
+    const follow = e.target.closest('[data-follow-link]');
+    if (follow) {
+        const target = propertiesPanel.querySelector('[data-prop="link"]')?.value;
+        if (target && target.trim()) followLink(target.trim());
+        return;
+    }
     const reset = e.target.closest('[data-reset-prop]');
     if (reset) {
         resetToDefault(reset.dataset.resetProp);
@@ -981,6 +1002,7 @@ function renderInteractiveElements(container, elements) {
             startDragOrResize(domEl, el, e, dragCallbacks, groupItems, { allowResize: boxResize, guides: guideTargets(container, elements, getSelectedElementIndices()) });
         };
 
+        if (el.link) domEl.appendChild(linkBadge(el)); // 🔗: a click follows it (editor/links.js)
         container.appendChild(domEl);
     });
 }
@@ -1291,6 +1313,14 @@ function renderPropertiesPanel() {
         <div class="prop-group">
             <label title="A condition on the variables, e.g. mu > 0 (empty: always shown)">Visible when</label>
             <input type="text" class="prop-control" value="${escapeHtml((rawEl.formulas && rawEl.formulas.visible) || '')}" placeholder="always (e.g. mu > 0)" spellcheck="false" data-prop="visible" data-formula-only>
+        </div>
+        <div class="prop-group">
+            <label title="Clicking it goes there (in the exported file; here: its 🔗). Another file (method.gl), a place in it (method.gl#results: the object named results), a place here (#results) or an address (https://…)">Link to</label>
+            <div class="prop-inline">
+                <input type="text" class="prop-control" value="${escapeHtml(rawEl.link || '')}" placeholder="none (e.g. method.gl, #results, https://…)" spellcheck="false" data-prop="link" list="link-targets">
+                <button type="button" class="sidebar-btn" data-follow-link title="Go there">Open ↗</button>
+            </div>
+            <datalist id="link-targets">${linkSuggestions().map(t => `<option value="${escapeHtml(t)}">`).join('')}</datalist>
         </div>
     `;
 

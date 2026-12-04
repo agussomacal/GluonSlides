@@ -256,7 +256,7 @@ function normalizeCiteText(raw) {
 }
 
 /** Texts of an element and everything inside it (groups, macro instances). */
-function elementTexts(el, seenMacros, out, p = state) {
+export function elementTexts(el, seenMacros = new Set(), out = [], p = state) {
     if (!el) return out;
     if (typeof el.content === 'string') out.push(withoutCode(el.content));
     // columns and table cells are text too

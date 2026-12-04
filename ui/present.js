@@ -23,6 +23,8 @@ import { getExportHtmlString } from '../export/html.js';
 import { selectSlide } from '../types/slides/editor/slideList.js';
 import { matches } from '../core/shortcuts.js';
 import { session } from '../editor-core/session.js';
+import { parseLink } from '../core/links.js';
+import { followLink } from '../editor/links.js';
 
 let overlay = null;
 let mode = null;            // 'audience' | 'presenter'
@@ -161,6 +163,11 @@ window.addEventListener('message', (e) => {
         if (audienceOpen && api && api.audience_control) api.audience_control(m);
     } else if (m.type === 'gluon-exit') {
         stopPresentation();
+    } else if (m.type === 'gluon-link' && typeof m.target === 'string') {
+        // a link clicked while presenting (export/links.js): an address opens in the browser; another file ends the show and opens
+        const link = parseLink(m.target);
+        if (link && link.kind !== 'url') stopPresentation();
+        followLink(m.target);
     } else if (m.type === 'gluon-presenter-request' && mode === 'audience') {
         openPresenterView({ source: positionOf(m).source, at: Number(m.slide) || 0, step: Number(m.step) || 1 });
     }

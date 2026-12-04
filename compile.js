@@ -12,7 +12,8 @@ import { pyApi } from './core/state.js';
 import './types/index.js'; // the document types (.project … type:slides)
 import './elements/drawing.js';
 import { loadLayoutLibraries } from './core/layouts.js';
-import { loadProject } from './core/project.js';
+import { loadProject, projectFromText } from './core/project.js';
+import { checkLinks } from './core/links.js';
 import { whenDataLoaded } from './core/plotData.js';
 import { installFontFaces, fontExportWarning } from './core/fonts.js';
 import { missingCitationKeys } from './core/citations.js';
@@ -44,6 +45,18 @@ export async function compileProject(path, api = pyApi(), options = {}) {
     if (fonts) warnings.push(`fonts: ${fonts}`);
     const missing = missingCitationKeys(p);
     if (missing.length) warnings.push(`citations not in the bibliography: ${missing.join(', ')}`);
+    // links to files that aren't there, to places no object is named (core/links.js)
+    const broken = await checkLinks(p, {
+        readFile: async (file) => {
+            const cut = file.lastIndexOf('/');
+            try {
+                const res = await api.load_text_file(file.slice(0, cut) || '/', file.slice(cut + 1));
+                return res && res.success ? res.content : null;
+            } catch (e) { return null; }
+        },
+        parse: (text, file) => projectFromText(text, { path: file }),
+    });
+    broken.forEach(w => warnings.push(`link: ${w}`));
     return { html, warnings };
 }
 
