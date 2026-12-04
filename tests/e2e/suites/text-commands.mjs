@@ -57,7 +57,7 @@ await app(async () => {
     const { state } = await import('/core/state.js');
     state.slides = [{ id: 1, title: 'S', elements: [{ type: 'text', id: 5, x: 200, y: 200, width: 900, height: 200, content: 'Make this word red', fontSize: 40, textAlign: 'left', verticalAlign: 'top' }] }];
     state.masters = [];
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 await page.waitForTimeout(200);
 const box = await page.$('#slide-canvas .element-text');
@@ -146,7 +146,7 @@ await app(async () => {
     const { state } = await import('/core/state.js');
     state.slides[0].elements = [{ type: 'table', id: 8, x: 200, y: 500, width: 900, height: 200, fontSize: 40,
         rows: [['alpha beta', 'gamma'], ['delta', 'epsilon']] }];
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(200);
 const cellWord = (w) => app((w) => {

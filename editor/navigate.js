@@ -6,7 +6,8 @@
 // ============================================================
 
 import { state, findElementPath } from '../core/state.js';
-import { renderEditor, selectSlide, leaveMaster } from './editor.js';
+import { renderEditor } from './editor.js';
+import { pageHook } from './docEditor.js';
 import { session, setEditingGroup, setSelectedElementIndices } from '../editor-core/session.js';
 
 function flash(id) {
@@ -35,8 +36,8 @@ export function revealElement(id) {
         setEditingGroup(null);
         session.editingMasterIndex = hit.index;
     } else {
-        leaveMaster();
-        if (session.currentSlideIndex !== hit.index) selectSlide(hit.index);
+        pageHook('escape');
+        if (session.currentSlideIndex !== hit.index) pageHook('goToPage', hit.index);
     }
     // inside a group: enter it, then select the element there
     const group = hit.path.length ? hit.path[hit.path.length - 1] : null;
@@ -53,8 +54,8 @@ export function revealElement(id) {
 export function revealSlide(id) {
     const i = (state.slides || []).findIndex(s => s.id === id);
     if (i >= 0) {
-        leaveMaster();
-        selectSlide(i);
+        pageHook('escape');
+        pageHook('goToPage', i);
         setSelectedElementIndices([], null);
         renderEditor();
         return true;

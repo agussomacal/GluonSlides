@@ -46,7 +46,7 @@ await app(async () => {
         { id: 4, title: 'B', elements: [{ ...big(900), id: 5, width: 600, height: 400, step: 2 }] },
     ];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 await page.waitForTimeout(200);
 
@@ -83,7 +83,7 @@ await app(async () => {
     const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.push({ type: 'path', id: 20, x: 200, y: 500, width: 400, height: 100, stroke: '#000', strokeWidth: 2, points: [[0, 0], [1, 1]] });
     setSelectedElementIndices([2], 2);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(200);
 await page.click('#properties-body [data-path-op="link"]');

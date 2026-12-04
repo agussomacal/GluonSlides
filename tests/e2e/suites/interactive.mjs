@@ -49,7 +49,7 @@ await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
     const { state, applyProjectData, parseProjectContent, session } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
 const text6 = () => app(() => document.querySelector('#slide-canvas [data-element-id="6"]').textContent.replace(/\s+/g, ' ').trim());
@@ -102,7 +102,7 @@ check('…the file unchanged', (await app(async () => (await import('/tests/e2e/
 check('the inputs written back', await app(async () => { const t = (await import('/tests/e2e/page-api.js')).serializeProject(); return t.includes('.element.checkbox id:2') && t.includes('var:show') && t.includes('options:"A, B, C"') && t.includes('multiple:yes') && t.includes('\tmu: 0 -> 10'); }));
 
 // the animation's preview and scrubber
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([7], 7); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([7], 7); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.waitForTimeout(150);
 const rows = await app(() => [...document.querySelectorAll('.anim-row')].map(r => [...r.querySelectorAll('input, select')].map(i => i.value)));
 check('the panel: one row per variable', JSON.stringify(rows) === JSON.stringify([['mu', 'range', '0', '10'], ['w', 'formula', '100 + 10*mu']]), rows);
@@ -153,7 +153,7 @@ await exp.close();
 
 // ---------- Plots ▾ ----------
 const made = await app(async () => {
-    await (await import('/editor/editor.js')).addElement('plot', 'hist');
+    await (await import('/tests/e2e/editor-api.js')).addElement('plot', 'hist');
     const { state, session } = await import('/tests/e2e/page-api.js');
     const p = state.slides[0].elements[state.slides[0].elements.length - 1];
     return { type: p.type, code: p.code };
@@ -165,7 +165,7 @@ await app(async () => { const { state, session } = await import('/tests/e2e/page
 await app(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.push({ type: 'shape', id: 50, kind: 'circle', cx: 1500, cy: 300, r: 80, bg: '#bbf7d0' });
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(200);
 await page.click('#slide-canvas [data-element-id="50"]', { button: 'right' });

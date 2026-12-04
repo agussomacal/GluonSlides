@@ -51,9 +51,9 @@ await app(async (code) => {
         { type: 'slider', id: 2, x: 100, y: 950, width: 600, height: 70, var: 'mu', min: -3, max: 3, step: 0.1, value: 0 },
         { type: 'plot', id: 3, x: 100, y: 100, width: 1200, height: 800, lang: 'python', xmin: -5, xmax: 5, code },
     ] }];
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
     setSelectedElementIndices([1], 1);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 }, CODE);
 await page.waitForTimeout(200);
 const code = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[1].code);
@@ -89,7 +89,7 @@ check('colour chosen in the picker', (await code()).split('\n')[0].includes('col
 await page.keyboard.press('Escape');
 await page.mouse.click(700, 980);
 await page.waitForTimeout(100);
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.waitForTimeout(150);
 // hide: kept, not drawn, not in the legend
 await page.click('[data-layer-op="hide"][data-layer="0"]');

@@ -111,9 +111,9 @@ await app(async (code) => {
         { type: 'slider', id: 2, x: 100, y: 950, width: 600, height: 70, var: 'mu', min: -3, max: 3, step: 0.1, value: 0.5 },
         { type: 'plot', id: 3, x: 100, y: 60, width: 1200, height: 860, lang: 'matplotlib', code },
     ] }];
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
     setSelectedElementIndices([1], 1);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 }, SCRIPT);
 await page.waitForTimeout(400);
 const canvas = await app(() => {
@@ -144,7 +144,7 @@ check('the panel: Written as … matplotlib; a script editor, not cards', panel.
 check('…coloured (keywords)', panel.kw.includes('import'), panel.kw);
 // the panel drawn twice in a row (as when a slide is redrawn): still one script editor
 const twice = await app(async () => {
-    const { renderEditor } = await import('/editor/editor.js');
+    const { renderEditor } = await import('/tests/e2e/editor-api.js');
     renderEditor(); renderEditor();
     await new Promise(r => setTimeout(r, 100));
     return document.querySelectorAll('[data-plot-script] .CodeMirror').length;
@@ -178,7 +178,7 @@ check('.gl: lang:matplotlib, the script as typed (indented loop)', round.same &&
 await app(async () => {
     const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[1].code = state.slides[0].elements[1].code.replace(/\nnp\.lin$/, '');
-    (await import('/editor/editor.js')).addElement('plot');
+    (await import('/tests/e2e/editor-api.js')).addElement('plot');
 });
 await page.waitForTimeout(200);
 await page.selectOption('#properties-body select[data-prop="lang"]', 'matplotlib');

@@ -57,7 +57,7 @@ await app(async () => {
     state.slides = [{ id: 1, title: 'One', elements: [] }];
     state.masters = [];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 const elements = () => app(async () => (await import('/core/state.js')).state.slides[0].elements);
 
@@ -96,7 +96,7 @@ const tb = els[3];
 check('Ctrl+V of outside text: a new text box with it', tb && tb.type === 'text' && tb.content === 'Copied from a paper\nsecond line', JSON.stringify(tb));
 check('…selected, sized for two lines, left-aligned', tb && tb.height >= 80 && tb.width < 1920 * 0.7 + 1 && tb.textAlign === 'left'
     && await page.$eval(`#slide-canvas [data-element-id="${tb.id}"]`, n => n.classList.contains('selected') && n.innerText.includes('second line')), JSON.stringify(tb));
-await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements.pop(); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements.pop(); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 
 // Typing in a text field: Ctrl+V is the field's, not the slide's
 await app(() => { window.__clipboard = { data_uri: window.__red }; });
@@ -131,7 +131,7 @@ const toClient = (x, y) => app(([x, y]) => {
 await app(async () => {
     const { state } = await import('/core/state.js');
     state.slides[0].elements = [];
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 let [cx, cy] = await toClient(500, 400);
 let res = await drop(cx, cy, ['result.png'], ['/home/me/analysis/result.png']);
@@ -191,7 +191,7 @@ els = await elements();
 const nat = els.filter(e => (e.filePath || '').includes('native'));
 check('a drop sent by the backend: a linked figure where it was dropped, once', nat.length === 1 && nat[0].originalPath === '/home/me/analysis/native.png'
     && Math.abs(nat[0].x + nat[0].width / 2 - 1500) <= 1, JSON.stringify(nat));
-await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => !(e.filePath || '').includes('native')); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => !(e.filePath || '').includes('native')); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 
 // A slow import (a big PDF figure): a box on the slide says so until the figure is there
 await app(() => { window.__slowMs = 1200; });
@@ -205,7 +205,7 @@ const after = await app((js) => ({ box: !!document.querySelector('.busy-placehol
 els = await elements();
 check('a slow image import shows a box on the slide and a busy bar', during.box.includes('Importing big.pdf') && during.bar, JSON.stringify(during));
 check('…gone once the figure is added', !after.box && !after.bar && els.some(e => (e.filePath || '').includes('big.pdf')), JSON.stringify(after));
-await app(async () => { window.__slowMs = 0; const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => !(e.filePath || '').includes('big')); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { window.__slowMs = 0; const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => !(e.filePath || '').includes('big')); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 
 // A CSV: a table linked to the file (copied into data/), centred where dropped
 [cx, cy] = await toClient(960, 700);
@@ -217,7 +217,7 @@ check('a dropped CSV: a table linked to it, data/ copy + original', tab && tab.d
     && JSON.stringify(tab.rows) === '[["k","v"],["a","1"]]', JSON.stringify(tab && tab.data));
 check('…centred where it was dropped', tab && Math.abs(tab.x + tab.width / 2 - 960) <= 3 && Math.abs(tab.y + tab.height / 2 - 700) <= 3, tab && `${tab.x},${tab.y} ${tab.width}x${tab.height}`);
 // Another CSV dropped on that table: the table takes it
-await app(async () => { const m = await import('/core/state.js'); m.state.slides[0].elements.find(e => e.type === 'table').rows = [['old']]; (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/core/state.js'); m.state.slides[0].elements.find(e => e.type === 'table').rows = [['old']]; (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 [cx, cy] = await app(() => { const b = document.querySelector('#slide-canvas .element-table').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
 await app(([x, y]) => window.gluonNativeDrop(['/home/me/run/other.csv'], x, y), [cx, cy]);
 await page.waitForTimeout(400);
@@ -234,7 +234,7 @@ await page.waitForTimeout(900);
 els = await elements();
 tab = els.find(e => e.type === 'table' && !e.data);
 check('a CSV without its path: a table of its cells', tab && JSON.stringify(tab.rows) === '[["x","y"],["1","2"],["3","4"]]', JSON.stringify(tab && tab.rows));
-await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => e.type !== 'table'); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = state.slides[0].elements.filter(e => e.type !== 'table'); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 
 // Text dragged into a text field is left to the field
 const fieldDrop = await app(() => {

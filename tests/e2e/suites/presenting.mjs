@@ -25,7 +25,7 @@ await app(async () => {
         { type: 'shape', id: 91, x: 500, y: 600, width: 300, height: 200, bg: '#00ff00', step: 3 },
     );
     state.slides.push({ id: 50, title: 'Two', elements: [{ type: 'text', id: 92, x: 100, y: 100, width: 800, height: 200, content: 'Second slide' }] });
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 
 // ---------- Editing steps ----------
@@ -49,7 +49,7 @@ await page.keyboard.press('Escape');
 await app(async () => {
     const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     setSelectedElementIndices([], null);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 check('notes field when nothing is selected', await page.isVisible('#slide-notes'));
 check('hint says the slide has 3 steps', (await page.textContent('#properties-body')).includes('3 steps'));
@@ -192,7 +192,7 @@ await app(async () => {
             return Promise.resolve({ success: true });
         },
     });
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 await page.click('[data-action="present"]'); // two screens: presenter view directly
 await page.waitForSelector('#fake-audience');

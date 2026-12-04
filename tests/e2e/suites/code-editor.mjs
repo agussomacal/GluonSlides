@@ -105,7 +105,7 @@ const offs = await app(async () => {
     ];
     const { state } = await import('/core/state.js');
     const slide = state.slides.find(s => s.elements.some(e => e.type === 'text'));
-    (await import('/editor/editor.js')).selectSlide(state.slides.indexOf(slide));
+    (await import('/tests/e2e/editor-api.js')).selectSlide(state.slides.indexOf(slide));
     return String(slide.elements.find(e => e.type === 'text').id);
 });
 const box = `[data-element-id="${offs}"]`;

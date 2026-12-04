@@ -7,6 +7,7 @@
 // and canvas elements.
 // ============================================================
 
+import { pageHook } from '../docEditor.js';
 import { state, findElementPath } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { openFollow, pickFollower } from '../../ui/followVariable.js';
@@ -94,7 +95,7 @@ export function initContextMenu({ onGoTo }) {
         if (target.thumb) {
             // a slide's thumbnail: a new slide right after it
             const index = state.slides.findIndex(s => s.id === target.slideId);
-            if (index >= 0) menu.appendChild(button('＋', 'Add a slide after this one', () => import('../editor.js').then(m => m.addSlide(index))));
+            if (index >= 0) menu.appendChild(button('＋', 'Add a slide after this one', () => pageHook('addPage', index)));
         }
         menu.classList.add('open');
         const h = menu.offsetHeight || 60;

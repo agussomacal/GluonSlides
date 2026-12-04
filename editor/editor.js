@@ -1,19 +1,20 @@
 // ============================================================
-// editor/editor.js — The editor manager.
-// Supports single & multi-selection for slides and elements,
-// slide drag-and-drop reordering, group dragging & arrow nudging,
-// cut/copy/paste, and deletion.
+// editor/editor.js — The editor: the canvas (the page being edited, its
+// objects with their handles, groups entered, lines attached), the
+// properties panel, adding and arranging objects. For any document type:
+// what a type adds (slides: the slide list, masters, builds) comes from
+// its editor parts through editor/docEditor.js (types/slides/editor/).
 // ============================================================
 
 import { visualBox } from '../core/arrange.js';
-import { updateAllConnectors, updateConnectors, isConnector, parseEnd, findTarget, anchor, formatEnd, SIDES } from '../core/connectors.js';
-import { state, allocateElementId, allocateSlideId } from '../core/state.js';
-import { masters, masterFor, slidesUsing, createMaster, renameMaster, deleteMaster, setSlideMaster } from '../core/masters.js';
+import { updateAllConnectors, updateConnectors, isConnector, parseEnd, findTarget, anchor, formatEnd } from '../core/connectors.js';
+import { state, allocateElementId } from '../core/state.js';
+
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas, setFormula } from '../core/bindings.js';
 import {
     beginGlueDrag, showGlues, hideGlues, finishGlueDrag, freeByHand, showLayoutGlues, hangNew,
-    slideLayoutField, masterLayoutsField, elementLayoutField, onLayoutPanel, layoutForNewSlide,
+    elementLayoutField, onLayoutPanel,
 } from './layoutEditing.js';
 import { enhanceFormulaFields } from '../ui/formulaField.js';
 import { applyCommonBoxStyles, escapeHtml, buildStaticElement } from '../core/render.js';
@@ -21,8 +22,8 @@ import { startDragOrResize, updateResizeCursor, gridSteps, snapToGridPoint } fro
 import { alignElements, distributeElements, reorderElements, canReorder, setLocked, isLocked } from '../core/arrange.js';
 import { saveAndExitTextEditing } from '../elements/text/text.js';
 import { beginCitationPass } from '../core/citations.js';
-import { slideStepCount, elementStep, elementUntil, visibleAtStep } from '../core/steps.js';
-import { withSlideContext, contextForSlide, invalidateNumbering, sectionNames } from '../core/fields.js';
+import { elementStep } from '../core/steps.js';
+import { invalidateNumbering } from '../core/fields.js';
 import { initMarqueeSelection } from './marquee.js';
 import './formatBar.js'; // bold / colour / highlight over selected words while editing text
 import './textAutocomplete.js'; // \ and \cite{ suggestions while typing on the canvas
@@ -44,11 +45,11 @@ import { goToVariable } from '../ui/goToVariable.js';
 import { attachFormulaInput } from '../ui/formulaField.js';
 import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 import {
-    session, getSelectedElementIndices, setSelectedElementIndices, getSelectedSlideIndices,
-    setSelectedSlideIndices, activeElements, activeGroup, activeGroupPath, setEditingGroup,
-    currentSlide, isEditingMaster, editedMaster,
+    session, getSelectedElementIndices, setSelectedElementIndices, setSelectedSlideIndices,
+    activeElements, activeGroup, activeGroupPath, currentSlide,
 } from '../editor-core/session.js';
 import { getGridSvgDataUri, updateDimensionsCSS, syncSlideSizeSelect, syncGridSizeSelect } from './projectChrome.js';
+import { pageHook } from './docEditor.js';
 
 // Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
 registerFieldKind('color', ({ name, field, value, disabled }) =>
@@ -56,8 +57,6 @@ registerFieldKind('color', ({ name, field, value, disabled }) =>
 
 // What elements' editing asks of the editor (elements/host.js).
 provideElementHost({ colorField, redrawCanvas, busy, placeholder, progressBar, goToVariable, attachFormulaInput });
-
-const SLIDE_DRAG_THRESHOLD_PX = 5;
 
 // ---------- Toolbar (built from the registry, left-to-right) ----------
 
@@ -162,7 +161,7 @@ function updateProp(propName, value) {
         indices.forEach(idx => { if (elements[idx]) setFormula(elements[idx], propName, text.replace(/^=\s*/, '') || null); });
         markDirty();
         renderCanvas();
-        updateThumbnailLive();
+        pageHook('refreshCurrentPage');
         return;
     }
     // a position typed for an element placed by a layout: it becomes free (placed by hand)
@@ -174,7 +173,7 @@ function updateProp(propName, value) {
         indices.forEach(idx => { const e = elements[idx]; if (!e) return; if (value === '' || !(o < 1)) delete e.opacity; else e.opacity = o; });
         markDirty();
         renderCanvas();
-        updateThumbnailLive();
+        pageHook('refreshCurrentPage');
         return;
     }
 
@@ -234,7 +233,7 @@ function updateProp(propName, value) {
 
     markDirty();
     renderCanvas();
-    updateThumbnailLive();
+    pageHook('refreshCurrentPage');
 }
 
 /**
@@ -346,142 +345,6 @@ export function manageStyles() {
     return true;
 }
 
-/** Builds: the click at which the element appears while presenting. */
-function stepSection(el) {
-    return `
-        <div class="prop-group">
-            <label title="While presenting, the element appears after this many clicks on its slide (1 = shown from the start)">Appears at step</label>
-            <input type="number" class="prop-control" min="1" step="1" value="${Number(el.step) > 1 ? Math.round(el.step) : 1}" data-prop="step">
-        </div>
-        <div class="prop-group">
-            <label title="The last step it is shown at; after it the element disappears (empty: it stays to the end of the slide)">Disappears after step</label>
-            <input type="number" class="prop-control" min="${elementStep(el)}" step="1" value="${elementUntil(el) ?? ''}" placeholder="never" data-prop="until">
-        </div>`;
-}
-
-/** Shown when nothing is selected: the current slide's speaker notes. */
-function slideSection(slide) {
-    const steps = slideStepCount(slide);
-    const names = sectionNames();
-    return `
-        <div class="prop-divider"></div>
-        <div class="prop-group">
-            <label for="slide-section" title="Typing here sets the section of this slide and of the following slides that were in the same section">Section (from this slide on)</label>
-            <input type="text" id="slide-section" class="prop-control" list="slide-section-names" data-slide-prop="section"
-                   value="${escapeHtml(slide.section || '')}" placeholder="none — e.g. Introduction" spellcheck="false">
-            <datalist id="slide-section-names">${names.map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>
-        </div>
-        ${slideMasterField(slide)}
-        ${slideLayoutField(slide, slide.master === 'none' ? null : (masterFor(slide) || {}).name)}
-        <div class="prop-group">
-            <label for="slide-notes">Speaker notes</label>
-            <textarea id="slide-notes" class="prop-control slide-notes" rows="8" data-slide-prop="notes"
-                      placeholder="Only you see these, in the presenter view.">${escapeHtml(slide.notes || '')}</textarea>
-        </div>
-        <p class="prop-hint">${steps > 1
-            ? `This slide builds up in ${steps} steps (set an object's <strong>Appears at step</strong> and <strong>Disappears after step</strong>; <strong>Steps</strong> in the toolbar shows one of them).`
-            : 'To reveal objects one click at a time, select one and set <strong>Appears at step</strong>.'}</p>`;
-}
-
-// ---------- Master slides ----------
-
-/** Slide panel: which master the slide shows, and editing it. */
-function slideMasterField(slide) {
-    const list = masters();
-    if (!list.length) {
-        return `
-        <div class="prop-group">
-            <label>Master slide</label>
-            <button class="btn btn-secondary" data-action="edit-master" style="width: 100%;" title="Elements on the master appear on every slide: background, logo, footer, slide number">▦ Create a master slide</button>
-        </div>`;
-    }
-    const current = slide.master === 'none' ? 'none' : (masterFor(slide) || list[0]).name;
-    const options = list.map((m, i) => `<option value="${escapeHtml(m.name)}" ${m.name === current ? 'selected' : ''}>${escapeHtml(m.name)}${i === 0 ? ' (default)' : ''}</option>`).join('')
-        + `<option value="none" ${current === 'none' ? 'selected' : ''}>None</option>`;
-    return `
-        <div class="prop-group">
-            <label for="slide-master">Master slide</label>
-            <div class="prop-inline">
-                <select id="slide-master" class="prop-control" data-slide-prop="master">${options}</select>
-                <button class="btn btn-secondary" data-action="edit-master" title="Edit this master (it appears on every slide using it)" ${current === 'none' ? 'disabled' : ''}>✎ Edit</button>
-                <button class="btn btn-secondary" data-action="new-master" title="New master slide">＋</button>
-            </div>
-        </div>`;
-}
-
-function masterBanner() {
-    const m = editedMaster();
-    const n = slidesUsing(m);
-    return `
-        <div class="group-banner master-banner">
-            <span>Editing master <strong>${escapeHtml(m.name)}</strong> — shown on <strong>${n} slide${n === 1 ? '' : 's'}</strong>. Fields like <code>\\slidenumber</code> show each slide's value.</span>
-            <button class="btn btn-secondary" data-action="exit-master">Done (Esc)</button>
-        </div>`;
-}
-
-/** Panel while editing a master with nothing selected. */
-function masterSection() {
-    const m = editedMaster();
-    return `
-        <div class="prop-divider"></div>
-        <div class="prop-group">
-            <label for="master-name">Master name</label>
-            <input type="text" id="master-name" class="prop-control" data-master-prop="name" value="${escapeHtml(m.name)}" spellcheck="false">
-            <div class="prop-error" id="master-error"></div>
-        </div>
-        ${masterLayoutsField(m)}
-        <p class="prop-hint">Add a background, logo or footer here (Fields ▾ has slide numbers and footers). Slides choose their master in the panel (with no object selected); the first master is the default.</p>
-        <button class="btn btn-secondary" data-action="delete-master" style="width: 100%;">🗑 Delete this master</button>`;
-}
-
-/** Edits the master of the current slide (creating the first one if needed). */
-export function editMaster() {
-    const slide = state.slides[session.currentSlideIndex];
-    if (!masters().length) createMaster();
-    const m = masterFor(slide) || masters()[0];
-    setEditingGroup(null);
-    session.editingMasterIndex = masters().indexOf(m);
-    setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
-    return true;
-}
-
-/** A new master, used by the current slide, opened for editing. */
-export function newMaster() {
-    const idx = createMaster();
-    const slide = state.slides[session.currentSlideIndex];
-    setSlideMaster(slide, masters()[idx].name);
-    setEditingGroup(null);
-    session.editingMasterIndex = idx;
-    setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
-    return true;
-}
-
-/** Leaves master editing (Esc / Done). Returns false when not editing one. */
-export function leaveMaster() {
-    if (!isEditingMaster()) return false;
-    setEditingGroup(null);
-    session.editingMasterIndex = null;
-    setSelectedElementIndices([], null);
-    renderEditor();
-    return true;
-}
-
-export function deleteEditedMaster() {
-    if (!isEditingMaster()) return false;
-    deleteMaster(session.editingMasterIndex);
-    session.editingMasterIndex = null;
-    setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
-    flashSaveIndicator('Master deleted ✓');
-    return true;
-}
-
-
 /** "Make macro" field shown under any selection. */
 function makeMacroSection() {
     return `
@@ -555,34 +418,6 @@ function onPropertyControl(e) {
     }
 }
 propertiesPanel.addEventListener('input', onPropertyControl);
-// Slide-level fields (speaker notes) while nothing is selected.
-propertiesPanel.addEventListener('input', (e) => {
-    const key = e.target.dataset && e.target.dataset.slideProp;
-    const slide = state.slides[session.currentSlideIndex];
-    if (!key || !slide || key === 'master') return;
-    if (key === 'section') {
-        setSectionFrom(session.currentSlideIndex, e.target.value.trim());
-        markDirty();
-        renderThumbnailSectionHeaders();
-        return;
-    }
-    if (e.target.value.trim() === '') delete slide[key];
-    else slide[key] = e.target.value;
-    markDirty();
-});
-
-/**
- * Sections are runs of slides (.section in the file). Setting one on a
- * slide changes it for that slide and the following slides that were
- * in the same section, i.e. "a new section starts here" / renaming.
- */
-function setSectionFrom(index, name) {
-    const old = state.slides[index].section || '';
-    for (let i = index; i < state.slides.length && (state.slides[i].section || '') === old; i++) {
-        if (name) state.slides[i].section = name;
-        else delete state.slides[i].section;
-    }
-}
 propertiesPanel.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'make-macro-name') {
         e.preventDefault();
@@ -590,24 +425,6 @@ propertiesPanel.addEventListener('keydown', (e) => {
     }
 });
 propertiesPanel.addEventListener('change', onPropertyControl);
-// Master slides: renaming the master, choosing a slide's master.
-propertiesPanel.addEventListener('change', (e) => {
-    if (e.target.dataset && e.target.dataset.masterProp === 'name') {
-        if (renameMaster(session.editingMasterIndex, e.target.value)) {
-            markDirty();
-            renderEditor();
-        } else {
-            const err = document.getElementById('master-error');
-            if (err) err.textContent = 'Master names must be unique (and not "none").';
-        }
-    }
-    if (e.target.dataset && e.target.dataset.slideProp === 'master') {
-        setSlideMaster(state.slides[session.currentSlideIndex], e.target.value);
-        markDirty();
-        renderEditor();
-    }
-});
-
 // Layouts (editor/layoutEditing.js): the slide's layout and its parameters, an element's slot, freeing.
 ['change', 'click'].forEach(type => propertiesPanel.addEventListener(type, (e) => {
     if (type === 'click' && e.target.tagName === 'SELECT') return;
@@ -672,7 +489,7 @@ export function moveSelectedElementsByArrow(key, altKey = false) {
     markDirty();
     renderCanvas();
     renderPropertiesPanel();
-    updateThumbnailLive();
+    pageHook('refreshCurrentPage');
     return true;
 }
 
@@ -694,60 +511,6 @@ export function deleteSelectedElements(showFlash = false) {
     return true;
 }
 
-// ---------- Thumbnails ----------
-
-function buildThumbElement(el) {
-    return buildStaticElement(el, 'thumb-element');
-}
-
-/** What a slide's thumbnail draws: its master's elements, then its own. */
-function thumbElementsOf(slide) {
-    const master = masterFor(slide);
-    return [...(master ? master.elements : []), ...(slide ? slide.elements : [])];
-}
-
-export function updateThumbnailLive() {
-    if (isEditingMaster()) return; // the slides' thumbnails update when leaving the master
-    const activeContainer = document.querySelectorAll('.thumb-container')[session.currentSlideIndex];
-    if (!activeContainer) return;
-    const scaler = activeContainer.querySelector('.thumb-canvas-scaler');
-    if (!scaler) return;
-
-    scaler.innerHTML = '';
-    const slide = state.slides[session.currentSlideIndex];
-    withSlideContext(contextForSlide(session.currentSlideIndex), () => {
-        thumbElementsOf(slide).forEach(el => scaler.appendChild(buildThumbElement(el)));
-    });
-}
-
-function updateSlideTitleInput() {
-    const input = document.getElementById('slide-title-input');
-    if (!input) return;
-    const slide = state.slides[session.currentSlideIndex];
-    const desired = slide ? (slide.title || '') : '';
-    if (document.activeElement !== input && input.value !== desired) {
-        input.value = desired;
-    }
-}
-
-function updateThumbLabels() {
-    document.querySelectorAll('.thumb-container').forEach((container, idx) => {
-        const slide = state.slides[idx];
-        const labelRow = container.querySelector('.thumb-label-row');
-        if (slide && labelRow) {
-            labelRow.innerHTML = `<span>${escapeHtml(slide.title)}</span><span>${idx + 1}</span>`;
-        }
-    });
-}
-
-export function renameCurrentSlide(value) {
-    const slide = state.slides[session.currentSlideIndex];
-    if (!slide) return;
-    slide.title = value;
-    markDirty();
-    updateThumbLabels();
-}
-
 // ---------- Canvas ----------
 
 // ---------- Fitting the canvas and thumbnails to their space ----------
@@ -766,31 +529,24 @@ export function fitCanvas() {
     canvas.style.top = `${Math.round((ws.clientHeight - state.slideHeight * s) / 2)}px`;
 }
 
-/** Each thumbnail's content scaled to the thumbnail's width (any slide size). */
-export function fitThumbnails() {
-    const thumb = document.querySelector('#slides-thumb-list .slide-thumb');
-    if (!thumb || !thumb.clientWidth) return;
-    document.getElementById('slides-thumb-list').style.setProperty('--thumb-scale', String(thumb.clientWidth / state.slideWidth));
-}
-
 let fitObserver = null;
 function watchSizes() {
     if (fitObserver || typeof ResizeObserver === 'undefined') return;
-    fitObserver = new ResizeObserver(() => { fitCanvas(); fitThumbnails(); });
+    fitObserver = new ResizeObserver(() => { fitCanvas(); pageHook('fitSidebar'); });
     ['workspace-area', 'slides-thumb-list'].forEach(id => { const n = document.getElementById(id); if (n) fitObserver.observe(n); });
 }
 
 /** Redraws the slide and its thumbnail only (the panel keeps its focus, e.g. while typing a formula). */
 export function redrawCanvas() {
     renderCanvas();
-    updateThumbnailLive();
+    pageHook('refreshCurrentPage');
 }
 
 function renderCanvas() {
     applyFormulas(); // formula-driven settings (core/bindings.js) for the variables now
     updateAllConnectors(); // a moved / turned shape: its lines follow
     watchSizes();
-    updateStepPreview();
+    pageHook('beforeCanvas');
     const canvas = document.getElementById('slide-canvas');
     canvas.innerHTML = '';
 
@@ -808,19 +564,10 @@ function renderCanvas() {
     }
     fitCanvas();
 
-    const slide = currentSlide(); // a slide, or the master being edited
-    canvas.classList.toggle('editing-master', isEditingMaster());
+    const slide = currentSlide(); // the page being edited (a slide, or the master being edited)
+    // drawn with it, not editable (slides: its master underneath)
+    pageHook('decorateCanvas', canvas, slide);
     if (!slide) return;
-
-    // The slide's master underneath: drawn, not editable here.
-    const master = !isEditingMaster() && masterFor(slide);
-    if (master) {
-        master.elements.forEach(el => {
-            const node = buildStaticElement(el, 'canvas-element master-element');
-            node.dataset.masterElement = String(el.id);
-            canvas.appendChild(node);
-        });
-    }
 
     // Elements along the path to the edited group are drawn as open
     // shells; the edited group's children are interactive; everything
@@ -953,10 +700,7 @@ function appendHandles(container, domEl, el, def, elIndex) {
 function guideTargets(container, elements, movingIndices) {
     const moving = new Set(movingIndices);
     const targets = elements.filter((el, i) => !moving.has(i) && el.hidden !== 'yes');
-    if (!activeGroup() && !isEditingMaster()) {
-        const m = masterFor(currentSlide());
-        if (m) targets.push(...(m.elements || []));
-    }
+    if (!activeGroup()) targets.push(...(pageHook('guideExtras') || []));
     return {
         targets: targets.map(el => visualBox(el)), // turned elements: the box they cover
         frame: { width: container.offsetWidth || state.slideWidth, height: container.offsetHeight || state.slideHeight },
@@ -1120,12 +864,7 @@ function renderInteractiveElements(container, elements) {
         if (selectedSet.has(elIndex)) {
             domEl.classList.add('selected');
         }
-        if (!activeGroup()) {
-            const from = elementStep(el), until = elementUntil(el);
-            if (from > 1 || until !== null) domEl.dataset.stepLabel = until !== null ? (until > from ? `${from}–${until}` : `${from} only`) : String(from);
-            // Step preview (toolbar): what isn't shown at that step is hidden here too.
-            if (state.previewStep && !visibleAtStep(el, state.previewStep)) domEl.classList.add('step-preview-hidden');
-        }
+        if (!activeGroup()) pageHook('decorateElement', el, domEl); // slides: its steps
         const locked = isLocked(el);
         if (locked) domEl.classList.add('locked');
 
@@ -1269,7 +1008,7 @@ document.getElementById('slide-canvas').addEventListener('click', (e) => {
         setSelectedSlideIndices([session.currentSlideIndex]);
         renderCanvas();
         renderPropertiesPanel();
-        updateSlideThumbSelectionUI();
+        pageHook('selectionChanged');
     }
 });
 
@@ -1293,10 +1032,10 @@ document.addEventListener('slide-content-changed', () => {
     beginCitationPass();   // content may have gained/lost \cite markers
     renderCanvas();
     renderPropertiesPanel();
-    updateThumbnailLive();
+    pageHook('refreshCurrentPage');
 });
 document.addEventListener('slide-thumbnail-changed', () => {
-    updateThumbnailLive();
+    pageHook('refreshCurrentPage');
 });
 
 // ---------- Properties panel ----------
@@ -1405,7 +1144,7 @@ function afterArrange(message) {
     markDirty();
     renderCanvas();
     renderPropertiesPanel();
-    updateThumbnailLive();
+    pageHook('refreshCurrentPage');
     if (message) flashSaveIndicator(message);
 }
 
@@ -1457,10 +1196,10 @@ function renderPropertiesPanel() {
     const elements = activeElements();
     const selectedIndices = getSelectedElementIndices();
     const group = activeGroup();
-    const groupBanner = (isEditingMaster() ? masterBanner() : '') + (group ? editingBanner(group) : '');
+    const groupBanner = (pageHook('panelBanner') || '') + (group ? editingBanner(group) : '');
 
     if (selectedIndices.length === 0 || !slide) {
-        const below = group ? '' : isEditingMaster() ? masterSection() : slide ? slideSection(slide) : '';
+        const below = group ? '' : (pageHook('panelPage', slide) || '');
         panelBody.innerHTML = groupBanner + `<div class="no-selection">Select an object on the canvas to inspect and customize its properties. Drag on empty space to select several.</div>`
             + below;
         return;
@@ -1512,7 +1251,7 @@ function renderPropertiesPanel() {
             <input type="text" class="prop-control prop-readonly" value="${escapeHtml(typeLabel)}" disabled>
         </div>
         ${styleSection(rawEl)}
-        ${group ? '' : stepSection(rawEl)}
+        ${group ? '' : (pageHook('panelElement', rawEl) || '')}
         ${group ? '' : elementLayoutField(rawEl)}
         <div class="prop-row">
             <div class="prop-group">
@@ -1688,184 +1427,9 @@ initMarqueeSelection({
         setSelectedSlideIndices([session.currentSlideIndex]);
         renderCanvas();
         renderPropertiesPanel();
-        updateSlideThumbSelectionUI();
+        pageHook('selectionChanged');
     },
 });
-
-// ---------- Thumbnails, Slide selection & Drag reorder ----------
-
-function updateSlideThumbSelectionUI() {
-    const selectedSet = new Set(getSelectedSlideIndices());
-    document.querySelectorAll('.thumb-container').forEach((container, idx) => {
-        container.classList.toggle('active', idx === session.currentSlideIndex);
-        container.classList.toggle('selected', selectedSet.has(idx));
-    });
-}
-
-function reorderSlides(movingIndices, targetIndex, placeAfter) {
-    const movingSet = new Set(movingIndices);
-    const movingSlides = movingIndices.map(idx => state.slides[idx]).filter(Boolean);
-    if (movingSlides.length === 0) return false;
-
-    const remainingSlides = [];
-    const remainingOrigIndices = [];
-    state.slides.forEach((s, idx) => {
-        if (!movingSet.has(idx)) {
-            remainingSlides.push(s);
-            remainingOrigIndices.push(idx);
-        }
-    });
-
-    let insertPos = remainingSlides.length;
-    if (targetIndex >= 0 && targetIndex < state.slides.length) {
-        if (movingSet.has(targetIndex)) {
-            let found = -1;
-            if (placeAfter) {
-                for (let i = targetIndex + 1; i < state.slides.length; i++) {
-                    if (!movingSet.has(i)) {
-                        found = remainingOrigIndices.indexOf(i);
-                        break;
-                    }
-                }
-                insertPos = found !== -1 ? found : remainingSlides.length;
-            } else {
-                for (let i = targetIndex - 1; i >= 0; i--) {
-                    if (!movingSet.has(i)) {
-                        found = remainingOrigIndices.indexOf(i) + 1;
-                        break;
-                    }
-                }
-                insertPos = found !== -1 ? found : 0;
-            }
-        } else {
-            const remIdx = remainingOrigIndices.indexOf(targetIndex);
-            insertPos = placeAfter ? remIdx + 1 : remIdx;
-        }
-    }
-
-    const nextSlides = [
-        ...remainingSlides.slice(0, insertPos),
-        ...movingSlides,
-        ...remainingSlides.slice(insertPos),
-    ];
-
-    const unchanged = nextSlides.length === state.slides.length
-        && nextSlides.every((s, idx) => s === state.slides[idx]);
-    if (unchanged) return false;
-
-    const activeSlideObj = state.slides[session.currentSlideIndex];
-    state.slides = nextSlides;
-
-    const newSelectedIndices = movingSlides.map(s => state.slides.indexOf(s)).filter(i => i !== -1);
-    const newActiveIdx = activeSlideObj ? state.slides.indexOf(activeSlideObj) : 0;
-    session.currentSlideIndex = newActiveIdx !== -1 ? newActiveIdx : (newSelectedIndices[0] ?? 0);
-    setSelectedSlideIndices(newSelectedIndices);
-    setSelectedElementIndices([], null);
-
-    markDirty();
-    renderEditor();
-    flashSaveIndicator(movingSlides.length > 1 ? `${movingSlides.length} slides reordered ✓` : 'Slide reordered ✓');
-    return true;
-}
-
-function attachSlideDragReorder(container, idx, thumbList) {
-    container.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        const multiToggle = e.ctrlKey || e.metaKey;
-        const startX = e.clientX;
-        const startY = e.clientY;
-        let isDragging = false;
-        let dropTargetIdx = null;
-        let dropAfter = false;
-
-        const containers = () => [...thumbList.querySelectorAll('.thumb-container')];
-
-        const clearIndicators = () => {
-            containers().forEach(c => {
-                c.classList.remove('dragging', 'drop-before', 'drop-after');
-            });
-        };
-
-        const computeDropTarget = (clientY) => {
-            const list = containers();
-            for (let i = 0; i < list.length; i++) {
-                const rect = list[i].getBoundingClientRect();
-                const midY = rect.top + rect.height / 2;
-                if (clientY < midY) {
-                    return { targetIdx: i, after: false };
-                }
-            }
-            return { targetIdx: list.length - 1, after: true };
-        };
-
-        const onMouseMove = (moveEvent) => {
-            const dist = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
-            if (!isDragging && dist >= SLIDE_DRAG_THRESHOLD_PX) {
-                isDragging = true;
-
-                let currentSel = getSelectedSlideIndices();
-                if (multiToggle && !currentSel.includes(idx)) {
-                    session.currentSlideIndex = idx;
-                    setSelectedSlideIndices([idx]);
-                    setSelectedElementIndices([], null);
-                    updateSlideThumbSelectionUI();
-                }
-
-                const activeSel = new Set(getSelectedSlideIndices());
-                containers().forEach((c, cIdx) => {
-                    if (activeSel.has(cIdx)) c.classList.add('dragging');
-                });
-            }
-
-            if (!isDragging) return;
-
-            const info = computeDropTarget(moveEvent.clientY);
-            dropTargetIdx = info.targetIdx;
-            dropAfter = info.after;
-
-            containers().forEach((c, cIdx) => {
-                c.classList.remove('drop-before', 'drop-after');
-                if (cIdx === dropTargetIdx) {
-                    c.classList.add(dropAfter ? 'drop-after' : 'drop-before');
-                }
-            });
-        };
-
-        const onMouseUp = (upEvent) => {
-            window.removeEventListener('mousemove', onMouseMove);
-            window.removeEventListener('mouseup', onMouseUp);
-
-            const wasDragging = isDragging;
-            const finalTarget = dropTargetIdx;
-            const finalAfter = dropAfter;
-            clearIndicators();
-
-            if (wasDragging) {
-                const suppressClick = (clickEvt) => {
-                    clickEvt.stopPropagation();
-                    clickEvt.preventDefault();
-                };
-                container.addEventListener('click', suppressClick, { capture: true, once: true });
-                setTimeout(() => container.removeEventListener('click', suppressClick, { capture: true }), 0);
-
-                if (finalTarget !== null) {
-                    const movingIndices = getSelectedSlideIndices();
-                    reorderSlides(movingIndices, finalTarget, finalAfter);
-                }
-                return;
-            }
-
-            if (multiToggle) {
-                toggleSlideSelection(idx);
-            } else if (upEvent.button === 0) {
-                selectSlide(idx);
-            }
-        };
-
-        window.addEventListener('mousemove', onMouseMove);
-        window.addEventListener('mouseup', onMouseUp);
-    });
-}
 
 function syncToolbarSelectsNow() {
     const gridSel = document.getElementById('grid-size-select');
@@ -1889,53 +1453,11 @@ export function renderEditor() {
     syncGridSizeSelect();
     syncSlideSizeSelect();
     syncToolbarSelectsNow();
-    updateSlideTitleInput();
 
-    const thumbList = document.getElementById('slides-thumb-list');
-    thumbList.innerHTML = '';
-
-    const selectedSlideSet = new Set(getSelectedSlideIndices());
-
-    state.slides.forEach((slide, idx) => {
-        const section = slide.section || '';
-        if (section && section !== (idx > 0 ? (state.slides[idx - 1].section || '') : '')) {
-            thumbList.appendChild(sectionHeader(section, idx));
-        }
-        const container = document.createElement('div');
-        container.className = `thumb-container ${idx === session.currentSlideIndex ? 'active' : ''} ${selectedSlideSet.has(idx) ? 'selected' : ''}`;
-        container.dataset.slideId = String(slide.id);
-        if (section && collapsedSections.has(section)) container.classList.add('in-collapsed-section');
-        attachSlideDragReorder(container, idx, thumbList);
-
-        const labelRow = document.createElement('div');
-        labelRow.className = 'thumb-label-row';
-        labelRow.innerHTML = `<span>${escapeHtml(slide.title)}</span><span>${idx + 1}</span>`;
-
-        const thumb = document.createElement('div');
-        thumb.className = 'slide-thumb';
-
-        const scaler = document.createElement('div');
-        scaler.className = 'thumb-canvas-scaler';
-
-        // Fields (\slidenumber ...) show this slide's values.
-        withSlideContext(contextForSlide(idx), () => thumbElementsOf(slide).forEach(el => {
-            scaler.appendChild(buildThumbElement(el));
-        }));
-
-        thumb.appendChild(scaler);
-        container.appendChild(labelRow);
-        container.appendChild(thumb);
-        thumbList.appendChild(container);
-    });
-
-    const addThumb = document.createElement('div');
-    addThumb.className = 'slide-thumb-add';
-    addThumb.onclick = () => addSlide();
-    addThumb.innerHTML = `
-        <span style="font-size: 16px; font-weight: bold;">+</span>
-        <span>Add Slide</span>`;
-    thumbList.appendChild(addThumb);
-    fitThumbnails();
+    // the sidebar: the document type's (slides: thumbnails and sections, types/slides/editor/)
+    const sidebar = document.getElementById('slides-thumb-list');
+    sidebar.innerHTML = '';
+    pageHook('renderSidebar', sidebar);
 
     renderCanvas();
     renderPropertiesPanel();
@@ -1946,168 +1468,6 @@ export function renderEditor() {
     document.dispatchEvent(new CustomEvent('editor-rendered'));
 }
 
-// ---------- Sections in the sidebar ----------
-
-const collapsedSections = new Set(); // UI only, not saved
-
-function sectionHeader(name, firstIndex) {
-    const header = document.createElement('div');
-    header.className = `thumb-section${collapsedSections.has(name) ? ' collapsed' : ''}`;
-    header.dataset.section = name;
-    let count = 0;
-    for (let i = firstIndex; i < state.slides.length && state.slides[i].section === name; i++) count++;
-    header.innerHTML = `<span class="thumb-section-caret">▾</span><span class="thumb-section-name">${escapeHtml(name)}</span><span class="thumb-section-count">${count}</span>`;
-    header.title = 'Click to fold or unfold this section';
-    header.addEventListener('click', () => {
-        if (collapsedSections.has(name)) collapsedSections.delete(name);
-        else collapsedSections.add(name);
-        renderEditor();
-    });
-    return header;
-}
-
-/** Section headers changed (typing a section name): redraw the sidebar soon. */
-let sectionRedrawTimer = null;
-function renderThumbnailSectionHeaders() {
-    clearTimeout(sectionRedrawTimer);
-    sectionRedrawTimer = setTimeout(() => {
-        const input = document.getElementById('slide-section');
-        const hadFocus = document.activeElement === input;
-        const caret = hadFocus ? input.selectionStart : null;
-        renderEditor();
-        const again = document.getElementById('slide-section');
-        if (hadFocus && again) {
-            again.focus();
-            again.setSelectionRange(caret, caret);
-        }
-    }, 400);
-}
-
-// ---------- Slide operations ----------
-
-/** A new slide after slide `after` (default: the last), in its section, with its layout; selected. */
-export function addSlide(after = state.slides.length - 1) {
-    const usedTitles = new Set(state.slides.map(s => s.title));
-    let n = after + 2;
-    while (usedTitles.has(`Slide ${n}`)) n++;
-    const prev = state.slides[after];
-    // the slide it follows: its section, its master, its layout (after a title slide: title and content)
-    const layout = layoutForNewSlide(prev);
-    const slide = { id: allocateSlideId(), title: `Slide ${n}`, elements: [], ...(prev && prev.section ? { section: prev.section } : {}), ...(prev && prev.master ? { master: prev.master } : {}), ...(layout ? { layout } : {}) };
-    const newIdx = Math.max(0, Math.min(state.slides.length, after + 1));
-    state.slides.splice(newIdx, 0, slide);
-    session.currentSlideIndex = newIdx;
-    setSelectedSlideIndices([newIdx]);
-    setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
-}
-
-// ---------- Step preview (toolbar): the slide as it looks at one step ----------
-
-/** The toolbar's Steps selector: All, or one step of the current slide. */
-function updateStepPreview() {
-    const select = document.getElementById('step-preview');
-    if (!select) return;
-    const slide = session.editingMasterIndex === null ? currentSlide() : null;
-    const n = slide ? slideStepCount(slide) : 1;
-    if (state.previewStep && state.previewStep > n) state.previewStep = null;
-    select.hidden = n <= 1;
-    const wanted = ['all', ...Array.from({ length: n }, (_, i) => String(i + 1))];
-    if ([...select.options].map(o => o.value).join() !== wanted.join()) {
-        select.innerHTML = wanted.map(v => `<option value="${v}">${v === 'all' ? 'Steps: all' : `Step ${v} of ${n}`}</option>`).join('');
-    }
-    select.value = state.previewStep ? String(state.previewStep) : 'all';
-    select.classList.toggle('active', Boolean(state.previewStep));
-}
-
-document.getElementById('step-preview')?.addEventListener('change', (e) => {
-    state.previewStep = e.target.value === 'all' ? null : Number(e.target.value);
-    setSelectedElementIndices([], null); // what is selected may be hidden now
-    renderEditor();
-});
-
-export function selectSlide(index) {
-    if (index < 0 || index >= state.slides.length) return;
-    if (index !== session.currentSlideIndex) state.previewStep = null; // each slide starts with all its steps
-    setEditingGroup(null);
-    session.editingMasterIndex = null;
-    session.currentSlideIndex = index;
-    setSelectedSlideIndices([index]);
-    setSelectedElementIndices([], null);
-    renderEditor();
-}
-
-export function navigateSlideByArrow(delta) {
-    if (!Array.isArray(state.slides) || state.slides.length === 0) return false;
-    const nextIdx = Math.max(0, Math.min(state.slides.length - 1, session.currentSlideIndex + delta));
-    if (nextIdx === session.currentSlideIndex) return true;
-    selectSlide(nextIdx);
-    return true;
-}
-
-export function toggleSlideSelection(index) {
-    if (index < 0 || index >= state.slides.length) return;
-    let current = getSelectedSlideIndices();
-    if (current.includes(index)) {
-        if (current.length > 1) {
-            current = current.filter(i => i !== index);
-            setSelectedSlideIndices(current);
-            if (session.currentSlideIndex === index) {
-                session.currentSlideIndex = current[0];
-            }
-        }
-    } else {
-        setSelectedSlideIndices([...current, index]);
-        session.currentSlideIndex = index;
-    }
-    setSelectedElementIndices([], null);
-    renderEditor();
-}
-
-export function extendSlideSelectionByArrow(delta) {
-    if (!Array.isArray(state.slides) || state.slides.length === 0) return false;
-    const currentIdx = Math.max(0, Math.min(session.currentSlideIndex, state.slides.length - 1));
-    const nextIdx = Math.max(0, Math.min(state.slides.length - 1, currentIdx + delta));
-
-    const existing = getSelectedSlideIndices();
-    const merged = [...new Set([...existing, currentIdx, nextIdx])].sort((a, b) => a - b);
-
-    session.currentSlideIndex = nextIdx;
-    setSelectedSlideIndices(merged);
-    setSelectedElementIndices([], null);
-    renderEditor();
-    return true;
-}
-
-export function deleteSelectedSlides(showFlash = true) {
-    if (getSelectedElementIndices().length > 0) return false;
-
-    const toDelete = getSelectedSlideIndices();
-    if (toDelete.length === 0 || state.slides.length === 0) return false;
-
-    const removeSet = new Set(toDelete);
-    const remaining = state.slides.filter((_, idx) => !removeSet.has(idx));
-
-    if (remaining.length === 0) {
-        state.slides = [{ id: allocateSlideId(), title: 'Slide 1', elements: [] }];
-        session.currentSlideIndex = 0;
-        setSelectedSlideIndices([0]);
-    } else {
-        state.slides = remaining;
-        const firstDeleted = Math.min(...toDelete);
-        session.currentSlideIndex = Math.max(0, Math.min(firstDeleted, state.slides.length - 1));
-        setSelectedSlideIndices([session.currentSlideIndex]);
-    }
-
-    setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
-    if (showFlash) {
-        flashSaveIndicator(toDelete.length > 1 ? `${toDelete.length} slides deleted ✓` : 'Slide deleted ✓');
-    }
-    return true;
-}
 // Shift held: the inputs on the canvas (sliders, checkboxes, boxes, choices) can be moved
 // even when selected, instead of working (style.css: body.gl-shift-held).
 (() => {

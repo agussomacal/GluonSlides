@@ -61,9 +61,9 @@ await app(async (code) => {
         { type: 'choice', id: 4, x: 800, y: 950, width: 500, height: 70, var: 'model', options: 'Gaussian, Laplace', value: 'Laplace' },
         { type: 'plot', id: 3, x: 100, y: 100, width: 1200, height: 800, lang: 'python', xmin: -5, xmax: 5, code },
     ] }];
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
     setSelectedElementIndices([2], 1);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 }, CODE);
 await page.waitForTimeout(300);
 const legend = () => app(() => [...document.querySelectorAll('#slide-canvas [data-element-id="3"] [data-gl-legend-layer]')].map(r => `${r.textContent.trim()}:${r.style.display}`));
@@ -78,7 +78,7 @@ check('…choosing Gaussian shows it (liveUpdate)', JSON.stringify(await legend(
 await app(async () => {
     const V = await import('/core/variables.js');
     V.setLiveValue('model', 'Laplace');
-    (await import('/editor/editor.js')).redrawCanvas();
+    (await import('/tests/e2e/editor-api.js')).redrawCanvas();
 });
 
 // ---------- the layer cards take formulas ----------
@@ -125,7 +125,7 @@ check('…emptied: always shown (the setting removed)', !(await code()).includes
 await app(async () => {
     const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[2].code = '.hist samples:1000 bins:30 color:@muted\ny = normal(mu, 1)\n.vline x:mu label:"μ"';
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
     (await import('/ui/followVariable.js')).openFollow(state.slides[0].elements[2], { x: 300, y: 200 });
 });
 await page.waitForTimeout(100);

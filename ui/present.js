@@ -20,7 +20,7 @@
 
 import { state, pyApi } from '../core/state.js';
 import { getExportHtmlString } from '../export/html.js';
-import { selectSlide } from '../editor/editor.js';
+import { selectSlide } from '../types/slides/editor/slideList.js';
 import { matches } from '../core/shortcuts.js';
 import { session } from '../editor-core/session.js';
 

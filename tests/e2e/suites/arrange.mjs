@@ -21,7 +21,7 @@ await app(async () => {
     state.masters = [];
     state.gridSize = 0; // guides on their own
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 
 const els = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.map(e => ({ id: e.id, x: e.x, y: e.y, w: e.width, h: e.height, locked: e.locked })));
@@ -29,13 +29,13 @@ const byId = async (id) => (await els()).find(e => e.id === id);
 const select = (indices) => app(async (ix) => {
     const m = await import('/tests/e2e/page-api.js');
     m.setSelectedElementIndices(ix, ix[ix.length - 1]);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 }, indices);
 const setPos = (list) => app(async (l) => {
     const { state } = await import('/tests/e2e/page-api.js');
     l.forEach(([id, x, y]) => Object.assign(state.slides[0].elements.find(e => e.id === id), { x, y }));
     (await import('/tests/e2e/page-api.js')).markDirty();
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 }, list);
 const toClient = (x, y) => app(([x, y]) => {
     const r = document.getElementById('slide-canvas').getBoundingClientRect();
@@ -112,7 +112,7 @@ check('several to back keep their order', JSON.stringify(order) === '[3,4,2]', J
 await app(async () => {
     const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.sort((p, q) => p.id - q.id);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 
 // ---------- Lock ----------

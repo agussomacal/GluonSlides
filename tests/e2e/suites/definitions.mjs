@@ -45,7 +45,7 @@ await app(async (gl) => {
     const { applyProjectData, parseProjectContent, state } = await import('/core/state.js');
     applyProjectData(parseProjectContent(gl));
     state.gridSize = 0;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(400);
 

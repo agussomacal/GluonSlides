@@ -25,7 +25,7 @@ await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
     const { state, applyProjectData, parseProjectContent } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
 const els = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
@@ -55,7 +55,7 @@ await page.waitForTimeout(200);
 check('…the file unchanged', (await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject())).includes('x:"=860 + 300*mu"'));
 
 // ---------- the panel ----------
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([1], 1); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.waitForTimeout(150);
 const panel = await app(() => {
     const f = document.querySelector('#properties-body input[data-prop="x"]');
@@ -99,7 +99,7 @@ e = await els();
 check('a plain number replaces the formula', !('y' in (e[1].formulas || {})) && e[1].y === 420, e[1]);
 
 // ---------- dragging moves the constant ----------
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.waitForTimeout(100);
 const shape = await page.locator('#slide-canvas [data-element-id="3"]').boundingBox();
 await page.mouse.move(shape.x + shape.width / 2, shape.y + shape.height / 2);
@@ -112,7 +112,7 @@ const moved = await app(async (x) => (await import('/core/bindings.js')).evaluat
 check('dragging left: the formula\'s constant goes down by as much, mu kept', /^\d+(\.\d+)? \+ 300\*mu$/.test(e[1].formulas.x) && Number(e[1].formulas.x.split(' ')[0]) < 860 && Math.abs(moved - e[1].x) < 0.01, [e[1].formulas.x, e[1].x]);
 
 // ---------- the visibility field ----------
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([2], 2); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([2], 2); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.waitForTimeout(100);
 check('Visible when: the condition, and what it gives now', await app(() => { const f = document.querySelector('#properties-body input[data-prop="visible"]'); return f.value === 'mu > 0' && f.parentElement.querySelector('.formula-result').textContent === 'shown now'; }));
 
@@ -172,7 +172,7 @@ await app(async () => {
     ] }];
     (await import('/core/bindings.js')).applyFormulas();
     updateAllConnectors();
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 await page.waitForTimeout(200);
 const cHtml = await app(async () => (await import('/export/html.js')).getExportHtmlString({ localAssets: true }));

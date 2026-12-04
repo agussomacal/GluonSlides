@@ -51,7 +51,7 @@ const opened = await app(async () => {
 });
 check('📊 Example: a project folder with its data and script, opened', opened.name === 'Results that update' && opened.slides.length === 3 && JSON.stringify(opened.files) === '["project.gl","data/runs.csv","data/summary.json","make_results.py","bibliography.bib"]', opened);
 
-await app(async () => (await import('/editor/editor.js')).selectSlide(1));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(1));
 await page.waitForTimeout(600);
 const s2 = await app(() => ({
     title: document.querySelector('#slide-canvas [data-element-id="21"]')?.textContent.trim(),
@@ -62,7 +62,7 @@ const s2 = await app(() => ({
 check('slide 2: a line per run, in the colour key\'s colours', s2.lines.length === 3 && new Set(s2.lines).size === 3 && JSON.stringify(s2.keys) === '["adam","sgd","ngd"]', s2);
 check('…the title shows the steps from summary.json (20)', s2.title === 'Loss per run (20 steps)', s2.title);
 
-await app(async () => (await import('/editor/editor.js')).selectSlide(2));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(2));
 await page.waitForTimeout(500);
 const s3 = await app(() => ({
     text: document.querySelector('#slide-canvas [data-element-id="34"]')?.textContent.replace(/\s+/g, ' ').trim(),
@@ -82,7 +82,7 @@ await app(() => {
 await page.waitForTimeout(3600);
 const s3b = await app(() => document.querySelector('#slide-canvas [data-element-id="34"]')?.textContent.replace(/\s+/g, ' ').trim());
 check('the files rewritten (the script run again): the numbers change by themselves', s3b === 'adam loss 0.100 accuracy 93.3%', s3b);
-await app(async () => (await import('/editor/editor.js')).selectSlide(1));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(1));
 await page.waitForTimeout(300);
 const title2 = await app(() => document.querySelector('#slide-canvas [data-element-id="21"]')?.textContent.trim());
 check('…and the steps in the title', title2 === 'Loss per run (10 steps)', title2);

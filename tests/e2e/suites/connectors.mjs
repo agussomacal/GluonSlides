@@ -27,7 +27,7 @@ await app(async (gl) => {
     const { state, parseProjectContent } = await import('/tests/e2e/page-api.js');
     const p = parseProjectContent(gl);
     state.slides = p.slides; state.masters = []; state.nextId = 40; state.gridSize = 0;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(200);
 const S = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
@@ -39,12 +39,12 @@ let [a, b, n] = ends(els[2]);
 check('ends on the right of #2 and the left of B (by name)', near(a, [400, 500]) && near(b, [1200, 300]), JSON.stringify([a, b]));
 check('elbow: horizontal, vertical, horizontal', n === 4 && Math.abs(els[2].points[1][0] - els[2].points[2][0]) < 1e-3, JSON.stringify(els[2].points));
 
-await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements[1].y = 700; (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements[1].y = 700; (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 els = await S();
 [a, b] = ends(els[2]);
 check('moving a shape: the line follows', near(b, [1200, 800]), JSON.stringify(b));
 
-await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements[2].route = 'curved'; (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements[2].route = 'curved'; (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 els = await S();
 check('curved: a cubic Bézier leaving each side square', els[2].curve === 'bezier' && els[2].points.length === 4
     && (await app(() => document.querySelector('#slide-canvas [data-element-id="4"] svg > path')?.getAttribute('d') || '')).includes('C'),
@@ -65,7 +65,7 @@ const drawn = els[els.length - 1];
 check('a line drawn from one shape to another attaches to both', drawn.type === 'path' && /^2@/.test(drawn.from || '') && /^(3|\{B\})@/.test(drawn.to || ''), JSON.stringify([drawn.from, drawn.to]));
 
 // dragging its end away detaches it; onto a shape's anchor attaches it
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); const els = m.state.slides[0].elements; m.setSelectedElementIndices([els.length - 1], els.length - 1); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); const els = m.state.slides[0].elements; m.setSelectedElementIndices([els.length - 1], els.length - 1); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.waitForTimeout(100);
 let h = await page.$('.el-handle[data-handle="p1"]');
 let hb = await h.boundingBox();
@@ -85,7 +85,7 @@ els = await S();
 check('dragged onto a shape: its anchors show, and the end attaches to the nearest', dots === 5 && /@top$/.test(els[els.length - 1].to || ''), `${dots} ${els[els.length - 1].to}`);
 
 // copy / paste
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1, 2], 2); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1, 2], 2); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.mouse.click(5, 450);
 await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0, 1, 2], 2); });
 await page.keyboard.press('Control+c');

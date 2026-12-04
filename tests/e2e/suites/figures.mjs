@@ -53,7 +53,7 @@ await app(async () => {
     state.projectFolder = '/home/me/talk';
     state.slides = [{ id: 1, title: 'One', elements: [] }];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 
 /** Fires a paste event carrying a 400×200 PNG, as Ctrl+V of a screenshot would. */
@@ -93,7 +93,7 @@ await app(async () => {
     const { state } = await import('/core/state.js');
     state.slides[0].elements.push({ type: 'figure', id: 30, x: 100, y: 100, width: 400, height: 300, filePath: 'figures/plot.png', originalPath: '/home/me/analysis/plot.png', sync: 'yes' });
     state.masters = [{ id: 40, name: 'Default', elements: [{ type: 'figure', id: 41, x: 1700, y: 20, width: 200, height: 100, filePath: 'figures/logo.png', originalPath: '' }] }];
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 const src30 = () => page.$eval('#slide-canvas [data-element-id="30"] img', n => n.getAttribute('src')).catch(() => null);
 await app(() => { window.__originals['/home/me/analysis/plot.png'].version = 2; }); // the script wrote a new plot

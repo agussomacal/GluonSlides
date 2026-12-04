@@ -53,7 +53,7 @@ await app(async () => {
         { type: 'text', id: 5, x: 100, y: 820, width: 1200, height: 100, content: 'Accuracy: \\var{results[opt].acc}[%.2f]' },
     ] }];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 await page.waitForTimeout(400);
 
@@ -125,7 +125,7 @@ check('choosing sgd: the text shows results.sgd.acc', (await textNow()) === 'Acc
 await app(async () => {
     const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     setSelectedElementIndices([2], 2);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
     // one layer: its card is open already
     if (!document.querySelector('#properties-body select[data-layer-field="y"]')) document.querySelector('[data-layer-toggle="0"]')?.click();
 });
@@ -139,7 +139,7 @@ await app(async () => {
     const el = state.slides[0].elements[1];
     delete el.source; el.options = 'a, b';
     setSelectedElementIndices([1], 1);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(150);
 await page.locator('#properties-body [data-choice-op="pick"]').click();
@@ -175,7 +175,7 @@ await app(async () => {
         { type: 'choice', id: 21, x: 100, y: 950, width: 500, height: 200, var: 'pick', source: 'data/long.csv', use: 'column:run', value: 'adam, sgd', multiple: 'yes' },
         { type: 'plot', id: 22, x: 100, y: 100, width: 1200, height: 700, lang: 'python', code: '.line data:{data/long.csv} group:run show:"=pick" label:"loss"' },
     ] });
-    (await import('/editor/editor.js')).selectSlide(1);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(1);
 });
 await page.waitForTimeout(400);
 const longLegend = () => app(() => [...document.querySelectorAll('#slide-canvas [data-element-id="22"] [data-gl-legend-layer]')].map(r => `${r.textContent.trim()}:${r.style.display}`));
@@ -190,7 +190,7 @@ check('…picking ngd: only its line and its legend row', JSON.stringify(await l
 await app(async () => {
     const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     setSelectedElementIndices([1], 1);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(200);
 const groupField = await app(() => ({
@@ -199,7 +199,7 @@ const groupField = await app(() => ({
     warn: document.querySelector('#properties-body .plot-layer-warn') ? 'warn' : '',
 }));
 check('the card: One per value of run, Only show =pick, no error', groupField.group === 'run' && groupField.show === '=pick' && !groupField.warn, groupField);
-await app(async () => { (await import('/core/variables.js')).resetLiveValues(); (await import('/editor/editor.js')).selectSlide(0); });
+await app(async () => { (await import('/core/variables.js')).resetLiveValues(); (await import('/tests/e2e/editor-api.js')).selectSlide(0); });
 await page.waitForTimeout(200);
 
 // ---------- the exported HTML ----------
@@ -208,7 +208,7 @@ await app(async () => {
     state.slides[0].elements[1].source = 'data/results.json'; // keys again: adam, sgd, meta
     delete state.slides[0].elements[1].use;
     (await import('/core/variables.js')).resetLiveValues();
-    (await import('/editor/editor.js')).redrawCanvas();
+    (await import('/tests/e2e/editor-api.js')).redrawCanvas();
 });
 await page.waitForTimeout(150);
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString({ localAssets: true }));

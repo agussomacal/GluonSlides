@@ -1,0 +1,53 @@
+// ============================================================
+// editor/docEditor.js — What a document type adds to the editor. The
+// editor (editor/editor.js, clipboard.js, navigate.js) works on "the
+// page being edited" (editor-core/session.js currentSlide()) and knows
+// nothing of a type's pages: it asks the type's editor parts, registered
+// here (slides: types/slides/editor/), loaded by the app (main.js).
+//
+// Every part is optional:
+//   renderSidebar(list)        the sidebar's content (slides: thumbnails,
+//                              sections, "Add slide"); list is emptied
+//   refreshCurrentPage()       after an edit on the canvas: its preview
+//                              in the sidebar redrawn
+//   selectionChanged()         the selection changed without a redraw
+//                              (slides: which thumbnail is marked)
+//   fitSidebar()               the sidebar's size changed
+//   decorateCanvas(canvas, page)  drawn with the page, under its objects,
+//                              not editable (slides: the master)
+//   guideExtras()              more objects a drag lines up with
+//   decorateElement(el, node)  marks on an object drawn on the canvas
+//                              (slides: its steps)
+//   beforeCanvas()             each time the canvas is drawn (slides: the
+//                              toolbar's step preview)
+//   panelBanner()              over the panel (slides: editing a master)
+//   panelPage(page)            the panel with nothing selected
+//   panelElement(el)           more fields for one selected object
+//   escape()                   Esc: true when it left something (a master)
+//   goToPage(index)            show page `index`
+//   addPage(after)             a new page after page `after`
+//   stepPage(delta), extendPageSelection(delta), deletePages(flash)
+//                              arrow keys and Delete in the sidebar; true
+//                              when done
+// ============================================================
+
+import { state } from '../core/state.js';
+
+const editors = new Map();
+
+/** The editor parts of document type `type` (core/gl/doctypes.js). */
+export function registerDocEditor(type, parts) {
+    if (editors.has(type)) throw new Error(`registerDocEditor: '${type}' is registered already`);
+    editors.set(type, parts);
+}
+
+/** The open document's editor parts ({} for a type that has none). */
+export function docEditor() {
+    return editors.get(state.docType || 'slides') || {};
+}
+
+/** Calls part `name` of the open document's type if it has it (undefined otherwise). */
+export function pageHook(name, ...args) {
+    const fn = docEditor()[name];
+    return typeof fn === 'function' ? fn(...args) : undefined;
+}

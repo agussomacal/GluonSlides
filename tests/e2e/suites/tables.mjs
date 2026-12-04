@@ -43,7 +43,7 @@ await app(async () => {
     state.masters = [];
     state.gridSize = 0;
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 const el = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements[0], (k, v) => (k.startsWith('_') ? undefined : v))));
 const cellBox = (r, c) => app(([r, c]) => { const n = document.querySelector(`#slide-canvas [data-r="${r}"][data-c="${c}"]`); const b = n.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [r, c]);
@@ -89,7 +89,7 @@ e = await el();
 check('Tab past the last cell adds a row; a click outside saves', e.rows.length === 4 && e.rows[2][2] === 'last' && e.rows[3][0] === 'new row', JSON.stringify(e.rows));
 
 // ---------- Picking a cell, rows and columns ----------
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0], 0); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([0], 0); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 [x, y] = await cellBox(2, 2);
 await page.mouse.click(x, y);
 await page.waitForTimeout(150);
@@ -226,7 +226,7 @@ await textMenu('csv');
 await page.waitForTimeout(300);
 t = await last();
 check('a big CSV: its first 20 rows (header included), rows:20 kept', t.rows.length === 20 && t.rows[0][0] === 'step' && t.data.rows === 20, `${t.rows.length} ${JSON.stringify(t.data)}`);
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); const els = m.state.slides[0].elements; m.setSelectedElementIndices([els.length - 1], els.length - 1); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); const els = m.state.slides[0].elements; m.setSelectedElementIndices([els.length - 1], els.length - 1); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 check('the panel: rows from the file, of how many', (await page.inputValue('[data-table-rows]')) === '20' && (await page.textContent('#properties-body')).includes('of 5001'));
 await page.fill('[data-table-rows]', '5');
 await page.dispatchEvent('[data-table-rows]', 'change');

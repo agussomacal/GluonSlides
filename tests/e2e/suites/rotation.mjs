@@ -28,11 +28,11 @@ await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
     const { state, parseProjectContent } = await import('/tests/e2e/page-api.js');
     state.slides = parseProjectContent(gl).slides; state.masters = []; state.nextId = 40; state.gridSize = 0;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(200);
 const S = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements)));
-const select = (i) => app(async (i) => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([i], i); (await import('/editor/editor.js')).renderEditor(); }, i);
+const select = (i) => app(async (i) => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([i], i); (await import('/tests/e2e/editor-api.js')).renderEditor(); }, i);
 const toClient = (x, y) => app(([x, y]) => { const r = document.getElementById('slide-canvas').getBoundingClientRect(); const s = r.width / 1920; return [r.left + x * s, r.top + y * s]; }, [x, y]);
 
 // panel
@@ -58,7 +58,7 @@ await app(async () => {
     const { state } = await import('/tests/e2e/page-api.js');
     alignElements(state.slides[0].elements, [0], 'left', { width: 1920, height: 1080 });
     alignElements(state.slides[0].elements, [0], 'top', { width: 1920, height: 1080 });
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 els = await S();
 check('aligned by what it covers: its turned box touches the corner', els[0].x === -100 && els[0].y === 100, `${els[0].x},${els[0].y}`);

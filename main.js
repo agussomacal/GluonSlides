@@ -3,7 +3,7 @@
 // handlers and starts the app. Logic lives in:
 //   ui/project.js         project lifecycle, recents, project settings
 //   ui/modals.js          new-project / macros / bibliography dialogs
-//   editor/editor.js      slide editor (canvas, thumbnails, properties)
+//   editor/editor.js      the editor (canvas, properties); types/slides/editor/ its slide parts
 //   editor/inspector/     .gl source inspector
 //   export/               HTML / PDF export
 //   ui/present.js         Present mode (present/viewer.js is the slide show)
@@ -43,12 +43,15 @@ import {
 } from './ui/importTalk.js';
 
 import {
-    renderEditor, renameCurrentSlide, groupSelected, ungroupSelected, enterSelectedGroup, leaveGroup,
+    renderEditor, groupSelected, ungroupSelected, enterSelectedGroup, leaveGroup,
     makeMacroFromPanel, detachSelectedMacros, editSelectedDefinition, resetSelectedOverride,
     resetSelectedInstance, gotoSelectedDefinition, styleFromSelected, manageStyles,
-    editMaster, newMaster, leaveMaster, deleteEditedMaster, insertElement,
+    insertElement,
     alignSelected, distributeSelected, reorderSelected,
 } from './editor/editor.js';
+import './types/slides/editor/index.js'; // the slides type's editor parts (editor/docEditor.js)
+import { renameCurrentSlide } from './types/slides/editor/slideList.js';
+import { editMaster, newMaster, leaveMaster, deleteEditedMaster } from './types/slides/editor/masters.js';
 import { initGlInspector } from './editor/inspector/index.js';
 import { projectExportHtml, projectExportPdf } from './export/index.js';
 import { startPresentation } from './ui/present.js';

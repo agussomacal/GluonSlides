@@ -26,6 +26,8 @@ const RENDER = /^elements\/[^/]+\/[^/]+\.render\.js$/;
 const RULES = [
     { name: 'core/ does not import the editor, the interface, elements, exports or document types', from: /^core\//, not: [/^editor(-core)?\//, /^ui\//, /^elements\//, /^export\//, /^present\//, /^types\//] },
     // the editing session (where the editor is, selection, history, saving): generic, for any document type
+    // the editor is the same for every document type: a type's editor parts come through editor/docEditor.js
+    { name: 'the editor (editor/) does not import a document type (types/)', from: /^editor\//, not: [/^types\//] },
     { name: 'editor-core/ uses core/ only (no app editor, interface, elements or document type)', from: /^editor-core\//, not: [/^(editor|ui|elements|export|types|present)\//] },
     { name: 'a document type\'s language (types/*/lang.js) uses core/gl/ only', from: /^types\/[^/]+\/lang\.js$/, not: [/^(?!core\/gl\/)/] },
     { name: 'elements/ do not import the interface or the editor', from: /^elements\//, not: [/^ui\//, /^editor\//] },

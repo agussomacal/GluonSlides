@@ -47,15 +47,15 @@ await app(async (gl) => {
     const s = await import('/tests/e2e/page-api.js');
     s.applyProjectData(s.parseProjectContent(gl));
     s.state.projectName = 'Field Trip';
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(200);
 
 // ---------- Values ----------
 check('title page: \\presentationtitle, \\author, \\date', (await text(2)) === `Field Trip Ada Lovelace — ${await app(() => new Date('2026-03-14T12:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))}`, await text(2));
-await app(async () => (await import('/editor/editor.js')).selectSlide(1));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(1));
 check('footer: section, slide title, number / total', (await text(4)) === 'Introduction · Motivation · 2 / 5', await text(4));
-await app(async () => (await import('/editor/editor.js')).selectSlide(2));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(2));
 const toc = await page.$$eval('#slide-canvas [data-element-id="6"] li', ls => ls.map(l => [l.textContent.trim(), Boolean(l.querySelector('strong'))]));
 check('table of contents: sections in order, current one bold', JSON.stringify(toc) === '[["Introduction",true],["Results",false]]', JSON.stringify(toc));
 const thumbs = await page.$$eval('#slides-thumb-list .thumb-container', cs => cs.map(c => c.textContent.replace(/\s+/g, ' ')));
@@ -80,32 +80,32 @@ const headers = await page.$$eval('#slides-thumb-list .thumb-section', hs => hs.
 check('sidebar: a header per section with its slide count', JSON.stringify(headers) === '["Introduction:2","Results:1"]', JSON.stringify(headers));
 await page.click('#slides-thumb-list .thumb-section[data-section="Introduction"]');
 await page.waitForTimeout(100);
-await app(async () => (await import('/editor/editor.js')).selectSlide(3));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(3));
 const visible = await page.$$eval('#slides-thumb-list .thumb-container', cs => cs.map(c => getComputedStyle(c).display !== 'none'));
 check('sidebar: clicking a header folds its slides', JSON.stringify(visible) === '[true,false,false,true,true]', JSON.stringify(visible));
 await page.click('#slides-thumb-list .thumb-section[data-section="Introduction"]');
 
 // ---------- Section field (nothing selected) ----------
-await app(async () => (await import('/editor/editor.js')).selectSlide(2));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(2));
 check('Section field shows the slide\'s section', await page.inputValue('#slide-section') === 'Introduction');
 await page.fill('#slide-section', 'Plan');
 await page.waitForTimeout(600);
 let sections = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides.map(s => s.section || '-').join(','));
 check('a new name here starts a section from this slide on', sections === '-,Introduction,Plan,Results,-', sections);
-await app(async () => (await import('/editor/editor.js')).selectSlide(1));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(1));
 await page.fill('#slide-section', 'Intro');
 await page.waitForTimeout(600);
 sections = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides.map(s => s.section || '-').join(','));
 check('renaming on the first slide renames the run (not the next section)', sections === '-,Intro,Plan,Results,-', sections);
 check('footer follows the renamed section', (await text(4)).startsWith('Intro · Motivation'), await text(4));
-await app(async () => (await import('/editor/editor.js')).selectSlide(3));
-await app(async () => (await import('/editor/editor.js')).addSlide());
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(3));
+await app(async () => (await import('/tests/e2e/editor-api.js')).addSlide());
 sections = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides.map(s => s.section || '-').join(','));
 check('a new slide continues the last section', sections.endsWith(',-'), sections);
 await app(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides.pop();
-    (await import('/editor/editor.js')).selectSlide(3);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(3);
 });
 
 // ---------- Numbering counts continuation pages of long reference lists ----------
@@ -121,7 +121,7 @@ await app(async () => {
         { type: 'text', id: 23, x: 100, y: 900, width: 1700, height: 80, content: '\\slidenumber / \\totalslides' },
     ] });
     setBibSource(bib);
-    (await import('/editor/editor.js')).selectSlide(4);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(4);
 });
 await page.waitForTimeout(150);
 check('a continuation page counts: slide after the references is 6 / 7', (await text(8)).endsWith('6 / 7'), await text(8));
@@ -153,7 +153,7 @@ await page.click('[data-tab="presentation"]');
 await page.fill('#project-author', 'Grace Hopper');
 await page.click('[data-settings-action="date-today"]');
 await page.click('[data-settings-action="close"]');
-await app(async () => (await import('/editor/editor.js')).selectSlide(0));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(0));
 const today = await app(() => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }));
 check('author and date from Project settings', (await text(2)) === `Field Trip Grace Hopper — ${today}`, await text(2));
 check('date:today saved as "today"', (await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject())).includes('author:"Grace Hopper" date:today'));

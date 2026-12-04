@@ -11,18 +11,15 @@ import { state, allocateSlideId, reassignIdsDeep, pyApi } from '../core/state.js
 import {
     renderEditor,
     deleteSelectedElements,
-    deleteSelectedSlides,
-    extendSlideSelectionByArrow,
-    navigateSlideByArrow,
     moveSelectedElementsByArrow,
     groupSelected,
     ungroupSelected,
     leaveGroup,
-    leaveMaster,
     insertElement,
     reorderSelected,
     toggleLockSelected,
 } from './editor.js';
+import { pageHook } from './docEditor.js';
 import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 import {
     session, getSelectedElementIndices, setSelectedElementIndices, getSelectedSlideIndices,
@@ -129,7 +126,7 @@ export function initKeyboardShortcuts() {
         }
 
         // Escape — leave the group being edited
-        if (e.key === 'Escape' && (leaveGroup() || leaveMaster())) {
+        if (e.key === 'Escape' && (leaveGroup() || pageHook('escape'))) {
             e.preventDefault();
             return;
         }
@@ -156,7 +153,7 @@ export function initKeyboardShortcuts() {
         if (e.shiftKey && !hasCtrlOrCmd && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
             if (onMaster) return;
             const delta = e.key === 'ArrowUp' ? -1 : 1;
-            if (extendSlideSelectionByArrow(delta)) {
+            if (pageHook('extendPageSelection', delta)) {
                 e.preventDefault();
             }
             return;
@@ -172,7 +169,7 @@ export function initKeyboardShortcuts() {
             }
             if (!onMaster && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                 const delta = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 1;
-                if (navigateSlideByArrow(delta)) {
+                if (pageHook('stepPage', delta)) {
                     e.preventDefault();
                 }
             }
@@ -187,7 +184,7 @@ export function initKeyboardShortcuts() {
                 }
                 return;
             }
-            if (!onMaster && deleteSelectedSlides()) {
+            if (!onMaster && pageHook('deletePages', true)) {
                 e.preventDefault();
             }
             return;
@@ -206,7 +203,7 @@ export function initKeyboardShortcuts() {
             }
 
             if (copied.kind === 'slides') {
-                deleteSelectedSlides(false);
+                pageHook('deletePages', false);
                 flashSaveIndicator(copied.count > 1 ? `${copied.count} slides cut ✓` : 'Slide cut ✓');
                 markInternalCopy();
             }

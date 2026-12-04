@@ -36,7 +36,7 @@ await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
     const { state, applyProjectData, parseProjectContent, session } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
 const where = () => app(async () => {
@@ -77,7 +77,7 @@ await page.keyboard.press('Escape');
 check('Esc closes it', !(await page.isVisible('.find-bar')));
 
 // ---------- variables in the source view ----------
-await app(async () => (await import('/editor/editor.js')).leaveMaster());
+await app(async () => (await import('/tests/e2e/editor-api.js')).leaveMaster());
 const colours = await app(async () => {
     const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror;
     cm.refresh();
@@ -106,7 +106,7 @@ await page.waitForTimeout(1500); // the source view applies the typed text a mom
 check('source view: typing in a plot formula suggests the variables', hints.some(h => h.startsWith('alpha')), hints);
 
 // Ctrl+click on mu in the source view: its slider
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); (await import('/editor/editor.js')).selectSlide(1); m.setEditingGroup(null); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); (await import('/tests/e2e/editor-api.js')).selectSlide(1); m.setEditingGroup(null); m.setSelectedElementIndices([], null); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.waitForTimeout(400); // the source view follows the selection: let it settle
 // click the coloured mu itself on the .vline line (Playwright scrolls it into view)
 await page.locator('.gl-code-editor .CodeMirror-line', { hasText: '.vline x:mu' }).locator('.cm-gl-var').first().click({ modifiers: ['Control'] });
@@ -118,9 +118,9 @@ check('Ctrl+click on mu in the source view: the slider, on its slide, selected',
 await app(async () => (await import('/editor/inspector/index.js')).closeGlInspector());
 await app(async () => {
     const { state, setSelectedElementIndices, session } = await import('/tests/e2e/page-api.js');
-    (await import('/editor/editor.js')).selectSlide(1);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(1);
     setSelectedElementIndices([1], 1);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(150);
 await page.click('[data-layer-toggle="1"]');
@@ -158,7 +158,7 @@ const refs = await app(async (gl) => {
     const N = await import('/editor/inspector/glNavigation.js');
     const { applyProjectData, parseProjectContent } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
     return [
         N.definitionRefAt('.macro.drawing-3 id:5 x:0 y:0', 9),
         N.definitionRefAt('.slide {One} id:81 layout:title-content', 30),

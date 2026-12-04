@@ -32,7 +32,7 @@ await app(async () => {
     state.masters = [];
     state.gridSize = 0;
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 const el = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0].elements[0])));
 const colTexts = () => app(() => [...document.querySelectorAll('#slide-canvas .gl-column-text')].map(n => n.textContent.trim()));
@@ -76,7 +76,7 @@ check('a click outside saves the column', e.columns[0].content === 'Left text mo
 await app(async () => {
     const m = await import('/tests/e2e/page-api.js');
     m.setSelectedElementIndices([0], 0);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 const handle = await page.$('#slide-canvas .el-handle-divider');
 check('a handle on the divider when selected', Boolean(handle));

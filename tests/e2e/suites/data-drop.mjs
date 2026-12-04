@@ -59,7 +59,7 @@ await app(async () => {
     state.slides = [{ id: 1, title: 'One', elements: [] }];
     state.masters = [];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 });
 await page.waitForTimeout(200);
 const toClient = (x, y) => app(([x, y]) => {
@@ -77,7 +77,7 @@ const drop = async (path, x = 960, y = 540) => {
     await app(([p, x, y]) => window.gluonNativeDrop([p], x, y), [path, cx, cy]);
     await page.waitForTimeout(250);
 };
-const clear = () => app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = []; (await import('/editor/editor.js')).renderEditor(); });
+const clear = () => app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = []; (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 const panelText = () => app(() => document.querySelector('.data-drop')?.textContent.replace(/\s+/g, ' ').trim() || '');
 
 // ---------- a wide CSV ----------
@@ -217,7 +217,7 @@ check('…variables: Project settings → Variables follows it', vf.some(f => f.
 await app(async () => {
     const { state } = await import('/core/state.js');
     state.slides[0].elements = [{ type: 'plot', id: 50, x: 400, y: 200, width: 1000, height: 600, lang: 'python', code: 'y = x' }];
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await drop('/home/me/exp/long.csv', 900, 500);
 plot = (await elements()).find(e => e.type === 'plot');
@@ -264,7 +264,7 @@ const tutFolder = await app(async () => ({ folder: (await import('/core/state.js
 check('the tutorial in the app: a temporary folder with the sample (still no project file)', tutFolder.folder === '/tmp/gluon-tutorial-x' && !tutFolder.path && JSON.stringify(tutFolder.files) === '["runs.csv"]', tutFolder);
 const tryIt = await app(async () => {
     const { state } = await import('/core/state.js');
-    (await import('/editor/editor.js')).selectSlide(state.slides.findIndex(s => s.title === 'Try it: drop a file'));
+    (await import('/tests/e2e/editor-api.js')).selectSlide(state.slides.findIndex(s => s.title === 'Try it: drop a file'));
     await new Promise(r => setTimeout(r, 200));
     return { text: document.querySelector('#slide-canvas').textContent.replace(/\s+/g, ' '), links: document.querySelectorAll('#slide-canvas a[href^="#"]').length };
 });
@@ -272,7 +272,7 @@ check('…its "Try it" slide says to drop a CSV and where runs.csv is; no link',
 
 // …while presenting, an in-page link on a slide does nothing (in the slide frame "#…" would load the app)
 {
-    await app(async () => (await import('/editor/editor.js')).insertElement('text', { x: 100, y: 900, width: 600, height: 80, content: '[somewhere](#somewhere)' }));
+    await app(async () => (await import('/tests/e2e/editor-api.js')).insertElement('text', { x: 100, y: 900, width: 600, height: 80, content: '[somewhere](#somewhere)' }));
     await page.waitForTimeout(200);
     await page.click('[data-action="present"]');
     const fh = await page.waitForSelector('.present-frame', { timeout: 10000 });

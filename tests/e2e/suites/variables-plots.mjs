@@ -79,7 +79,7 @@ await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
     const { state, applyProjectData, parseProjectContent } = await import('/core/state.js');
     applyProjectData(parseProjectContent(gl));
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
 
@@ -150,14 +150,14 @@ check('…read back the same', again.code.startsWith('.curve color:@primary') &&
 await app(async () => {
     const { state } = await import('/core/state.js');
     state.slides[0].elements[2].code = 'y = exp(-x**2) * k';
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 const err = await app(() => [...document.querySelectorAll('#slide-canvas [data-element-id="4"] svg text')].map(t => t.textContent).join(' | '));
 check('a missing variable is said on the plot', err.includes('unknown name: k'), err);
 await app(async () => {
     const { state } = await import('/core/state.js');
     state.slides[0].elements[2].code = '.curve color:@primary\ny = exp(-(x - mu)**2 / 2) / sqrt(2*pi)';
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 
 // ---------- the toolbar ----------
@@ -167,7 +167,7 @@ const plotsMenu = await app(() => [...document.querySelectorAll('.toolbar-dropdo
 check('Plots ▾: a plot per kind of layer, empty, matplotlib', plotsMenu.length === 12 && plotsMenu[0].startsWith('Curve') && plotsMenu.includes('Histogram') && plotsMenu.includes('Matplotlib script') && plotsMenu.includes('Empty plot'), JSON.stringify(plotsMenu));
 
 // a new plot: Python first; choosing LaTeX in its panel swaps the example
-await app(async () => (await import('/editor/editor.js')).addElement('plot'));
+await app(async () => (await import('/tests/e2e/editor-api.js')).addElement('plot'));
 await page.waitForTimeout(200);
 const fresh = () => app(async () => { const { state } = await import('/core/state.js'); const p = state.slides[0].elements.filter(e => e.type === 'plot').pop(); return { lang: p.lang, code: p.code }; });
 const first = await fresh();

@@ -42,7 +42,7 @@ await page.evaluate(async (bib) => {
     ];
     state.citestyle = 'numeric';
     setBibSource(bib);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 }, BIB);
 
 const text = (id) => page.$eval(`[data-element-id="${id}"]`, n => n.textContent.replace(/\s+/g, ' ').trim());
@@ -82,7 +82,7 @@ page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
 await page.evaluate(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements[0].content += String.raw` \cite{ghost}`;
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
     window.pywebview = { api: {
         save_text_file: () => Promise.resolve({ success: true, path: '/tmp/x.html' }),
         open_file_with_system: () => Promise.resolve({ success: true }),
@@ -163,7 +163,7 @@ await page.evaluate(async () => {
     state.nextId = 10;
     state.citestyle = 'numeric';
     setBibSource(bib);
-    (await import('/editor/editor.js')).selectSlide(1);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(1);
 });
 await page.waitForTimeout(200);
 check('a list too long for its box: badge on the canvas', await page.getAttribute('[data-element-id="5"]', 'data-bib-more') === '1');
@@ -193,7 +193,7 @@ check('export: the PDF has the continuation page', (pdf.toString('latin1').match
 await ev.close();
 
 // Present: the continuation is a slide of its own; Esc returns to the References slide
-await page.evaluate(async () => (await import('/editor/editor.js')).selectSlide(0));
+await page.evaluate(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(0));
 await page.click('[data-action="present"]');
 const pf = await (await page.waitForSelector('.present-frame')).contentFrame();
 await pf.waitForFunction(() => window.GluonViewer);
@@ -209,7 +209,7 @@ check('presenting: Esc on a continuation page selects the References slide', (aw
 await page.evaluate(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[1].elements[1].content = '\\printbibliography[3-4]';
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(100);
 check('manual range: only those references, numbered 3 and 4', await page.$$eval('[data-element-id="5"] li', ls => ls.length) === 2
@@ -219,7 +219,7 @@ check('manual range: no automatic continuation', await page.getAttribute('[data-
 await page.evaluate(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[1].elements[1].content = '\\printbibliography[14-]';
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 check('manual range [14-]: to the end', await page.$$eval('[data-element-id="5"] li', ls => ls.length) === 2);
 
@@ -228,7 +228,7 @@ await page.evaluate(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
     state.slides[1].elements[1].content = '\\printbibliography';
     state.slides[0].elements[0].content = '\\cite{k1,k2}';
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(100);
 check('when it fits again, no continuation', await page.getAttribute('[data-element-id="5"]', 'data-bib-more') === null
@@ -246,14 +246,14 @@ check('when it fits again, no continuation', await page.getAttribute('[data-elem
             { type: 'text', id: 20, x: 100, y: 100, width: 1600, height: 200, content: 'Type `\\printbibliography` or `\\cite{knuth1984}` or `\\slidenumber`; real one: \\cite{goedel1931}.\n\n```\n\\cite{vaswani2017}\n```' },
         ];
         beginCitationPass();
-        (await import('/editor/editor.js')).renderEditor();
+        (await import('/tests/e2e/editor-api.js')).renderEditor();
         await new Promise(r => setTimeout(r, 200));
         const el = document.querySelector('[data-element-id="20"]');
         const out = { text: el.textContent.replace(/\s+/g, ' ').trim(), codes: [...el.querySelectorAll('code')].map(c => c.textContent.trim()), lists: el.querySelectorAll('li').length,
             order: (state._citationOrder || []).slice(), auto: hasAutoBibliography(slide.elements[0]) };
         slide.elements = keep;
         beginCitationPass();
-        (await import('/editor/editor.js')).renderEditor();
+        (await import('/tests/e2e/editor-api.js')).renderEditor();
         return out;
     });
     check('code spans keep commands as written: no list, no citation, no field', JSON.stringify(r.codes) === JSON.stringify(['\\printbibliography', '\\cite{knuth1984}', '\\slidenumber', '\\cite{vaswani2017}']) && r.lists === 0 && /real one: \[/.test(r.text), JSON.stringify(r));

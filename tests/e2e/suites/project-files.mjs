@@ -70,7 +70,7 @@ await app(async () => {
         ] },
     ];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
     await (await import('/ui/projectFiles.js')).refreshFilesBadge();
 });
 await page.waitForTimeout(200);

@@ -29,7 +29,7 @@ await app(async () => {
     ];
     state.masters = [];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(1);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(1);
 });
 
 // ---------- Creating the first master ----------
@@ -53,7 +53,7 @@ check('master elements have their own unique ids', ![2, 4].includes(numberId) &&
 check('fields on the master show the current slide\'s value', (await page.textContent(`#slide-canvas [data-element-id="${numberId}"]`)).trim() === '2');
 
 // Slide shortcuts are off: Delete with nothing selected keeps the slides; arrows don't change slide
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([], null); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.mouse.click(700, 700);
 await page.keyboard.press('Delete');
 await page.keyboard.press('ArrowDown');
@@ -82,17 +82,17 @@ check('master elements are under the slide\'s own and not clickable', await app(
     const own = canvas.querySelector('[data-element-id="4"]');
     return getComputedStyle(m).pointerEvents === 'none' && (m.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }, numberId));
-await app(async () => (await import('/editor/editor.js')).selectSlide(2));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(2));
 check('slide 3 shows it with number 3', JSON.stringify(await onCanvas()) === '["3","shape"]');
 const thumbNumbers = await page.$$eval('#slides-thumb-list .thumb-container', cs => cs.map(c => c.querySelector('.slide-thumb').textContent.replace(/\s+/g, ' ').trim()));
 check('thumbnails show the master with each slide\'s number', thumbNumbers[0] === '1 Big title' && thumbNumbers[1] === '2 First' && thumbNumbers[2] === '3', JSON.stringify(thumbNumbers));
 
 // ---------- master:none and a second master ----------
-await app(async () => (await import('/editor/editor.js')).selectSlide(0));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(0));
 await page.selectOption('#slide-master', 'none');
 s = await st();
 check('Master: None on the title slide', s.slides[0].master === 'none' && JSON.stringify(await onCanvas()) === '[null,null]');
-await app(async () => (await import('/editor/editor.js')).selectSlide(2));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(2));
 await page.click('[data-action="new-master"]');
 s = await st();
 check('＋ creates a second master used by this slide, opened for editing', s.masters.length === 2 && s.slides[2].master === s.masters[1].name && s.editingMasterIndex === 1);
@@ -124,7 +124,7 @@ check('export: slide number from the master', (await ev.$eval('#slide-1', n => n
 await ev.close();
 
 // ---------- Undo, delete ----------
-await app(async () => (await import('/editor/editor.js')).selectSlide(1));
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(1));
 await page.click('[data-action="edit-master"]');
 await page.click('[data-action="delete-master"]');
 s = await st();

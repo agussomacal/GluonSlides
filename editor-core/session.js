@@ -12,6 +12,8 @@
 //   session.editingMasterIndex       the master slide edited instead
 //   session.undoStack, redoStack…    history (editor-core/history.js)
 //   session.isDirty, lastSnapshot    saving (editor-core/saving.js)
+// A document type's editor keeps its own fields here too (slides:
+// session.previewStep, the step the canvas shows).
 // ============================================================
 
 import { state, forEachElementDeep, findElementPath } from '../core/state.js';

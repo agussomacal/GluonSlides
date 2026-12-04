@@ -49,7 +49,7 @@ await app(async () => {
         { id: 7, type: 'shape', kind: 'rect', x: 100, y: 600, width: 200, height: 100, bg: '#93c5fd', borderCol: 'transparent', borderWidth: 0, borderStyle: 'solid' },
     ] }];
     state.nextId = 10;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
     resetHistory();
 });
 await page.waitForTimeout(200);
@@ -99,7 +99,7 @@ check('undo: the picture is back', (await S())[0].type === 'figure');
 
 // From the panel too
 await app(async () => (await import('/tests/e2e/page-api.js')).setSelectedElementIndices([0], 0));
-await app(async () => (await import('/editor/editor.js')).renderEditor());
+await app(async () => (await import('/tests/e2e/editor-api.js')).renderEditor());
 await page.waitForTimeout(100);
 const btn = page.locator('[data-element-action="toLatex"]');
 check('the figure panel has the button', await btn.count() === 1);

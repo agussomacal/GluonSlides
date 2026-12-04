@@ -29,7 +29,7 @@ await app(async (gl) => {
     const { state, parseProjectContent } = await import('/tests/e2e/page-api.js');
     state.slides = parseProjectContent(gl).slides;
     state.masters = [];
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
 
@@ -47,7 +47,7 @@ check('steps of a slide: an element gone after step M makes a step M+1', count[0
 // ---------- editor: badge, panel, step preview ----------
 const badges = await app(() => [...document.querySelectorAll('#slide-canvas .canvas-element')].map(n => n.dataset.stepLabel || ''));
 check('badges: "1 only", "2 only", "3"', JSON.stringify(badges) === JSON.stringify(['', '1 only', '2 only', '3']), JSON.stringify(badges));
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([3], 3); (await import('/editor/editor.js')).renderEditor(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([3], 3); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.fill('[data-prop="until"]', '4');
 await page.dispatchEvent('[data-prop="until"]', 'change');
 await page.waitForTimeout(100);

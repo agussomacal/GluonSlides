@@ -109,7 +109,7 @@ const files = await page.evaluate(() => window.__files);
 check('macros.tex and bibliography.bib written', files['macros.tex'].includes('\\newcommand{\\R}') && files['bibliography.bib'].includes('smith2020'));
 check('the .gl is written where the backend said', files.__path === '/home/me/talks/Natural Gradient/Natural Gradient.gl' && files.__gl.includes('.slide {First}'));
 check('math uses the imported macros', await page.evaluate(async () => {
-    const { selectSlide } = await import('/editor/editor.js');
+    const { selectSlide } = await import('/tests/e2e/editor-api.js');
     selectSlide(1);
     await new Promise(r => setTimeout(r, 200));
     return !document.querySelector('#slide-canvas .katex-error') && Boolean(document.querySelector('#slide-canvas .katex'));

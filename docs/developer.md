@@ -15,6 +15,11 @@ layouts/default.gl  the slide layouts that come with the app (read at start by c
 types/              document types (.project … type:slides): the directives that hold the elements
   index.js          one import per type
   slides/lang.js    slides: .master, .section, .slide, .notes, read and written (no state, no DOM)
+  slides/editor/    the slides type's editor parts (registered with editor/docEditor.js):
+    slideList.js      the sidebar: thumbnails, sections, reordering; choosing, adding, deleting slides
+    masters.js        the master under a slide on the canvas; editing a master; a slide's master
+    slidePanel.js     the panel with nothing selected: section, master, layout, speaker notes
+    steps.js          builds: an object's step fields and label, the toolbar's step preview
 
 core/               the model and what works on it (no editor UI)
   state.js          the open document (`state`) and the .gl <-> state boundary
@@ -59,8 +64,10 @@ editor-core/        the editing session of the open document, for any document t
   history.js        undo / redo
   saving.js         markDirty() after each edit, autosave, the save indicator
 editor/             the editing UI
-  editor.js         canvas, thumbnails, properties panel, slide operations;
+  editor.js         the canvas (the page being edited), handles, groups, attached lines, the
+                    properties panel, adding and arranging objects; for any document type;
                     provides elements' editing with its services (elements/host.js)
+  docEditor.js      what a document type adds to the editor (the contract at its top)
   clipboard.js      cut / copy / paste / delete, and the editor's key handler
   projectTransfer.js  what pasted objects bring from another project (figures, tables, macros, styles)
   toolbar.js        the toolbar, built from the registry's categories and variants
@@ -147,7 +154,7 @@ The in-memory model is plain JS objects; `.gl` is a projection applied only at t
 
 A `.gl` file says what kind of document it is: `.project {Talk} type:slides` (no `type` means slides). The language is shared: the header, variables, palette, defaults, styles, macros, layouts and every element read and write the same way whatever the type. A type adds the directives that hold the elements and says how they are read and written; for slides, `types/slides/lang.js`: `.master`, `.section`, `.slide` and `.notes`. `core/gl/glformat.js` reads the type from the `.project` line first, then hands those directives to it, and asks it to write its part after the language's own blocks. The contract is at the top of `core/gl/doctypes.js`; `types/index.js` registers the types (one import each), and the source view colours their directives (`setDocumentDirectives` in `code-editor/tokenizer.js`) and suggests them (a provider: `editor/inspector/providers/slides.js` for slides). A file whose type isn't registered is refused with a message naming it.
 
-So far the editor itself is the slides editor: a second type (a board, a long page, a dashboard) needs its own editor parts too, which later steps of the refactoring make possible.
+The editor works on "the page being edited" and asks the open document's type for the rest through `editor/docEditor.js`: its sidebar, what is drawn with the page (a slide's master), marks on objects (steps), its panel parts, and the keys that move between pages. The slides type's parts are in `types/slides/editor/` (registered by its `index.js`, loaded by `main.js`); a second type (a board, a long page, a dashboard) registers its own. The editor never imports a type (the architecture suite checks it).
 
 ## Import rules
 
@@ -155,6 +162,7 @@ So far the editor itself is the slides editor: a second type (a board, a long pa
 
 - `core/` doesn't import `editor/`, `editor-core/`, `ui/`, `elements/` or `export/`;
 - `editor-core/` imports `core/` only (it is the same for any document type);
+- `editor/` doesn't import `types/`: a document type's editor parts come through `editor/docEditor.js`;
 - no module reads the editing session off the document (`state.selectedElementIndex`…: it is `session.selectedElementIndex`);
 - `elements/` don't import `ui/` or `editor/`;
 - `export/` uses `core/` only; `present/` (the viewer) imports nothing of the app;

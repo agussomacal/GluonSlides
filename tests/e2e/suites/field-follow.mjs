@@ -32,7 +32,7 @@ await app(async (gl) => {
     const { applyProjectData, parseProjectContent, state } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
     state.gridSize = 0;
-    (await import('/editor/editor.js')).selectSlide(0);
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
 }, GL);
 await page.waitForTimeout(300);
 
@@ -55,7 +55,7 @@ await app(async () => {
     const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     const i = state.slides[0].elements.findIndex(e => e.id === 4);
     setSelectedElementIndices([i], i);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(200);
 
@@ -112,7 +112,7 @@ await app(async () => {
     const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     const i = state.slides[0].elements.findIndex(e => e.id === 6);
     setSelectedElementIndices([i], i);
-    (await import('/editor/editor.js')).renderEditor();
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
 });
 await page.waitForTimeout(250);
 await page.click('#properties-body input[data-layer-field="bins"]', { button: 'right' });
@@ -155,7 +155,7 @@ check('a formula list whose field was redrawn away: Esc closes it', opened && !a
 await app(async () => {
     const { state } = await import('/tests/e2e/page-api.js');
     state.slides[0].elements.push({ type: 'text', id: 30, x: 100, y: 700, width: 900, height: 80, fontSize: 30, content: 'Value ' });
-    (await import('/editor/editor.js')).redrawCanvas();
+    (await import('/tests/e2e/editor-api.js')).redrawCanvas();
 });
 await page.waitForTimeout(200);
 await page.dblclick('#slide-canvas [data-element-id="30"]');
@@ -165,7 +165,7 @@ await page.keyboard.type(' .m');
 await page.waitForTimeout(150);
 const textList = await app(() => [...document.querySelectorAll('.cite-menu [data-index]')].map(r => r.textContent.trim()).slice(0, 3));
 check('typing " .m" in a text: the variables listed', textList.some(t => t.startsWith('.mu')), textList);
-await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); (await import('/editor/editor.js')).redrawCanvas(); });
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); (await import('/tests/e2e/editor-api.js')).redrawCanvas(); });
 await page.waitForTimeout(150);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(100);
