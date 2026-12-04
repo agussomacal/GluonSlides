@@ -5,3 +5,4 @@
 
 import './slides/lang.js';
 import './page/lang.js';
+import './site/lang.js';

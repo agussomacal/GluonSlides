@@ -181,9 +181,10 @@ function slideMarkup(slide, idx, source, p) {
  *               (the in-app frame works offline)
  *   mode        'audience' (the slides) or 'presenter' (presenter view)
  *   notes       include the speaker notes (for the presenter view)
+ *   site        a page of a site: its menu (core/site.js siteNav)
  * of project `p` (the open one by default: any project object, opened or not, see core/state.js).
  */
-export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true } = {}, p = state) {
+export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true, site = null } = {}, p = state) {
     updateAllConnectors(p); // attached lines where their shapes are
     let katexCss = await embedKatexFonts(await fetchText('libs/katex.min.css', 'KaTeX CSS'));
     katexCss = katexCss.replace(/url\((?!["']?(?:data:|https?:))/g, `url(${localAssets ? 'libs/' : KATEX_CDN}`);
@@ -204,6 +205,7 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
         return pageHtml(p, {
             styles: `<style>${katexCss}</style><style>${textStyles}</style><style>${fontCss}</style>`,
             liveScript: (needed, mpl) => liveScript(needed, mpl, p),
+            site, // part of a site (export/site.js): its menu
         });
     }
 

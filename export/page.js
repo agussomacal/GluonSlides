@@ -59,7 +59,23 @@ later.forEach(function (node) { node.classList.add('gl-unrevealed'); seen.observ
  * styles, fonts) as <style> elements; `liveScript(needed, needsMatplotlib)`:
  * the sliders' and animations' engine (export/html.js).
  */
-export async function pageHtml(p, { styles, liveScript }) {
+/** A site's menu (core/site.js siteNav) over the page, previous / next under it. */
+function siteMarkup(nav) {
+    if (!nav) return { top: '', bottom: '' };
+    const a = (href, text, cls = '', current = false) => {
+        const classes = [cls, current ? 'current' : ''].filter(Boolean).join(' ');
+        return `<a${classes ? ` class="${classes}"` : ''} href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}>${escapeHtml(text)}</a>`;
+    };
+    const sections = nav.sections.map(s => `<span class="gl-site-group">${s.name ? `<span class="gl-site-section">${escapeHtml(s.name)}</span>` : ''}${s.entries.map(e => a(e.href, e.title, '', e.current)).join('')}</span>`).join('');
+    const title = nav.home ? a(nav.home.href, nav.title, 'gl-site-title', nav.home.current) : `<span class="gl-site-title">${escapeHtml(nav.title)}</span>`;
+    const top = `<header class="gl-site-nav">${title}<nav>${sections}</nav></header>`;
+    const bottom = nav.prev || nav.next
+        ? `<footer class="gl-site-pager">${nav.prev ? a(nav.prev.href, `← ${nav.prev.title}`, 'prev') : '<span></span>'}${nav.next ? a(nav.next.href, `${nav.next.title} →`, 'next') : '<span></span>'}</footer>`
+        : '';
+    return { top, bottom };
+}
+
+export async function pageHtml(p, { styles, liveScript, site = null }) {
     applyDocumentSize(p); // as tall as its content
     applyFormulas(startingVariables(p), p);
     invalidateNumbering(p);
@@ -67,6 +83,8 @@ export async function pageHtml(p, { styles, liveScript }) {
     if (p === state) applyFormulas(); else syncThemeColors();
     const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim/.test(markup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(markup));
     const bg = p.isDarkMode ? '#0f172a' : '#f1f5f9';
+    const menu = siteMarkup(site);
+    const ink = p.isDarkMode ? '#e2e8f0' : '#0f172a', bar = p.isDarkMode ? '#1e293b' : '#ffffff', muted = p.isDarkMode ? '#94a3b8' : '#64748b';
     return `<!DOCTYPE html><html lang="en" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(p.projectName || 'Page')}</title>
         ${styles}
         <style>
@@ -74,19 +92,32 @@ export async function pageHtml(p, { styles, liveScript }) {
             body { background: ${bg}; font-family: sans-serif; overflow-x: hidden; }
             .gl-page-frame { margin: 0 auto; position: relative; }
             .gl-page { position: absolute; left: 0; top: 0; transform-origin: top left; overflow: hidden; }
+            .gl-page [data-gl-name] { scroll-margin-top: 80px; } /* under a site's menu */
             .gl-page [data-step] { transition: opacity 0.6s ease, translate 0.6s ease; }
             .gl-page .gl-unrevealed { opacity: 0; translate: 0 32px; }
             [data-gl-link] { cursor: pointer; }
             .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
             .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; }
             .gl-colorkey .gl-key.off .gl-key-swatch { filter: grayscale(1); }
+            /* a site's menu (export/site.js) */
+            .gl-site-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; padding: 10px 20px; background: ${bar}; color: ${ink}; font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+            .gl-site-nav a { color: inherit; text-decoration: none; padding: 2px 6px; border-radius: 4px; }
+            .gl-site-nav a:hover { background: rgba(127, 127, 127, 0.15); }
+            .gl-site-nav a.current { font-weight: 600; box-shadow: inset 0 -2px 0 currentColor; border-radius: 0; }
+            .gl-site-title { font-weight: 700; }
+            .gl-site-nav nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+            .gl-site-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
+            .gl-site-section { color: ${muted}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+            .gl-site-pager { display: flex; justify-content: space-between; gap: 20px; padding: 24px 20px 40px; font: 15px/1.4 system-ui, sans-serif; }
+            .gl-site-pager a { color: ${ink}; text-decoration: none; padding: 10px 14px; border-radius: 8px; background: ${bar}; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
             @page { size: ${p.slideWidth}px ${p.slideHeight}px; margin: 0; }
             @media print {
                 body { background: #ffffff; }
+                .gl-site-nav, .gl-site-pager { display: none; }
                 .gl-page-frame { width: auto !important; height: auto !important; }
                 .gl-page { position: relative; transform: none !important; }
                 .gl-page .gl-unrevealed { opacity: 1; translate: none; }
             }
-        </style></head><body class="gluon-page"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>
+        </style></head><body class="gluon-page">${menu.top}<div class="gl-page-frame" id="gl-page-frame">${markup}</div>${menu.bottom}
         ${pageScript(p)}${linksScript()}${liveJs}</body></html>`;
 }

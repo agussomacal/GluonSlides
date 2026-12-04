@@ -57,7 +57,7 @@ const definition = (line, ch, word = '') => app(async ([line, ch, word]) => {
 }, [line, ch, word]);
 
 const names = await app(async () => (await import('/code-editor/providers.js')).providerNames());
-check('the app registers its providers, most specific first', names.join() === 'plot,citations,variables,fields,directives,layouts,slides,page,format,macros,variable-links', names.join());
+check('the app registers its providers, most specific first', names.join() === 'plot,citations,variables,fields,directives,layouts,slides,page,site,format,macros,variable-links', names.join());
 
 let h = await hints(['.sl']);
 check('directives: the slides type\'s', h[0] === '.slide {Title} id:', h.join(' | '));

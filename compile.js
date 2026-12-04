@@ -14,6 +14,7 @@ import './elements/drawing.js';
 import { loadLayoutLibraries } from './core/layouts.js';
 import { loadProject, projectFromText } from './core/project.js';
 import { checkLinks } from './core/links.js';
+import { buildSite } from './export/site.js';
 import { whenDataLoaded } from './core/plotData.js';
 import { installFontFaces, fontExportWarning } from './core/fonts.js';
 import { missingCitationKeys } from './core/citations.js';
@@ -34,6 +35,7 @@ export async function compileProject(path, api = pyApi(), options = {}) {
     await loadLayoutLibraries(api); // the app's layouts and the user's
     // linked figures, tables and data files follow their originals first, as in the app
     const p = await loadProject(path, api, { refresh: true });
+    if (p.docType === 'site') return compileSite(p, api);
     installFontFaces(p);
     await fontsLoaded();
     // drawn once to start reading the plots' data files, then with them
@@ -47,17 +49,38 @@ export async function compileProject(path, api = pyApi(), options = {}) {
     if (missing.length) warnings.push(`citations not in the bibliography: ${missing.join(', ')}`);
     // links to files that aren't there, to places no object is named (core/links.js)
     const broken = await checkLinks(p, {
-        readFile: async (file) => {
-            const cut = file.lastIndexOf('/');
-            try {
-                const res = await api.load_text_file(file.slice(0, cut) || '/', file.slice(cut + 1));
-                return res && res.success ? res.content : null;
-            } catch (e) { return null; }
-        },
+        readFile: (file) => readFileWith(api, file),
         parse: (text, file) => projectFromText(text, { path: file }),
     });
     broken.forEach(w => warnings.push(`link: ${w}`));
     return { html, warnings };
+}
+
+/** A text file's content through the file API (null: not there). */
+async function readFileWith(api, file) {
+    const cut = file.lastIndexOf('/');
+    try {
+        const res = await api.load_text_file(file.slice(0, cut) || '/', file.slice(cut + 1));
+        return res && res.success ? res.content : null;
+    } catch (e) { return null; }
+}
+
+/** A site (types/site/): each of its pages, with the site's menu: { files: [{ file, path, html }], warnings }. */
+async function compileSite(site, api) {
+    const { files, warnings } = await buildSite(site, {
+        load: (path) => loadProject(path, api, { refresh: true }),
+        prepare: async (p) => {
+            installFontFaces(p);
+            await fontsLoaded();
+            await getExportHtmlString({}, p); // its plots' data files start loading
+            await whenDataLoaded();
+        },
+        readFile: (file) => readFileWith(api, file),
+        parse: (text, file) => projectFromText(text, { path: file }),
+    });
+    const fonts = fontExportWarning();
+    if (fonts) warnings.push(`fonts: ${fonts}`);
+    return { files, warnings };
 }
 
 // Started by the build (window.__gluonBuild, ui/headless-bridge.js): compile its project and post the result.

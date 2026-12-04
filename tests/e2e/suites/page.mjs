@@ -29,7 +29,7 @@ const GL = `.project {Results explained} type:page version:2 width:1200 height:6
 // ---------- start screen: a new page ----------
 await page.goto(`${BASE_URL}/index.html`);
 const newButtons = await app(() => [...document.querySelectorAll('#welcome-view [data-action="new-project"]')].map(b => b.dataset.arg));
-check('start screen: New slides and New page', JSON.stringify(newButtons) === '["slides","page"]', JSON.stringify(newButtons));
+check('start screen: New slides and New page', JSON.stringify(newButtons) === '["slides","page","site"]', JSON.stringify(newButtons));
 await page.click('#welcome-view [data-action="new-project"][data-arg="page"]');
 const title = await app(() => document.getElementById('new-project-title').textContent);
 check('the new-project window says what it makes', title === 'New Page', title);

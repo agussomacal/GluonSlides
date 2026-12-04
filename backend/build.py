@@ -55,6 +55,7 @@ class _Build:
     def __init__(self):
         self.done = threading.Event()
         self.html = None
+        self.files = None  # a site: [{file, path, html}], each next to its .gl
         self.error = None
         self.warnings = []
         self.log = []
@@ -108,6 +109,7 @@ def _handler(api, build, project_path):
                 build.log.append(str(data))
             elif path == "/__build/result":
                 build.html = data.get("html")
+                build.files = data.get("files")
                 build.warnings = data.get("warnings") or []
                 build.done.set()
             elif path == "/__build/error":
@@ -166,7 +168,7 @@ def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False):
         return {"success": False, "error": f"the page did not finish within {timeout_s} s", "log": build.log}
     if build.error:
         return {"success": False, "error": build.error, "log": build.log}
-    return {"success": True, "html": build.html, "warnings": build.warnings, "log": build.log}
+    return {"success": True, "html": build.html, "files": build.files, "warnings": build.warnings, "log": build.log}
 
 
 def main(argv):
@@ -192,6 +194,23 @@ def main(argv):
         for line in res.get("log") or []:
             print(f"[page] {line}", file=sys.stderr)
         return 1
+    if res.get("files") is not None:  # a site (type:site): its pages, each where its .gl is (or under -o)
+        if args.pdf:
+            print("--pdf: not for a site (build its pages one by one)", file=sys.stderr)
+        root = project.parent
+        for f in res["files"]:
+            target = Path(f["path"]).resolve()
+            if args.output:
+                try:
+                    target = out / target.relative_to(root)
+                except ValueError:
+                    target = out / Path(f["file"]).name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(f["html"], encoding="utf-8")
+            print(target)
+        for w in res["warnings"]:
+            print(f"warning: {w}", file=sys.stderr)
+        return 0
     html_path.parent.mkdir(parents=True, exist_ok=True)
     html_path.write_text(res["html"], encoding="utf-8")
     print(html_path)

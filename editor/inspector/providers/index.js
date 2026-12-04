@@ -12,10 +12,11 @@ import { citationsProvider, variablesProvider, fieldsProvider, variableLinksProv
 import { layoutsProvider } from './layouts.js';
 import { slidesProvider } from './slides.js';
 import { pageProvider } from './page.js';
+import { siteProvider } from './site.js';
 import { formatProvider } from './format.js';
 import { macrosProvider } from './macros.js';
 
 [
     plotProvider, citationsProvider, variablesProvider, fieldsProvider, directivesProvider,
-    layoutsProvider, slidesProvider, pageProvider, formatProvider, macrosProvider, variableLinksProvider,
+    layoutsProvider, slidesProvider, pageProvider, siteProvider, formatProvider, macrosProvider, variableLinksProvider,
 ].forEach(registerProvider);

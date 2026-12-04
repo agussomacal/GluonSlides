@@ -51,6 +51,7 @@ import {
 } from './editor/editor.js';
 import './types/slides/editor/index.js'; // the slides type's editor parts (editor/docEditor.js)
 import './types/page/editor/index.js'; // the page type's editor parts
+import './types/site/editor/index.js'; // the site type's editor parts
 import { renameCurrentSlide } from './types/slides/editor/slideList.js';
 import { editMaster, newMaster, leaveMaster, deleteEditedMaster } from './types/slides/editor/masters.js';
 import { initGlInspector } from './editor/inspector/index.js';

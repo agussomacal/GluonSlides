@@ -2394,7 +2394,7 @@ body[data-doc-type="page"] .toolbar-field:has(#global-slide-size) { display: non
 
 /* ---------- Start screen: a new document of each type, recents by type ---------- */
 .new-doc-row { display: flex; gap: 8px; margin-bottom: 8px; }
-.new-doc-row .btn { margin: 0; }
+.new-doc-row .btn { margin: 0; padding: 10px 6px; font-size: 13px; }
 .doc-type-icon { display: inline-block; width: 1.2em; text-align: center; opacity: 0.85; }
 .recent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .recent-filters { display: flex; gap: 4px; }
@@ -2408,3 +2408,28 @@ body[data-doc-type="page"] .toolbar-field:has(#global-slide-size) { display: non
 .link-badge { position: absolute; top: calc(4px * var(--ui-unit, 1)); right: calc(4px * var(--ui-unit, 1)); z-index: 5; width: calc(26px * var(--ui-unit, 1)); height: calc(26px * var(--ui-unit, 1)); padding: 0; border: none; border-radius: calc(13px * var(--ui-unit, 1)); background: #0ea5e9; color: #ffffff; font-size: calc(14px * var(--ui-unit, 1)); line-height: 1; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 .link-badge:hover { background: #0284c7; }
 #slide-canvas a[href] { cursor: pointer; }
+
+/* ---------- A site (types/site/): its pages, no canvas ---------- */
+body[data-doc-type="site"] #slide-canvas,
+body[data-doc-type="site"] [data-role="add-element"],
+body[data-doc-type="site"] .toolbar-field,
+body[data-doc-type="site"] .present-btn,
+body[data-doc-type="site"] .presenter-btn,
+body[data-doc-type="site"] #step-preview,
+body[data-doc-type="site"] .slide-title-box { display: none !important; }
+body:not([data-doc-type="site"]) .site-overview { display: none; }
+body[data-doc-type="site"] .workspace { overflow-y: auto !important; align-items: flex-start; }
+.site-overview { width: min(720px, 100%); margin: 0 auto; color: var(--text-main); }
+.site-overview h2 { font-size: 22px; margin: 0 0 8px; }
+.site-cards { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.site-card, .site-row { display: flex; align-items: center; gap: 6px; }
+.site-card { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px; }
+.site-card.home { border-color: var(--accent-color); }
+.site-open { flex: 1; text-align: left; background: none; border: none; color: inherit; font: inherit; padding: 8px 10px; cursor: pointer; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-open:hover { background: rgba(127, 127, 127, 0.15); }
+.site-file { color: var(--text-muted); font-size: 12px; margin-left: 6px; }
+.site-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 6px; }
+.site-remove:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+.site-section { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 10px 4px 2px; }
+.site-list { display: flex; flex-direction: column; gap: 2px; padding: 4px; font-size: 13px; }
+.site-list .site-add { margin-top: 10px; }

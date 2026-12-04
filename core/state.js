@@ -241,6 +241,7 @@ export function currentSnapshot() {
         equations: state.equations,
         masters: state.masters,
         slides: state.slides,
+        site: state.site,
     });
 }
 
@@ -269,6 +270,7 @@ export function serializeProject() {
         equations: state.equations,
         masters: state.masters,
         slides: state.slides,
+        site: state.site, // a site's list (types/site/)
     });
 }
 
@@ -329,7 +331,8 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     const page = docType === 'page'; // a long page (types/page/): one page, 1200 wide
     applyProjectData({
         docType,
-        slides: [page ? { id: 1, title: name, elements: [] } : { title: 'Title Slide', elements: [] }],
+        // a site (types/site/) draws nothing: its list of pages only
+        slides: docType === 'site' ? [] : [page ? { id: 1, title: name, elements: [] } : { title: 'Title Slide', elements: [] }],
         slideWidth: page ? DEFAULT_PAGE_WIDTH : DEFAULT_SLIDE_WIDTH,
         slideHeight: DEFAULT_SLIDE_HEIGHT,
         gridSize: DEFAULT_GRID_SIZE,
@@ -360,6 +363,10 @@ export function applyProjectData(data, p = state) {
     p.isDarkMode = !!data.isDarkMode;
     p.citestyle = data.citestyle === 'authoryear' ? 'authoryear' : 'numeric';
     p.docType = data.docType || 'slides';
+    // a site's list of pages (types/site/)
+    if (data.site) p.site = structuredClone(data.site);
+    else if (p.docType === 'site') p.site = { home: null, entries: [] };
+    else delete p.site;
     p.nextId = Math.max(1, num(data.nextId, 1));
     p.author = data.author || '';
     p.date = data.date || '';

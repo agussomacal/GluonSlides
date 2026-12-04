@@ -98,7 +98,7 @@ The header. One per file.
 | Parameter | Values | Default | Meaning |
 |---|---|---|---|
 | `{…}` | text | `Untitled Project` | the project's name (`\presentationtitle`) |
-| `type` | `slides` (also `slide`), `page` | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes); for a page: [`.page`](#page)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
+| `type` | `slides` (also `slide`), `page`, `site` | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes); for a page: [`.page`](#page); a site holds none: [`.home`, `.entry`](#site)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
 | `version` | `2` | `2` | format version |
 | `width`, `height` | pixels | `1920`, `1080` | slide size |
 | `grid` | pixels, `0` = off | `20` | the editor's snapping grid |
@@ -299,6 +299,29 @@ A long page (`type:page`): one per file, holding its elements. It is as wide as 
 .element.text id:3 x:60 y:1700 width:1080 height:300 step:2
 	This fades in when scrolled to.
 ```
+
+### Site
+
+A site (`type:site`) ties pages and talks together; it draws nothing. Each file it lists stays complete (it opens, edits and exports on its own); the site adds one export of all of them, with a menu (the site's name, its sections and pages) and previous / next on each page.
+
+```gl
+.project {Lab notes} type:site
+.import {theme.gl}
+.home {index.gl}
+.section {Results}
+.entry {method.gl} title:"How we measured"
+.entry {results.gl}
+.section {Talks}
+.entry {talks/talk.gl}
+```
+
+| Line | Meaning |
+|---|---|
+| `.home {file}` | the home page: the site's name in the menu links to it; first in previous / next |
+| `.section {Name}` | the following entries' section in the menu (a bare `.section` ends it) |
+| `.entry {file} title:"…"` | a page or a talk, in order; `title` in the menu (else the page's title, else the project's name) |
+
+Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu. The build warns about files that aren't there and about broken links in the pages.
 
 ### `.element.<type>`
 

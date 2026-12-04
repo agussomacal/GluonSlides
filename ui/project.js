@@ -46,8 +46,8 @@ export function showView(viewId) {
 let recentProjects = [];
 /** Which recents are shown: 'all', or a document type ('slides', 'page'). */
 let recentFilter = 'all';
-const TYPE_ICONS = { slides: '▭', page: '▯' };
-const TYPE_LABELS = { slides: 'Slides', page: 'Page' };
+const TYPE_ICONS = { slides: '▭', page: '▯', site: '⧉' };
+const TYPE_LABELS = { slides: 'Slides', page: 'Page', site: 'Site' };
 
 document.getElementById('recent-filters')?.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-filter]');
@@ -79,7 +79,7 @@ function renderRecents(message = null) {
         ul.appendChild(li);
     });
     if (recents.length === 0) {
-        const none = all.length && recentFilter !== 'all' ? `No recent ${recentFilter === 'page' ? 'pages' : 'slides'}` : 'No recent projects found';
+        const none = all.length && recentFilter !== 'all' ? `No recent ${{ page: 'pages', site: 'sites' }[recentFilter] || 'slides'}` : 'No recent projects found';
         ul.innerHTML = `<li class="project-item" style="cursor: default;">${none}</li>`;
     }
 }
