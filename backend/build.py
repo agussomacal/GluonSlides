@@ -1,6 +1,9 @@
 """`gluonslides build`: a project to HTML (and PDF) without opening a window.
 
-    gluonslides build Talk.gl                 Talk.html next to Talk.gl
+    gluonslides build Talk.gl                 Talk.html next to Talk.gl (one file,
+                                              with every .gl it links to)
+    gluonslides build site.gl --files         a folder of files: each page of the
+                                              site next to its .gl (to put online)
     gluonslides build Talk.gl --pdf           Talk.html and Talk.pdf
     gluonslides build Talk.gl --pdf -o out/   in out/ instead
 
@@ -56,20 +59,22 @@ class _Build:
         self.done = threading.Event()
         self.html = None
         self.files = None  # a site: [{file, path, html}], each next to its .gl
+        self.bundled = 1  # how many .gl files the one HTML file holds
+        self.holds = []
         self.error = None
         self.warnings = []
         self.log = []
 
 
-def _bridge_script(api, project_path):
+def _bridge_script(api, project_path, files=False):
     methods = sorted(n for n in dir(api) if not n.startswith("_") and callable(getattr(api, n)))
     return (
-        "<script>window.__gluonBuild = " + json.dumps({"path": project_path, "methods": methods}) + ";</script>\n"
+        "<script>window.__gluonBuild = " + json.dumps({"path": project_path, "methods": methods, "files": files}) + ";</script>\n"
         '<script src="ui/headless-bridge.js"></script>\n'
     )
 
 
-def _handler(api, build, project_path):
+def _handler(api, build, project_path, files=False):
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *a, **kw):
             super().__init__(*a, directory=str(APP_DIR), **kw)
@@ -85,7 +90,7 @@ def _handler(api, build, project_path):
             if self.path.split("?")[0] in ("/", "/compile.html"):
                 html = (APP_DIR / "compile.html").read_text(encoding="utf-8")
                 # the bridge first: compile.js finds the project there
-                html = html.replace("<head>", "<head>\n" + _bridge_script(api, project_path), 1)
+                html = html.replace("<head>", "<head>\n" + _bridge_script(api, project_path, files), 1)
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
             return super().do_GET()
 
@@ -110,6 +115,8 @@ def _handler(api, build, project_path):
             elif path == "/__build/result":
                 build.html = data.get("html")
                 build.files = data.get("files")
+                build.bundled = data.get("bundled") or 1
+                build.holds = data.get("holds") or []
                 build.warnings = data.get("warnings") or []
                 build.done.set()
             elif path == "/__build/error":
@@ -127,8 +134,12 @@ def _handler(api, build, project_path):
     return Handler
 
 
-def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False):
-    """The project's exported HTML: {success, html, warnings, log} or {success: False, error}."""
+def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False, files=False):
+    """The project's exported HTML: {success, html, warnings, log} or {success: False, error}.
+
+    One file, with every .gl the project links to; `files`: the project's
+    file alone (a site: {files: [...]}, each page next to its .gl).
+    """
     from .api import Api
     from .pdf_export import find_chromium_browser
 
@@ -141,7 +152,7 @@ def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False):
 
     api = Api()
     build = _Build()
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _handler(api, build, project_path))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _handler(api, build, project_path, files))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/compile.html"
     profile = tempfile.mkdtemp(prefix="gluon-build-")
@@ -168,7 +179,7 @@ def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False):
         return {"success": False, "error": f"the page did not finish within {timeout_s} s", "log": build.log}
     if build.error:
         return {"success": False, "error": build.error, "log": build.log}
-    return {"success": True, "html": build.html, "files": build.files, "warnings": build.warnings, "log": build.log}
+    return {"success": True, "html": build.html, "files": build.files, "bundled": build.bundled, "holds": build.holds, "warnings": build.warnings, "log": build.log}
 
 
 def main(argv):
@@ -176,6 +187,7 @@ def main(argv):
     parser.add_argument("project", help="the project's .gl file")
     parser.add_argument("--html", action="store_true", help="write the HTML (the default)")
     parser.add_argument("--pdf", action="store_true", help="also write a PDF (vector, printed by the browser)")
+    parser.add_argument("--files", action="store_true", help="a folder of files (to put online) instead of one file: this file alone, linking to the others' .html; a site: each of its pages next to its .gl")
     parser.add_argument("-o", "--output", help="a folder for the results, or the HTML file's path")
     parser.add_argument("--browser", help="the Chromium-family browser to use (found by itself otherwise)")
     parser.add_argument("--verbose", action="store_true", help="show the page's messages")
@@ -188,7 +200,7 @@ def main(argv):
     project = Path(args.project).expanduser().resolve()
     out = Path(args.output).expanduser().resolve() if args.output else project.parent
     html_path = out if out.suffix.lower() == ".html" else out / f"{project.stem}.html"
-    res = build_html(str(project), browser=args.browser, verbose=args.verbose)
+    res = build_html(str(project), browser=args.browser, verbose=args.verbose, files=args.files)
     if not res["success"]:
         print(f"build failed: {res['error']}", file=sys.stderr)
         for line in res.get("log") or []:
@@ -214,11 +226,27 @@ def main(argv):
     html_path.parent.mkdir(parents=True, exist_ok=True)
     html_path.write_text(res["html"], encoding="utf-8")
     print(html_path)
+    if res.get("bundled", 1) > 1:
+        print(f"  one file holding {', '.join(res.get('holds') or [])}")
     for w in res["warnings"]:
         print(f"warning: {w}", file=sys.stderr)
     if args.pdf:
         from .pdf_export import print_html_to_pdf
-        pdf = print_html_to_pdf(str(html_path), str(html_path.with_suffix(".pdf")), browser=args.browser)
+        printed = html_path
+        if res.get("bundled", 1) > 1:  # the PDF is of this file alone, not of the files it links to
+            alone = build_html(str(project), browser=args.browser, verbose=args.verbose, files=True)
+            if not alone["success"]:
+                print(f"PDF failed: {alone['error']}", file=sys.stderr)
+                return 1
+            tmp = tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8", dir=str(html_path.parent))
+            tmp.write(alone["html"])
+            tmp.close()
+            printed = Path(tmp.name)
+        try:
+            pdf = print_html_to_pdf(str(printed), str(html_path.with_suffix(".pdf")), browser=args.browser)
+        finally:
+            if printed != html_path:
+                printed.unlink(missing_ok=True)
         if not pdf.get("success"):
             print(f"PDF failed: {pdf.get('error')}", file=sys.stderr)
             return 1

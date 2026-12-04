@@ -15,6 +15,8 @@ import { loadLayoutLibraries } from './core/layouts.js';
 import { loadProject, projectFromText } from './core/project.js';
 import { checkLinks } from './core/links.js';
 import { buildSite } from './export/site.js';
+import { buildBundle } from './export/bundle.js';
+import { resolveLinkPath } from './core/links.js';
 import { whenDataLoaded } from './core/plotData.js';
 import { installFontFaces, fontExportWarning } from './core/fonts.js';
 import { missingCitationKeys } from './core/citations.js';
@@ -27,20 +29,41 @@ async function fontsLoaded() {
     await document.fonts.ready;
 }
 
+/** Ready to export: its fonts loaded, its plots' data files read (drawn once to start reading them). */
+async function prepareForExport(p, options = {}) {
+    installFontFaces(p);
+    await fontsLoaded();
+    await getExportHtmlString(options, p);
+    await whenDataLoaded();
+}
+
 /**
- * The project in .gl file `path` as one HTML file: { html, warnings }.
+ * The project in .gl file `path` as one HTML file: { html, warnings },
+ * with every file it links to (a site: its pages; export/bundle.js).
+ * `files`: a folder of files instead: this file alone (a site: each of
+ * its pages next to its .gl, { files: [{ file, path, html }], warnings }).
  * `api`: the app's file API (window.pywebview.api; the build's bridge).
  */
-export async function compileProject(path, api = pyApi(), options = {}) {
+export async function compileProject(path, api = pyApi(), options = {}, { files = false } = {}) {
     await loadLayoutLibraries(api); // the app's layouts and the user's
     // linked figures, tables and data files follow their originals first, as in the app
     const p = await loadProject(path, api, { refresh: true });
-    if (p.docType === 'site') return compileSite(p, api);
-    installFontFaces(p);
-    await fontsLoaded();
-    // drawn once to start reading the plots' data files, then with them
-    await getExportHtmlString(options, p);
-    await whenDataLoaded();
+    if (p.docType === 'site' && files) return compileSite(p, api);
+    if (!files) {
+        const here = resolveLinkPath('', path);
+        const bundle = await buildBundle(p, {
+            load: (file) => (file === here ? p : loadProject(file, api, { refresh: true })),
+            prepare: (q) => prepareForExport(q, options),
+            exportOptions: options,
+        });
+        const warnings = [...bundle.warnings];
+        const fonts = fontExportWarning();
+        if (fonts) warnings.push(`fonts: ${fonts}`);
+        const missing = missingCitationKeys(p);
+        if (missing.length) warnings.push(`citations not in the bibliography: ${missing.join(', ')}`);
+        return { html: bundle.html, warnings, bundled: bundle.files.length, holds: bundle.files.map(f => f.file) };
+    }
+    await prepareForExport(p, options);
     const html = await getExportHtmlString(options, p);
     const warnings = [];
     const fonts = fontExportWarning();
@@ -69,12 +92,7 @@ async function readFileWith(api, file) {
 async function compileSite(site, api) {
     const { files, warnings } = await buildSite(site, {
         load: (path) => loadProject(path, api, { refresh: true }),
-        prepare: async (p) => {
-            installFontFaces(p);
-            await fontsLoaded();
-            await getExportHtmlString({}, p); // its plots' data files start loading
-            await whenDataLoaded();
-        },
+        prepare: (p) => prepareForExport(p),
         readFile: (file) => readFileWith(api, file),
         parse: (text, file) => projectFromText(text, { path: file }),
     });
@@ -86,7 +104,7 @@ async function compileSite(site, api) {
 // Started by the build (window.__gluonBuild, ui/headless-bridge.js): compile its project and post the result.
 const build = window.__gluonBuild;
 if (build) {
-    compileProject(build.path)
+    compileProject(build.path, pyApi(), {}, { files: Boolean(build.files) })
         .then(result => build.post('/__build/result', result))
         .catch(e => build.post('/__build/error', (e && e.stack) || String(e)));
 }

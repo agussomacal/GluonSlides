@@ -1589,6 +1589,24 @@ select.toolbar-select option:checked {
     display: block;
 }
 
+/* ---------- Preview of a page or a site (ui/preview.js) ---------- */
+body:not([data-doc-type="page"]):not([data-doc-type="site"]) .preview-btn { display: none; }
+#preview-overlay { position: fixed; inset: 0; z-index: 10000; background: #0f172a; display: flex; flex-direction: column; }
+#preview-overlay .preview-bar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #0b1120; color: #cbd5e1; font: 13px system-ui, sans-serif; border-bottom: 1px solid #1e293b; }
+#preview-overlay .preview-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#preview-overlay .preview-widths { display: inline-flex; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
+#preview-overlay .preview-bar button { background: #1e293b; color: #e2e8f0; border: 0; padding: 4px 12px; font: inherit; cursor: pointer; }
+#preview-overlay .preview-widths button + button { border-left: 1px solid #334155; }
+#preview-overlay .preview-bar button:hover { background: #334155; }
+#preview-overlay .preview-bar button.on { background: #f8fafc; color: #0f172a; }
+#preview-overlay .preview-close { border-radius: 6px; }
+#preview-overlay .preview-area { flex: 1; min-height: 0; display: flex; justify-content: center; overflow: auto; }
+#preview-overlay .preview-stage { height: 100%; display: flex; align-items: center; justify-content: center; background: #ffffff; }
+#preview-overlay .preview-stage.framed { box-shadow: 0 0 0 1px #334155, 0 20px 50px rgba(0,0,0,0.5); }
+#preview-overlay .preview-frame { width: 100%; height: 100%; border: 0; display: block; }
+#preview-overlay .preview-note { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 6px; background: rgba(15,23,42,0.92); color: #f8fafc; font: 14px system-ui, sans-serif; opacity: 0; transition: opacity 0.3s; pointer-events: none; max-width: 80%; }
+#preview-overlay .preview-note.show { opacity: 1; }
+
 .present-loading {
     color: #94a3b8;
     font-size: 15px;
@@ -2383,7 +2401,7 @@ body[data-doc-type="page"] .workspace { overflow-x: hidden !important; overflow-
 .page-scroll-sizer { position: absolute; left: 0; top: 0; width: 1px; pointer-events: none; }
 body:not([data-doc-type="page"]) .page-scroll-sizer { display: none; }
 /* what only slides have: presenting, the step preview, the slide size */
-body[data-doc-type="page"] .present-btn,
+body[data-doc-type="page"] .present-btn:not(.preview-btn),
 body[data-doc-type="page"] .presenter-btn,
 body[data-doc-type="page"] #step-preview,
 body[data-doc-type="page"] .toolbar-field:has(#global-slide-size) { display: none !important; }
@@ -2413,7 +2431,7 @@ body[data-doc-type="page"] .toolbar-field:has(#global-slide-size) { display: non
 body[data-doc-type="site"] #slide-canvas,
 body[data-doc-type="site"] [data-role="add-element"],
 body[data-doc-type="site"] .toolbar-field,
-body[data-doc-type="site"] .present-btn,
+body[data-doc-type="site"] .present-btn:not(.preview-btn),
 body[data-doc-type="site"] .presenter-btn,
 body[data-doc-type="site"] #step-preview,
 body[data-doc-type="site"] .slide-title-box { display: none !important; }

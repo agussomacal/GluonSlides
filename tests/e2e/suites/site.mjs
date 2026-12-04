@@ -280,8 +280,8 @@ check('…its path copied', await app(() => window.__clipboard) === '/p/S/index.
 await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/site.gl'); });
 await page.waitForTimeout(500);
 
-// ---------- the app's Export HTML: the whole site ----------
-await app(async () => { await (await import('/export/index.js')).projectExportHtml(); });
+// ---------- the app's Export HTML: the whole site, as a folder of files ----------
+await app(async () => { await (await import('/export/index.js')).projectExportHtml({ files: true }); });
 await page.waitForTimeout(300);
 const out_ = await app(() => ({ ...window.__files }));
 check('Export HTML says what it did', JSON.stringify(alerts) === JSON.stringify(['4 pages exported, each next to its .gl.']), JSON.stringify(alerts));
@@ -294,6 +294,17 @@ check('a page in a folder: addresses lead back up', /href="\.\.\/method\.html"/.
 check('the home page has no previous', !/class="prev"/.test(out_['/p/S/index.html'] || '') && /class="next" href="method\.html"/.test(out_['/p/S/index.html'] || ''), '');
 check('links between pages point to the .html', /href="results\.html"/.test(method), '');
 check('the home page opened afterwards', JSON.stringify(await app(() => window.__systemOpened)) === '["/p/S/index.html"]', JSON.stringify(await app(() => window.__systemOpened)));
+
+// ---------- the app's Export HTML: the whole site in one file ----------
+alerts.length = 0;
+await app(() => { window.__systemOpened = []; });
+await app(async () => { await (await import('/export/index.js')).projectExportHtml(); });
+await page.waitForTimeout(300);
+const one = await app(() => window.__files['/p/S/site.html'] || '');
+const oneDocs = JSON.parse(((one.match(/<script type="application\/json" id="gl-docs">([\s\S]*?)<\/script>/) || [])[1]) || '[]');
+check('Export HTML of a site: one file, site.html, holding its pages', oneDocs.map(d => d.file).join() === 'index.gl,method.gl,results.gl,talks/talk.gl', oneDocs.map(d => d.file).join());
+check('…each with the menu (the deck without)', /class="gl-site-nav"/.test(oneDocs[1] && oneDocs[1].html) && !/class="gl-site-nav"/.test(oneDocs[3] && oneDocs[3].html), '');
+check('…it says what it holds, and opens it', /^site\.html: 4 files in one \(index\.gl, method\.gl, results\.gl, talks\/talk\.gl\)/.test(alerts[0] || '') && JSON.stringify(await app(() => window.__systemOpened)) === '["/p/S/site.html"]', JSON.stringify([alerts, await app(() => window.__systemOpened)]));
 
 // a page exported alone: named after its .gl
 await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/p/S/method.gl'); });
@@ -308,11 +319,16 @@ const dir = mkdtempSync(join(tmpdir(), 'gl-site-'));
 mkdirSync(join(dir, 'talks'));
 Object.entries({ 'site.gl': SITE, 'index.gl': INDEX, 'method.gl': METHOD.replace('results.gl)', 'results.gl) and [nothing](gone.gl)'), 'results.gl': RESULTS, 'talks/talk.gl': TALK })
     .forEach(([f, t]) => writeFileSync(join(dir, f), t));
-const res = spawnSync(PYTHON, [join(REPO_DIR, 'app.py'), 'build', join(dir, 'site.gl'), '--browser', chromePath()], { encoding: 'utf-8', timeout: 240000 });
+const res = spawnSync(PYTHON, [join(REPO_DIR, 'app.py'), 'build', join(dir, 'site.gl'), '--files', '--browser', chromePath()], { encoding: 'utf-8', timeout: 240000 });
 const built = ['index.html', 'method.html', 'results.html', 'talks/talk.html'].map(f => existsSync(join(dir, f)));
 check('build: every page of the site, next to its .gl', res.status === 0 && built.every(Boolean), `${res.status} ${JSON.stringify(built)} ${(res.stderr || '').slice(0, 300)}`);
 check('build: with the menu', existsSync(join(dir, 'results.html')) && /class="current" href="results\.html"/.test(readFileSync(join(dir, 'results.html'), 'utf-8')), '');
-check('build: a broken link in a page reported', /warning: method\.gl: link: .*gone\.gl: no such file/.test(res.stderr || ''), (res.stderr || '').slice(0, 400));
+check('build --files: a broken link in a page reported', /warning: method\.gl: link: .*gone\.gl: no such file/.test(res.stderr || ''), (res.stderr || '').slice(0, 400));
+const resOne = spawnSync(PYTHON, [join(REPO_DIR, 'app.py'), 'build', join(dir, 'site.gl'), '--browser', chromePath()], { encoding: 'utf-8', timeout: 240000 });
+const siteHtml = existsSync(join(dir, 'site.html')) ? readFileSync(join(dir, 'site.html'), 'utf-8') : '';
+check('build: one file by default (site.html, with its pages)', resOne.status === 0 && /id="gl-docs"/.test(siteHtml) && /talks\/talk\.gl/.test(siteHtml), `${resOne.status} ${(resOne.stderr || '').slice(0, 300)}`);
+check('build: no paths of this computer in it', !siteHtml.includes(dir), '');
+check('build: a link to a file that isn\'t there reported', /warning: method\.gl, the page: gone\.gl is not there/.test(resOne.stderr || ''), (resOne.stderr || '').slice(0, 400));
 rmSync(dir, { recursive: true, force: true });
 
 console.log(out.join('\n'));

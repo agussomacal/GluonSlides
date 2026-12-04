@@ -3,8 +3,10 @@
 // slides): a click on an object with a link (data-gl-link, core/render.js)
 // goes there; #name (on an object or in a text's link) goes to the object
 // named so: scrolled to on a page, its slide shown in the slides. Opened
-// with #name, the file starts there. In the app's Present mode (a frame
-// with no address) the app is asked to follow it (ui/present.js).
+// with #name, the file starts there. In a frame with no address (the
+// app's Present mode, a one-file export's page: export/bundle.js) the
+// frame's parent is asked to follow it, told of Esc on a page (a deck's
+// viewer tells it itself), and may send { type: 'gluon-go', name }.
 // ============================================================
 
 /** The script, as a <script> element. */
@@ -50,6 +52,13 @@ window.addEventListener('click', function (e) {
     e.stopPropagation();
     follow(host.getAttribute('data-gl-link'), host.getAttribute('data-gl-target'));
 }, true);
+window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (m && m.type === 'gluon-go' && typeof m.name === 'string') setTimeout(function () { goToNamed(m.name); }, 60);
+});
+if (framed) window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.querySelector('.gl-page') && !(e.target && e.target.closest && e.target.closest('input, textarea, select'))) window.parent.postMessage({ type: 'gluon-exit' }, '*');
+});
 if (location.hash.length > 1 && !/^#(presenter-)?\\d/.test(location.hash)) {
     var start = decodeURIComponent(location.hash.slice(1));
     window.addEventListener('load', function () { setTimeout(function () { goToNamed(start); }, 60); });
