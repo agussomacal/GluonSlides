@@ -57,6 +57,7 @@ async function saveIfChanged({ flash = null, force = false } = {}) {
     const snap = currentSnapshot();
     if (!force && snap === session.lastSnapshot) {
         session.isDirty = false;
+        await saveChangedLibraries(); // only an imported library changed (a theme's style: core/theme.js)
         return false;
     }
     const res = await api.save_project_data(state.projectPath, serializeProject());

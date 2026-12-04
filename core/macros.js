@@ -20,6 +20,7 @@
 import { state, pyApi, allocateId } from './state.js';
 import { ElementRegistry } from './registry.js';
 import { parseGlLibrary, serializeGlLibrary } from './gl/glformat.js';
+import { setLibraryTheme, clearLibraryThemes, libraryTheme } from './theme.js';
 import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
 
 export const DEFAULT_LIBRARY = 'macros.gl';
@@ -328,7 +329,7 @@ export function libraryText(file) {
         .sort((a, b) => a.name.localeCompare(b.name));
     const layouts = (state.layouts || []).filter(l => l.source === file);
     const imports = (state._libraryImports || {})[file] || [];
-    return serializeGlLibrary({ imports, macros, layouts });
+    return serializeGlLibrary({ imports, macros, layouts, theme: libraryTheme(state, file) });
 }
 
 /** Library files in use: the project's imports plus any file holding macros. */
@@ -363,6 +364,7 @@ export function applyLibraryText(file, text) {
     }
     state.macros = next;
     (state._libraryImports || (state._libraryImports = {}))[file] = lib.imports;
+    setLibraryTheme(state, file, lib.theme); // its palette, defaults, styles (core/theme.js)
     return lib;
 }
 
@@ -376,6 +378,7 @@ export async function loadImportedLibraries(p = state) {
     const loaded = p._loadedLibraries || (p._loadedLibraries = {});
     const queue = [...(p.imports || [])];
     const seen = new Set();
+    clearLibraryThemes(p); // read again, in import order
     while (queue.length) {
         const file = queue.shift();
         if (seen.has(file)) continue;
@@ -395,6 +398,7 @@ export async function loadImportedLibraries(p = state) {
         try {
             const lib = parseGlLibrary(res.content, file);
             (p._libraryImports || (p._libraryImports = {}))[file] = lib.imports;
+            setLibraryTheme(p, file, lib.theme); // its palette, defaults, styles (core/theme.js)
             lib.macros.forEach(m => {
                 const existing = p.macros[m.name];
                 if (!existing || existing.source !== 'project') p.macros[m.name] = { ...m, source: file };

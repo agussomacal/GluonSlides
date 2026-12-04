@@ -49,21 +49,27 @@ export function builtinStyle(type, p = state) {
     return out;
 }
 
-/** The project's own defaults for a type (may be partial). */
+/** The project's defaults for a type (may be partial): its own over its libraries' (core/theme.js). */
 export function projectStyle(type, p = state) {
-    return (p.defaults && p.defaults[type]) || {};
+    const lib = (p.theme && p.theme.defaults && p.theme.defaults[type]) || null;
+    const own = (p.defaults && p.defaults[type]) || null;
+    return lib ? { ...lib, ...(own || {}) } : own || {};
 }
 
 // ---------- Named styles ----------
 
 /** Names of the styles defined for a type, in order of creation. */
-export function styleNames(type) {
-    return Object.keys((state.styles && state.styles[type]) || {});
+export function styleNames(type, p = state) {
+    const lib = Object.keys((p.theme && p.theme.styles && p.theme.styles[type]) || {});
+    const own = Object.keys((p.styles && p.styles[type]) || {});
+    return [...new Set([...lib, ...own])];
 }
 
 /** A style's own values (may be partial), or null. */
 export function getStyle(type, name, p = state) {
-    return (p.styles && p.styles[type] && p.styles[type][name]) || null;
+    return (p.styles && p.styles[type] && p.styles[type][name])
+        || (p.theme && p.theme.styles && p.theme.styles[type] && p.theme.styles[type][name]) // a library's (core/theme.js)
+        || null;
 }
 
 /** Creates a style (optionally with values); false if the name is taken/invalid. */
@@ -93,9 +99,14 @@ function forEachElement(fn) {
     Object.values(state.macros || {}).forEach(m => visit(m.children));
 }
 
-/** Renames a style and every element using it. */
+/** Whether the project file defines that style (not only a library it imports: core/theme.js). */
+export function isOwnStyle(type, name, p = state) {
+    return Boolean(p.styles && p.styles[type] && p.styles[type][name]);
+}
+
+/** Renames a style and every element using it (the project's own: a library's is renamed in its file). */
 export function renameStyle(type, oldName, newName) {
-    if (!STYLE_NAME_RE.test(newName || '') || getStyle(type, newName) || !getStyle(type, oldName)) return false;
+    if (!STYLE_NAME_RE.test(newName || '') || getStyle(type, newName) || !isOwnStyle(type, oldName)) return false;
     // Keep the order of the styles.
     state.styles[type] = Object.fromEntries(Object.entries(state.styles[type])
         .map(([n, v]) => [n === oldName ? newName : n, v]));
@@ -105,7 +116,7 @@ export function renameStyle(type, oldName, newName) {
 
 /** Deletes a style; its elements fall back to the project defaults. */
 export function deleteStyle(type, name) {
-    if (!getStyle(type, name)) return;
+    if (!isOwnStyle(type, name)) return;
     delete state.styles[type][name];
     if (!Object.keys(state.styles[type]).length) delete state.styles[type];
     forEachElement(el => { if (el.type === type && el.style === name) delete el.style; });

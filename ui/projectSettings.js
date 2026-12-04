@@ -11,6 +11,7 @@
 // follows (cascade: element > style > project default > built-in).
 // ============================================================
 
+import { styleLibrary } from '../core/theme.js';
 import { state, pyApi, serializeProject } from '../core/state.js';
 import { formatDate } from '../core/fields.js';
 import {
@@ -152,18 +153,22 @@ function stylesTab() {
         return `<button type="button" class="style-chip${name === ui.style ? ' active' : ''}" data-pick-style="${escapeHtml(name)}">
             ${escapeHtml(name)} <span class="style-count" title="Elements using it">${n}</span></button>`;
     }).join('');
+    // a style from an imported library (core/theme.js): changed in that file, not renamed or deleted here
+    const fromLibrary = ui.style ? styleLibrary(state, ui.styleType, ui.style) : null;
+    const locked = fromLibrary ? ' disabled' : '';
     const editor = ui.style ? `
         <div class="style-editor">
             <div class="prop-row">
                 <div class="prop-group">
                     <label>Name</label>
-                    <input type="text" class="prop-control" data-rename-style value="${escapeHtml(ui.style)}" spellcheck="false">
+                    <input type="text" class="prop-control" data-rename-style value="${escapeHtml(ui.style)}" spellcheck="false"${locked}>
                 </div>
                 <div class="prop-group style-delete">
                     <label>&nbsp;</label>
-                    <button class="btn btn-secondary" data-settings-action="delete-style">Delete</button>
+                    <button class="btn btn-secondary" data-settings-action="delete-style"${locked}>Delete</button>
                 </div>
             </div>
+            ${fromLibrary ? `<p class="prop-hint">From <strong>${escapeHtml(fromLibrary)}</strong> (imported): changes here are saved there, for every file that imports it.</p>` : ''}
             <p class="prop-hint">Fields tagged <em>default</em> come from the project defaults; set one to make it part of the style.</p>
             ${typeFields({ kind: 'style', type: ui.styleType, name: ui.style })}
         </div>` : `<p class="prop-hint">No ${TYPES.find(t => t.type === ui.styleType).label.toLowerCase()} styles yet.</p>`;

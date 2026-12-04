@@ -216,9 +216,12 @@ function usedFamilies(p) {
     (p.slides || []).forEach(s => visit(s.elements));
     Object.values(p.macros || {}).forEach(m => visit(m.children));
     // Text that inherits the project's default font uses it too.
-    const projectFont = p.defaults && p.defaults.text && p.defaults.text.fontFamily;
-    if (projectFont) used.add(String(projectFont));
-    Object.values((p.styles && p.styles.text) || {}).forEach(st => { if (st.fontFamily) used.add(String(st.fontFamily)); });
+    // (and the libraries' theme: core/theme.js)
+    [p, p.theme || {}].forEach(src => {
+        const projectFont = src.defaults && src.defaults.text && src.defaults.text.fontFamily;
+        if (projectFont) used.add(String(projectFont));
+        Object.values((src.styles && src.styles.text) || {}).forEach(st => { if (st.fontFamily) used.add(String(st.fontFamily)); });
+    });
     return [...used].filter(f => !GENERIC.has(f));
 }
 

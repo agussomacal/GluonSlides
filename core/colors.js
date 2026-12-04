@@ -15,6 +15,7 @@
 // kept separately, so no extra "semi-transparent" colors are needed.
 // ============================================================
 
+import { mergePalettes } from './theme.js';
 import { state } from './state.js';
 
 /** Color properties of elements (shown with the color picker): what the element languages say (core/gl/elements.js). */
@@ -33,9 +34,9 @@ export const STARTER_PALETTE = [
 
 export const COLOR_NAME_RE = /^[A-Za-z][\w-]*$/;
 
-/** The project's theme colors: [{ name, color }] (p: the project; the open one by default). */
+/** The project's theme colors: [{ name, color }] (p: the project; the open one by default): its own over its libraries' (core/theme.js). */
 export function palette(p = state) {
-    return Array.isArray(p.palette) ? p.palette : STARTER_PALETTE;
+    return mergePalettes(p.theme && p.theme.palette, p.palette) || STARTER_PALETTE;
 }
 
 /** Replaces the palette (the project then stores its own). */

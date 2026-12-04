@@ -324,6 +324,8 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.vars = {};
     state._loadedLibraries = {};
     state._libraryImports = {};
+    state._libraryThemes = {}; // imported libraries' palette, defaults, styles (core/theme.js)
+    state.theme = null;
     const page = docType === 'page'; // a long page (types/page/): one page, 1200 wide
     applyProjectData({
         docType,

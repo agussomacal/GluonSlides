@@ -115,7 +115,18 @@ The header. One per file.
 .import {macros.gl}
 ```
 
-Reads the `.define` blocks of another file (a *macro library*). A library holds only `.import` and `.define` lines. The app writes imports above `.project`.
+Reads another file (a *library*): its macros (`.define`), layouts (`.layout`) and theme (`.palette`, `.defaults.<type>`, `.style.<type>`). A library holds only those and `.import` lines. The app writes imports above `.project`.
+
+A **theme library** gives several files one look, e.g. the pages of a site and the talk about them:
+
+```gl
+# theme.gl
+.palette primary:#0c4a6e accent:#f59e0b
+.defaults.text fontFamily:"EB Garamond" fontColor:@primary
+.style.text {title} fontSize:64 fontColor:@accent
+```
+
+A file importing it uses its colours, defaults and styles; what the file itself writes wins (a colour of the same name, a default's value, a style of the same name), and the file writes only its own. Several libraries: the later import wins. A library's style edited in the app (Project settings → Styles) is saved in the library, for every file that imports it; it can't be renamed or deleted from a project.
 
 ### `.palette`
 

@@ -249,10 +249,7 @@ export function serializeGl(project) {
         + (project.equations === 'text' ? ` ${EQUATIONS_PARAM}:text` : '');
     lines.push(`.project${headerArgs} ${header}${extra}`);
 
-    // Theme colors, e.g. .palette primary:#1d4ed8 accent:#f59e0b
-    if (Array.isArray(project.palette) && project.palette.length) {
-        lines.push(`.palette ${formatGlParams(Object.fromEntries(project.palette.map(p => [p.name, p.color])))}`);
-    }
+    lines.push(...themeLines(project, { rest: false })); // theme colors
     // Variables (core/variables.js): files, then values written here
     (project.varFiles || []).forEach(f => {
         const params = formatGlParams({ sync: f.sync === false ? 'no' : 'yes', original: f.original || '' });
@@ -267,18 +264,7 @@ export function serializeGl(project) {
         lines.push(`.${name} = ${first}`);
         more.forEach(l => lines.push(`\t${l}`));
     });
-    // Project-wide style defaults, e.g. .defaults.text fontFamily:"EB Garamond"
-    Object.keys(project.defaults || {}).sort().forEach(type => {
-        const params = formatGlParams(project.defaults[type] || {});
-        if (params) lines.push(`.defaults.${type} ${params}`);
-    });
-    // Named styles, e.g. .style.text {title} fontSize:64
-    Object.keys(project.styles || {}).sort().forEach(type => {
-        Object.entries(project.styles[type] || {}).forEach(([name, values]) => {
-            const params = formatGlParams(values || {});
-            lines.push(`.style.${type} {${encodeBraceArg(name)}}${params ? ' ' + params : ''}`);
-        });
-    });
+    lines.push(...themeLines(project, { palettePart: false })); // project-wide defaults, named styles
 
     // Layouts defined in the project file itself (others in layouts.gl, or built in).
     (project.layouts || []).filter(l => l.source === 'project').forEach(layout => {
@@ -327,9 +313,10 @@ export function serializeGlDefine(def) {
 }
 
 /** A macro library file (e.g. macros.gl): imports + definitions. */
-export function serializeGlLibrary({ imports = [], macros = [], layouts = [] } = {}) {
+export function serializeGlLibrary({ imports = [], macros = [], layouts = [], theme = null } = {}) {
     const lines = ['# Gluon macro library — saved by GluonSlides'];
     imports.forEach(file => lines.push(`.import {${encodeBraceArg(file)}}`));
+    if (theme) lines.push(...themeLines(theme)); // its palette, defaults and styles
     layouts.forEach(layout => {
         lines.push('');
         lines.push(...serializeLayout(layout, encodeParamValue));
@@ -490,35 +477,7 @@ export function parseGl(text) {
             ctx.container = null;
             return null;
         }
-        if (kind === 'palette') {
-            project.palette = Object.entries(params).map(([name, color]) => ({ name, color }));
-            ctx.container = null;
-            return null;
-        }
-        if (kind === 'style') {
-            if (!subtype || !braceArg.value) {
-                throw new Error(`Line ${lineNo}: .style needs a type and a name, e.g. .style.text {title} fontSize:60`);
-            }
-            const spec = getElementGlSpec(subtype);
-            const typed = {};
-            for (const [k, v] of Object.entries(params)) {
-                const n = Number(v);
-                typed[k] = spec.numericProps.has(k) && Number.isFinite(n) ? n : v;
-            }
-            project.styles = project.styles || {};
-            project.styles[subtype] = { ...(project.styles[subtype] || {}), [braceArg.value]: typed };
-            ctx.container = null;
-            return null;
-        }
-        if (kind === 'defaults') {
-            if (!subtype) throw new Error(`Line ${lineNo}: .defaults needs an element type, e.g. .defaults.text`);
-            const spec = getElementGlSpec(subtype);
-            const typed = {};
-            for (const [k, v] of Object.entries(params)) {
-                const n = Number(v);
-                typed[k] = spec.numericProps.has(k) && Number.isFinite(n) ? n : v;
-            }
-            project.defaults = { ...(project.defaults || {}), [subtype]: { ...((project.defaults || {})[subtype] || {}), ...typed } };
+        if (readThemeDirective(project, { kind, subtype, braceArg, params, lineNo })) {
             ctx.container = null;
             return null;
         }
@@ -572,14 +531,79 @@ export function parseGlElements(text, lineOffset = 0) {
  */
 export function parseGlLibrary(text, source = '') {
     const library = { imports: [], defines: [] };
-    parseBlock(normalizeGlText(text).split('\n'), 0, ({ kind, braceArg, params, lineNo }) => {
+    const theme = {};
+    parseBlock(normalizeGlText(text).split('\n'), 0, ({ kind, subtype, braceArg, params, lineNo }) => {
+        if (readThemeDirective(theme, { kind, subtype, braceArg, params, lineNo })) return null;
         const item = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
         if (item === undefined) {
-            throw new Error(`Line ${lineNo}: only .import, .define and .layout are allowed in a library.`);
+            throw new Error(`Line ${lineNo}: a library holds .import, .palette, .defaults, .style, .define and .layout only.`);
         }
         return item;
     });
-    return { imports: library.imports, macros: finishDefines(library.defines), layouts: finishLayouts(library.layouts, source) };
+    const hasTheme = Boolean(theme.palette || theme.styles || theme.defaults);
+    return {
+        imports: library.imports, macros: finishDefines(library.defines), layouts: finishLayouts(library.layouts, source),
+        // its theme (a shared look for several files): under the project's own (core/theme.js)
+        theme: hasTheme ? { palette: theme.palette || null, styles: theme.styles || {}, defaults: theme.defaults || {} } : null,
+    };
+}
+
+/**
+ * The theme's lines, in a project file or a library: .palette,
+ * .style.<type> {name}, .defaults.<type>, read into `target`'s palette,
+ * styles and defaults. True when the line was one of them.
+ */
+function readThemeDirective(target, { kind, subtype, braceArg, params, lineNo }) {
+    const typedParams = () => {
+        const spec = getElementGlSpec(subtype);
+        const typed = {};
+        for (const [k, v] of Object.entries(params)) {
+            const n = Number(v);
+            typed[k] = spec.numericProps.has(k) && Number.isFinite(n) ? n : v;
+        }
+        return typed;
+    };
+    if (kind === 'palette') {
+        target.palette = Object.entries(params).map(([name, color]) => ({ name, color }));
+        return true;
+    }
+    if (kind === 'style') {
+        if (!subtype || !braceArg.value) {
+            throw new Error(`Line ${lineNo}: .style needs a type and a name, e.g. .style.text {title} fontSize:60`);
+        }
+        target.styles = target.styles || {};
+        target.styles[subtype] = { ...(target.styles[subtype] || {}), [braceArg.value]: typedParams() };
+        return true;
+    }
+    if (kind === 'defaults') {
+        if (!subtype) throw new Error(`Line ${lineNo}: .defaults needs an element type, e.g. .defaults.text`);
+        target.defaults = { ...(target.defaults || {}), [subtype]: { ...((target.defaults || {})[subtype] || {}), ...typedParams() } };
+        return true;
+    }
+    return false;
+}
+
+/** The theme's lines of `source` ({ palette, styles, defaults }), as read by readThemeDirective. */
+function themeLines({ palette = null, styles = {}, defaults = {} } = {}, { palettePart = true, rest = true } = {}) {
+    const lines = [];
+    // Theme colors, e.g. .palette primary:#1d4ed8 accent:#f59e0b
+    if (palettePart && Array.isArray(palette) && palette.length) {
+        lines.push(`.palette ${formatGlParams(Object.fromEntries(palette.map(p => [p.name, p.color])))}`);
+    }
+    if (!rest) return lines;
+    // Style defaults, e.g. .defaults.text fontFamily:"EB Garamond"
+    Object.keys(defaults || {}).sort().forEach(type => {
+        const params = formatGlParams(defaults[type] || {});
+        if (params) lines.push(`.defaults.${type} ${params}`);
+    });
+    // Named styles, e.g. .style.text {title} fontSize:64
+    Object.keys(styles || {}).sort().forEach(type => {
+        Object.entries(styles[type] || {}).forEach(([name, values]) => {
+            const params = formatGlParams(values || {});
+            lines.push(`.style.${type} {${encodeBraceArg(name)}}${params ? ' ' + params : ''}`);
+        });
+    });
+    return lines;
 }
 
 /**
