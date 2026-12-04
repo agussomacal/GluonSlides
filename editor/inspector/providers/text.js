@@ -3,7 +3,8 @@
 // indented line): \cite{ keys (core/citations.js), \var{ and .name
 // variables (core/variables.js), \ commands (core/fields.js). Variables
 // are also coloured as such, and Ctrl+click on one goes to it.
-// Providers of the code editor (code-editor/providers.js).
+// Providers of the code editor (code-editor/providers.js), asked in text
+// boxes on the canvas too (bodyText: editor/textAutocomplete.js).
 // ============================================================
 
 import { citationCandidates, OPEN_CITE_RE } from '../../../core/citations.js';
@@ -15,6 +16,7 @@ const inBody = (ctx) => ctx.indent.length > 0;
 
 export const citationsProvider = {
     name: 'citations',
+    bodyText: true,
     complete(ctx) {
         const cite = inBody(ctx) && ctx.before.match(OPEN_CITE_RE);
         if (!cite) return undefined;
@@ -22,7 +24,7 @@ export const citationsProvider = {
         const close = /^\s*[},]/.test(ctx.lineText.slice(ctx.ch)) ? '' : '}';
         const list = citationCandidates(typed)
             .filter(c => c.key !== typed || close)
-            .map(c => ({ text: c.key + close, displayText: `${c.key}  —  ${c.label}` }));
+            .map(c => ({ text: c.key + close, displayText: `${c.key}  —  ${c.label}`, key: c.key, label: c.label }));
         return ctx.result(list, ctx.ch - typed.length);
     },
 };
@@ -43,6 +45,7 @@ function formulaCompletions(ctx) {
 
 export const variablesProvider = {
     name: 'variables',
+    bodyText: true,
     complete(ctx) {
         // \var{… in body text
         const variable = inBody(ctx) && ctx.before.match(OPEN_VAR_RE);
@@ -51,20 +54,21 @@ export const variablesProvider = {
             const close = /^\s*\}/.test(ctx.lineText.slice(ctx.ch)) ? '' : '}';
             const list = variableCandidates(typed)
                 .filter(c => c.name !== typed || close)
-                .map(c => ({ text: c.name + close, displayText: `${c.name}  —  ${c.label}` }));
+                .map(c => ({ text: c.name + close, displayText: `${c.name}  —  ${c.label}`, key: c.name, label: c.label }));
             return ctx.result(list, ctx.ch - typed.length);
         }
         // .na… in body text (an isolated dot): the variables, written .name
+        // (at a line start too in a text box: in the source, that's a directive)
         const dotted = inBody(ctx) && ctx.before.match(OPEN_DOT_RE);
-        if (dotted && !/^\s*\./.test(ctx.before)) {
+        if (dotted && (ctx.inText || !/^\s*\./.test(ctx.before))) {
             const typed = dotted[1];
             const list = variableCandidates(typed)
                 .filter(c => c.name !== typed)
-                .map(c => ({ text: c.name, displayText: `.${c.name}  —  ${c.label}` }));
+                .map(c => ({ text: c.name, displayText: `.${c.name}  —  ${c.label}`, key: `.${c.name}`, label: c.label }));
             if (list.length) return ctx.result(list, ctx.ch - typed.length);
         }
         // a setting of a directive or an override line written as a formula
-        if (/^\s*(\.|::)/.test(ctx.lineText)) return formulaCompletions(ctx);
+        if (!ctx.inText && /^\s*(\.|::)/.test(ctx.lineText)) return formulaCompletions(ctx);
         return undefined;
     },
     variables: () => Object.keys(allVariables()),
@@ -78,11 +82,12 @@ export const variableLinksProvider = {
 
 export const fieldsProvider = {
     name: 'fields',
+    bodyText: true,
     complete(ctx) {
         const command = inBody(ctx) && ctx.before.match(OPEN_COMMAND_RE);
         if (!command) return undefined;
         const list = commandCandidates(command[1])
-            .map(c => ({ text: c.insert, displayText: `\\${c.name}  —  ${c.label}`, chainValues: c.insert.endsWith('{') }));
+            .map(c => ({ text: c.insert, displayText: `\\${c.name}  —  ${c.label}`, key: `\\${c.name}`, label: c.label, chainValues: c.insert.endsWith('{') }));
         return ctx.result(list, ctx.ch - command[1].length);
     },
 };

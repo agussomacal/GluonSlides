@@ -95,6 +95,41 @@ const extra = await app(async () => {
 });
 check('a provider from outside the app: offered, then removed', extra.on.join() === '.zzz (extra)' && extra.after === null, JSON.stringify(extra));
 
+// ---------- text boxes on the canvas: the same providers (those answering in body text) ----------
+const offs = await app(async () => {
+    const P = await import('/code-editor/providers.js');
+    // asked first, but not in text boxes (no bodyText): skipped there
+    window.__offs = [
+        P.registerProvider({ name: 'source-only', complete: (ctx) => (/@@$/.test(ctx.before) ? ctx.result([{ text: 'wrong', displayText: 'wrong' }], ctx.ch) : undefined) }),
+        P.registerProvider({ name: 'text-too', bodyText: true, complete: (ctx) => (/@@$/.test(ctx.before) ? ctx.result([{ text: 'hello', displayText: 'hello', key: '@@hello', label: 'a greeting' }], ctx.ch) : undefined) }),
+    ];
+    const { state } = await import('/core/state.js');
+    const slide = state.slides.find(s => s.elements.some(e => e.type === 'text'));
+    (await import('/editor/editor.js')).selectSlide(state.slides.indexOf(slide));
+    return String(slide.elements.find(e => e.type === 'text').id);
+});
+const box = `[data-element-id="${offs}"]`;
+await page.waitForTimeout(200);
+await page.dblclick(box);
+await page.waitForTimeout(150);
+await page.keyboard.press('Control+a');
+await page.keyboard.type('.m');
+await page.waitForTimeout(150);
+const menuKeys = () => page.$$eval('.cite-menu-key', ns => ns.map(n => n.textContent));
+let keys = await menuKeys();
+check('text box: .name at a line start offers the variables (not directives)', keys.includes('.mu') && !keys.some(k => k.startsWith('.slide')), keys.join(','));
+await page.keyboard.press('Enter');
+await page.waitForTimeout(100);
+const typedText = await page.$eval(box, n => n.textContent);
+check('text box: Enter inserts the variable', typedText.includes('.mu'), typedText);
+await page.keyboard.type(' @@');
+await page.waitForTimeout(150);
+keys = await menuKeys();
+check('text box: a provider from outside answers if it takes body text; others are not asked', keys.join() === '@@hello', keys.join(','));
+await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+await app(() => window.__offs.forEach(off => off()));
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(out.join('\n'));
 await browser.close();

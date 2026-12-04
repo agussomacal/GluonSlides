@@ -5,13 +5,14 @@
 //                       bibliography commands (\cite ...)
 //   after \cite{ or ,   the bibliography keys (inserted with the
 //                       closing brace when it is missing)
+//   after \var{ or .    the variables
 // ↑/↓ choose, Enter or Tab inserts, Esc closes, typing filters.
-// The .gl inspector has the same suggestions (the code editor's providers: inspector/providers/).
+// What is suggested comes from the code editor's providers that answer in
+// body text (bodyText: inspector/providers/text.js), the same as in the
+// .gl source; this module is the list on the canvas.
 // ============================================================
 
-import { citationCandidates, OPEN_CITE_RE } from '../core/citations.js';
-import { variableCandidates, OPEN_VAR_RE, OPEN_DOT_RE } from '../core/variables.js';
-import { commandCandidates, OPEN_COMMAND_RE } from '../core/fields.js';
+import { completionsAt, contextAt } from '../code-editor/providers.js';
 import { escapeHtml } from '../core/render.js';
 
 const MAX_ITEMS = 8;
@@ -70,34 +71,29 @@ function render(caretRect) {
     menu.style.top = `${below + 260 > window.innerHeight ? Math.max(4, caretRect.top - 4 - menu.offsetHeight) : below}px`;
 }
 
+/**
+ * The suggestions at the cursor: the code editor's providers that answer
+ * in body text too (bodyText: citations, variables, fields), asked with
+ * the cursor's line as a body line of a text element (ctx.inText).
+ */
+function suggestionsAt(around) {
+    const before = around.before.slice(around.before.lastIndexOf('\n') + 1);
+    const after = around.after.split('\n')[0];
+    const lines = ['.element.text', `\t${before}${after}`];
+    const doc = { getLine: (i) => lines[i], lineCount: () => lines.length, getValue: () => lines.join('\n') };
+    const r = completionsAt(contextAt(doc, 1, 1 + before.length, { inText: true }));
+    if (!r) return null;
+    return {
+        typed: before.slice(r.from.ch - 1),
+        items: r.list.slice(0, MAX_ITEMS).map(c => ({ key: c.key ?? c.text, label: c.label ?? '', insert: c.text })),
+    };
+}
+
 function update(box) {
     const around = textAround(box);
-    if (!around) { close(); return; }
-    const cite = around.before.match(OPEN_CITE_RE);
-    const variable = !cite && around.before.match(OPEN_VAR_RE);
-    // an isolated dot (.na…): the variables, written .name
-    const dotted = !cite && !variable && around.before.match(OPEN_DOT_RE);
-    const command = !cite && !variable && !dotted && around.before.match(OPEN_COMMAND_RE);
-    if (dotted) {
-        typed = dotted[1];
-        items = variableCandidates(typed).filter(c => c.name !== typed).slice(0, MAX_ITEMS)
-            .map(c => ({ key: `.${c.name}`, label: c.label, insert: c.name }));
-    } else if (variable) {
-        typed = variable[1];
-        items = variableCandidates(typed).filter(c => c.name !== typed).slice(0, MAX_ITEMS)
-            .map(c => ({ key: c.name, label: c.label, insert: c.name + (/^\s*\}/.test(around.after) ? '' : '}') }));
-    } else if (cite) {
-        typed = cite[1];
-        items = citationCandidates(typed).filter(c => c.key !== typed).slice(0, MAX_ITEMS)
-            .map(c => ({ ...c, insert: c.key + (/^\s*[},]/.test(around.after) ? '' : '}') }));
-    } else if (command) {
-        typed = command[1];
-        items = commandCandidates(typed).map(c => ({ key: `\\${c.name}`, label: c.label, insert: c.insert }));
-    } else {
-        close();
-        return;
-    }
-    if (!items.length) { close(); return; }
+    const found = around && suggestionsAt(around);
+    if (!found || !found.items.length) { close(); return; }
+    ({ typed, items } = found);
     editing = box;
     activeIndex = Math.min(activeIndex, items.length - 1);
     render(caretRect(box, around.caret));

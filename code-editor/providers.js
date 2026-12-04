@@ -4,7 +4,7 @@
 // directives and parameters, a document type's, citations, variables,
 // fields, macros, layouts, plots… The editor itself knows only text.
 //
-// A provider is { name, complete?, definition?, variables?, directives? }:
+// A provider is { name, complete?, definition?, variables?, directives?, bodyText? }:
 //   directives()     [{ text, displayText }]: the directives it adds,
 //                    offered at a line start (directivesProvider)
 //   complete(ctx)    suggestions at the cursor: undefined/null to leave
@@ -14,14 +14,20 @@
 //   definition(ctx)  what is under a Ctrl+click: a reference
 //                    { kind, name } the host goes to, or null
 //   variables()      names shown as variables (a Set or an array)
+//   bodyText         true: it is also asked in an element's text outside
+//                    the source (a text box on the canvas: ctx.inText),
+//                    where no line is a directive or an override
 // Providers are asked in the order they registered (the more specific
 // first: the host registers them, e.g. editor/inspector/providers/).
 //
 // ctx: { line, ch, lineText, before (the line up to the cursor),
 //        indent, text (before, without the indent), word (for a
-//        definition: the name under the click), getLine(i), lineCount(),
-//        value(), result(list, fromCh) }
-// A suggestion: { text, displayText, chainValues? } (CodeMirror show-hint's).
+//        definition: the name under the click), inText (an element's
+//        text, not source: only bodyText providers are asked),
+//        getLine(i), lineCount(), value(), result(list, fromCh) }
+// A suggestion: { text, displayText, chainValues? } (CodeMirror show-hint's);
+// bodyText providers add { key, label }: what a list outside the code
+// editor shows in two columns.
 // ============================================================
 
 const providers = [];
@@ -57,10 +63,10 @@ export function contextAt(doc, line, ch, extra = {}) {
     };
 }
 
-/** Suggestions at a context: { list, from, to }, or null. */
+/** Suggestions at a context: { list, from, to }, or null (in an element's text, ctx.inText: only from bodyText providers). */
 export function completionsAt(ctx) {
     for (const p of providers) {
-        if (typeof p.complete !== 'function') continue;
+        if (typeof p.complete !== 'function' || (ctx.inText && !p.bodyText)) continue;
         const r = p.complete(ctx);
         if (r === undefined || r === null) continue;
         return r.list && r.list.length ? r : null;

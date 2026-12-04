@@ -63,7 +63,7 @@ editor/             the editing UI
   marquee.js        rectangle selection
   groupOps.js macroOps.js   group / ungroup; make and detach macros
   formatBar.js      the bar over selected words (bold, italic, colours)
-  textAutocomplete.js  suggestions after \ and \cite{ in text boxes
+  textAutocomplete.js  the suggestion list in text boxes (the bodyText providers)
   fileDrop.js       files dropped on the window
   inspector/        the .gl source view (bottom drawer)
     index.js          drawer + two-way sync with the canvas; goes where a Ctrl+click points
