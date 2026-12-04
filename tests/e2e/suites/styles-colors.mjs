@@ -143,6 +143,33 @@ await page.waitForTimeout(150);
 const h = await page.$$eval('.CodeMirror-hint', ns => ns.map(n => n.textContent));
 check('autocomplete offers theme colors', h.includes('@primary') && h.includes('@accent') === false, h.join(','));
 
+
+// An element's colour parameters come from its language (core/gl/elements.js):
+// the palette, colour formulas and the picker know a new one without being told.
+const colorParam = await page.evaluate(async () => {
+    const { registerElementLang, COLOR_PARAMS } = await import('/core/gl/elements.js');
+    const colors = await import('/core/colors.js');
+    const live = await import('/core/liveEngine.js');
+    const { fieldControl } = await import('/elements/fields.js');
+    const lang = registerElementLang({ type: 'colortest', params: { x: { kind: 'number' }, y: { kind: 'number' }, glow: { kind: 'color', label: 'Glow' } }, defaults: () => ({}) });
+    const m = await import('/core/state.js');
+    const el = { type: 'colortest', id: 999, x: 0, y: 0, glow: '@primary/50' };
+    const slider = { type: 'slider', id: 998, x: 0, y: 0, accent: '@primary' };
+    m.state.slides[0].elements.push(el, slider);
+    colors.renamePaletteColor('primary', 'brand');
+    const html = fieldControl(lang, 'glow', el);
+    m.state.slides[0].elements.splice(-2, 2);
+    colors.renamePaletteColor('brand', 'primary');
+    return {
+        lists: [COLOR_PARAMS, colors.COLOR_KEYS, live.COLOR_KEYS].map(l => l.includes('glow')),
+        renamed: el.glow, sliderRenamed: slider.accent,
+        picker: /class="prop-control color-field"[^>]*data-prop="glow"/.test(html) && html.includes('<label>Glow</label>'),
+    };
+});
+check('a language\'s colour parameter is a colour everywhere (palette, formulas)', colorParam.lists.every(Boolean), JSON.stringify(colorParam.lists));
+check('…renaming a palette colour renames it there (and in a slider\'s accent)', colorParam.renamed === '@brand/50' && colorParam.sliderRenamed === '@brand', JSON.stringify(colorParam));
+check('…and its panel field is the colour picker', colorParam.picker);
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

@@ -13,6 +13,9 @@
 //                 kind  'number' | 'text' | 'color' | 'choice' (values;
 //                       labels: what the panel shows) | 'yesno' | 'file'
 //                 default  the value when it isn't written (the panel's)
+//                 allowNone  a colour that may be 'none' (default yes)
+//               Colour parameters join COLOR_PARAMS: the palette, colour
+//               formulas and the picker then know them.
 //               numbers are read back as numbers. BOX, BOX_STYLE and
 //               TEXT_STYLE below are the usual ones.
 //   body        the property written as the indented body (or null);
@@ -50,6 +53,27 @@ export const TEXT_STYLE = {
     fontColor: { kind: 'color', label: 'Text colour' },
 };
 
+// ---------- colour parameters ----------
+// Every element parameter that is a colour (#hex, @palette/40, a formula):
+// the palette follows them, colour formulas paint them, the colour picker
+// edits them. One live list: the types still without a language are
+// written here; each language adds its kind:'color' parameters.
+export const COLOR_PARAMS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
+const colorListeners = [];
+
+/** fn(list) now and again whenever a language adds colour parameters. */
+export function onColorParams(fn) {
+    colorListeners.push(fn);
+    fn(COLOR_PARAMS);
+}
+
+function addColorParams(lang) {
+    const fresh = Object.entries(lang.params || {}).filter(([k, f]) => f.kind === 'color' && !COLOR_PARAMS.includes(k)).map(([k]) => k);
+    if (!fresh.length) return;
+    COLOR_PARAMS.push(...fresh);
+    colorListeners.forEach(fn => fn(COLOR_PARAMS));
+}
+
 const KINDS = new Set(['number', 'text', 'color', 'choice', 'yesno', 'file']);
 
 export function registerElementLang(def) {
@@ -61,6 +85,7 @@ export function registerElementLang(def) {
     }
     if (typeof def.defaults !== 'function') throw new Error(`Element '${def.type}' needs defaults({ scale, dark })`);
     LANGS.set(def.type, def);
+    addColorParams(def);
     return def;
 }
 

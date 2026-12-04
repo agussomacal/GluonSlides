@@ -23,6 +23,7 @@ import { formulaNames } from '../../core/liveEngine.js';
 import { allVariables } from '../../core/variables.js';
 import { dataTable } from '../../core/plotData.js';
 import { docTypes } from '../../core/gl/doctypes.js';
+import { COLOR_PARAMS } from '../../core/gl/elements.js';
 
 const PROJECT_PARAMS = ['type', 'version', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid', 'author', 'date'];
 
@@ -49,7 +50,7 @@ const VALUES = {
     citestyle: ['numeric', 'authoryear'],
     get type() { return docTypes().map(t => t.name); }, // the document types (core/gl/doctypes.js)
 };
-const COLOR_KEYS = new Set(['bg', 'borderCol', 'fontColor', 'stroke', 'fill']);
+const COLOR_KEYS = { has: (k) => COLOR_PARAMS.includes(k) }; // the elements' colour parameters (core/gl/elements.js)
 
 function elementProps(type) {
     const def = ElementRegistry.get(type);

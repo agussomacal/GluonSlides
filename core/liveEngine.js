@@ -243,7 +243,11 @@ export function cssColor(v) {
 }
 
 // the colour settings an object can take a formula for, and where each goes on its node
+// the element settings that are colours (in the app: core/gl/elements.js COLOR_PARAMS, given by setColorKeys)
 export const COLOR_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
+export function setColorKeys(keys) {
+    keys.forEach(k => { if (!COLOR_KEYS.includes(k)) COLOR_KEYS.push(k); });
+}
 
 /** Puts colour setting `key` = `value` on an element's node (canvas or exported page). */
 export function applyColor(node, key, value) {

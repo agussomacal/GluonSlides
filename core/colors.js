@@ -17,8 +17,9 @@
 
 import { state } from './state.js';
 
-/** Color properties of elements (shown with the color picker). */
-export const COLOR_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill'];
+/** Color properties of elements (shown with the color picker): what the element languages say (core/gl/elements.js). */
+export { COLOR_PARAMS as COLOR_KEYS } from './gl/elements.js';
+import { COLOR_PARAMS as COLOR_KEYS } from './gl/elements.js';
 
 /** Palette used until a project defines its own. */
 export const STARTER_PALETTE = [

@@ -15,7 +15,7 @@ import { expandSlides } from '../core/bibPages.js';
 import { masterFor } from '../core/masters.js';
 import { withSlideContext, invalidateNumbering } from '../core/fields.js';
 import { startingVariables } from '../core/variables.js';
-import { palette, resolveColor } from '../core/colors.js';
+import { palette, resolveColor, COLOR_KEYS } from '../core/colors.js';
 import { applyFormulas } from '../core/bindings.js';
 
 const KATEX_CDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
@@ -75,6 +75,7 @@ async function liveScript(needed, needsMatplotlib = false) {
     const run = `(function () {
 ${engine}
 setThemeColors(${theme});
+setColorKeys(${JSON.stringify(COLOR_KEYS)});
 const vars = ${vars};
 // the variables written as .name = expression: computed again when what they use changes
 const defs = ${defs};

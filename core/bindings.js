@@ -16,7 +16,8 @@
 
 import { state, forEachElementDeep } from './state.js';
 import { ElementRegistry } from './registry.js';
-import { compileFormula, COLOR_KEYS, setThemeColors, applyColor, hintFor } from './liveEngine.js';
+import { compileFormula, COLOR_KEYS, setColorKeys, setThemeColors, applyColor, hintFor } from './liveEngine.js';
+import { onColorParams } from './gl/elements.js';
 import { palette, resolveColor } from './colors.js';
 import { applyLayouts } from './layouts.js';
 import { allVariables } from './variables.js';
@@ -24,6 +25,7 @@ import { allVariables } from './variables.js';
 /** Settings every object can take a formula for (besides its own numbers and colours). */
 export const BINDABLE_COMMON = ['x', 'y', 'width', 'height', 'rotate', 'opacity', 'visible'];
 export { COLOR_KEYS };
+onColorParams(setColorKeys); // the elements' colour parameters (their languages)
 
 /** The engine's theme colours (palette(i), @name in formulas) from the project's. */
 export function syncThemeColors() {

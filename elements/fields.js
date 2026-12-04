@@ -5,9 +5,21 @@
 // once. Each control is a .prop-control with data-prop="<name>": the
 // editor already reads and writes those (editor/editor.js).
 //
-// Colours are left to the editor's own colour fields (the colour picker
-// and its formulas), as the common Background / Border controls are.
+// A kind whose control is the app's own (a colour: the colour picker,
+// with the palette and formulas) is drawn by what the app registers with
+// registerFieldKind: elements don't import the interface, and another
+// app on the same format gives its own.
 // ============================================================
+
+const KIND_CONTROLS = new Map();
+
+/**
+ * How the app draws fields of `kind`: fn({ name, field, value, disabled })
+ * returns the control (a [data-prop] the editor reads and writes).
+ */
+export function registerFieldKind(kind, fn) {
+    KIND_CONTROLS.set(kind, fn);
+}
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -21,6 +33,10 @@ export function fieldControl(lang, name, el, opts = {}) {
     const label = opts.label ?? f.label ?? name;
     const dis = opts.disabled ? ' disabled' : '';
     const value = el[name] ?? f.default;
+    if (KIND_CONTROLS.has(f.kind)) {
+        const control = KIND_CONTROLS.get(f.kind)({ name, field: f, value, disabled: Boolean(opts.disabled) });
+        return `<div class="prop-group"><label>${esc(label)}</label>${control}</div>`;
+    }
     switch (f.kind) {
         case 'number': {
             const lim = (f.min !== undefined ? ` min="${f.min}"` : '') + (f.max !== undefined ? ` max="${f.max}"` : '');
@@ -40,7 +56,7 @@ export function fieldControl(lang, name, el, opts = {}) {
         case 'file':
             return `<div class="prop-group"><label>${esc(label)}</label><input type="text" class="prop-control" value="${esc(value)}" data-prop="${name}"${dis}></div>`;
         default:
-            throw new Error(`fieldControl: ${f.kind} fields (${name}) are drawn by the editor`);
+            throw new Error(`fieldControl: nothing draws ${f.kind} fields (${name}): registerFieldKind('${f.kind}', …)`);
     }
 }
 

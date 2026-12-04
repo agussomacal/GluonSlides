@@ -183,7 +183,7 @@ export const ShapeLang = registerElementLang({
 });
 ```
 
-A field's `kind` is `number`, `text`, `color`, `choice` (with `values`, and `labels` to show), `yesno` or `file`; numbers are read back as numbers. A body of its own (table rows, path points) is `serializeBody(el)` / `parseBody(text, el)`; a directive other than `element.<type>` is `directive(el)`. The whole contract is at the top of `core/gl/elements.js`. Add the language to `elements/lang.js` too (what Node imports).
+A field's `kind` is `number`, `text`, `color`, `choice` (with `values`, and `labels` to show), `yesno` or `file`; numbers are read back as numbers. A `color` parameter is a colour everywhere without more: the palette follows it (renaming `@primary` renames it), a colour formula paints it, the source view suggests colours for it, and its panel field is the colour picker (`core/gl/elements.js` `COLOR_PARAMS`). A body of its own (table rows, path points) is `serializeBody(el)` / `parseBody(text, el)`; a directive other than `element.<type>` is `directive(el)`. The whole contract is at the top of `core/gl/elements.js`. Add the language to `elements/lang.js` too (what Node imports).
 
 The panel builds its controls from the schema, so labels, choices and limits are written once:
 
@@ -195,7 +195,7 @@ properties(el) {
 },
 ```
 
-Each control is a `.prop-control` with `data-prop="<name>"`, which the editor reads and writes: no event handlers. For buttons that run element code, add an `actions` object:
+Each control is a `.prop-control` with `data-prop="<name>"`, which the editor reads and writes: no event handlers. Controls only the app can draw (a colour's picker) come from what it registers with `registerFieldKind(kind, fn)`: elements don't import the interface, and another app on the same format registers its own. For buttons that run element code, add an `actions` object:
 
 ```javascript
 properties(el) {

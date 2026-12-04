@@ -60,6 +60,11 @@ import {
 } from '../core/defaults.js';
 import { createGroupFrame, groupScale } from '../elements/group/group.js';
 import { enterGroup, exitGroup, groupSelection, ungroupSelection, isEditingGroup } from './groupOps.js';
+import { registerFieldKind } from '../elements/fields.js';
+
+// Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
+registerFieldKind('color', ({ name, field, value, disabled }) =>
+    colorField({ 'data-prop': name, ...(disabled ? { disabled: 'disabled' } : {}) }, value, { allowNone: field.allowNone !== false }));
 
 const SLIDE_DRAG_THRESHOLD_PX = 5;
 

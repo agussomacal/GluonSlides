@@ -13,6 +13,7 @@
 
 import { palette, parseColor, formatColor, resolveColor, colorLabel, baseToHex } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
+import { COLOR_PARAMS } from '../core/gl/elements.js';
 
 const POPOVER_ID = 'color-popover';
 let current = null; // { container, attr, key, allowNone }
@@ -30,8 +31,8 @@ export function colorField(attrs, value, { allowNone = true } = {}) {
         </button>`;
 }
 
-// colour settings that can follow a variable (core/bindings.js COLOR_KEYS; a plot layer's: data-allow-formula)
-const FORMULA_PROPS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
+// colour settings that can follow a variable: the elements' colour parameters (core/gl/elements.js; a plot layer's: data-allow-formula)
+const FORMULA_PROPS = COLOR_PARAMS;
 
 /** The colour a formula gives now ('' if none). */
 function formulaColor(value) {
