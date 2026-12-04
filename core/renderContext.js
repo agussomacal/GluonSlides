@@ -11,7 +11,8 @@ import { fontStack } from './fonts.js';
 import { allVariables, startingVariables } from './variables.js';
 import { dataTable } from './plotData.js';
 import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from './bibPages.js';
-import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage } from './render.js';
+import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage, buildStaticElement, exportElementMarkup } from './render.js';
+import { resolveInstance, withinMacro } from './macros.js';
 
 const contexts = new Map();
 
@@ -30,6 +31,10 @@ function make(mode) {
         },
         image: (path) => projectImage(path),
         data: (path) => dataTable(path),
+        element: (child, className = 'group-child') => buildStaticElement(child, className),
+        elementHtml: (child) => exportElementMarkup(child),
+        instance: (el) => resolveInstance(el),
+        insideMacro: (ref, fn) => withinMacro(ref, fn),
     });
 }
 

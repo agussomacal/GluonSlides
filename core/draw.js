@@ -20,6 +20,11 @@
 //                more it continues on (an automatic reference list)
 //   rx.image(path)  a project image (figures/…) as a URL ('' until loaded)
 //   rx.data(path)  a project data file as a table (null while it loads)
+//   rx.element(child, className)  a child element drawn (a group's, a
+//                macro's), not interactive; rx.elementHtml(child) exported
+//   rx.instance(el)  a macro instance's elements: { macro, children,
+//                missingTargets, error }; rx.insideMacro(ref, fn) draws
+//                fn() as inside macro ref (a macro using itself: an error)
 // The element is already completed (styles, defaults, colours resolved).
 // ============================================================
 

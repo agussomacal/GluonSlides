@@ -13,7 +13,8 @@
 // ============================================================
 
 import { ElementRegistry } from '../../core/registry.js';
-import { buildStaticElement, exportElementMarkup, escapeHtml } from '../../core/render.js';
+import { buildStaticElement, escapeHtml } from '../../core/render.js';
+import { MacroRender } from './macro.render.js';
 import { MacroLang } from './macro.lang.js';
 import { getMacro, macroNames, resolveInstance, withinMacro } from '../../core/macros.js';
 import { createGroupFrame } from '../group/group.js';
@@ -43,13 +44,6 @@ export function macroThumbnail(name, size = 22) {
     return box;
 }
 
-function frameFor(el, macro) {
-    return createGroupFrame({
-        width: el.width, height: el.height,
-        frameWidth: macro.width, frameHeight: macro.height,
-    });
-}
-
 // Drawing and editing; what it is in a .gl file: macro.lang.js.
 const MacroElement = {
     lang: MacroLang,
@@ -77,28 +71,17 @@ const MacroElement = {
         return `Macro: ${el.ref}`;
     },
 
+    // Drawing: macro.render.js; on the canvas, double-click edits the
+    // instance, and overrides of elements gone from the macro are flagged.
     renderDom(domEl, el, ctx) {
-        domEl.style.backgroundColor = 'transparent';
-        domEl.style.borderWidth = '0px';
-        const { macro, children, missingTargets, error } = resolveInstance(el);
-        if (error) {
-            domEl.classList.add('macro-missing');
-            domEl.innerHTML = `<div class="macro-placeholder">⚠ ${escapeHtml(error)}</div>`;
-            return;
-        }
-        if (ctx.context === 'canvas') {
-            // Double-click: edit this instance (changes become overrides).
-            domEl.ondblclick = (e) => {
-                e.stopPropagation();
-                document.dispatchEvent(new CustomEvent('enter-group', { detail: { id: el.id, mode: 'instance' } }));
-            };
-        }
-        const frame = frameFor(el, macro);
-        withinMacro(el.ref, () => {
-            children.forEach(child => frame.appendChild(buildStaticElement(child, 'group-child')));
-        });
-        domEl.appendChild(frame);
-        if (missingTargets.length && ctx.context === 'canvas') {
+        const { error, missingTargets } = MacroRender.renderDom(domEl, el, ctx);
+        if (error || ctx.context !== 'canvas') return;
+        // Double-click: edit this instance (changes become overrides).
+        domEl.ondblclick = (e) => {
+            e.stopPropagation();
+            document.dispatchEvent(new CustomEvent('enter-group', { detail: { id: el.id, mode: 'instance' } }));
+        };
+        if (missingTargets.length) {
             const badge = document.createElement('div');
             badge.className = 'macro-warning';
             badge.title = `Overrides for elements that no longer exist in "${el.ref}": ${missingTargets.join(', ')}`;
@@ -107,14 +90,7 @@ const MacroElement = {
         }
     },
 
-    exportInner(el) {
-        const { macro, children, error } = resolveInstance(el);
-        if (error) return '';
-        const sx = el.width / (macro.width || 1);
-        const sy = el.height / (macro.height || 1);
-        return `<div style="position:absolute; left:0; top:0; width:${macro.width}px; height:${macro.height}px;`
-            + ` transform:scale(${sx}, ${sy}); transform-origin:0 0;">${withinMacro(el.ref, () => children.map(exportElementMarkup).join(''))}</div>`;
-    },
+    exportInner: MacroRender.exportInner,
 
     properties(el) {
         const { macro, error, missingTargets } = resolveInstance(el);

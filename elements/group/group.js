@@ -17,27 +17,10 @@
 // ============================================================
 
 import { ElementRegistry } from '../../core/registry.js';
-import { buildStaticElement, exportElementMarkup } from '../../core/render.js';
+import { GroupRender, groupScale, createGroupFrame } from './group.render.js';
 import { GroupLang } from './group.lang.js';
 
-/** Horizontal / vertical scale from frame space to the group's box. */
-export function groupScale(group) {
-    return {
-        sx: group.width / (group.frameWidth || group.width || 1),
-        sy: group.height / (group.frameHeight || group.height || 1),
-    };
-}
-
-/** The scaled inner frame div that holds the children. */
-export function createGroupFrame(group) {
-    const { sx, sy } = groupScale(group);
-    const frame = document.createElement('div');
-    frame.className = 'group-frame';
-    frame.style.width = `${group.frameWidth}px`;
-    frame.style.height = `${group.frameHeight}px`;
-    frame.style.transform = `scale(${sx}, ${sy})`;
-    return frame;
-}
+export { groupScale, createGroupFrame };
 
 // Drawing and editing; what it is in a .gl file: group.lang.js.
 const GroupElement = {
@@ -47,15 +30,9 @@ const GroupElement = {
     className: 'element-group',
     toolbar: false, // created with Ctrl+G, not from the toolbar
 
+    // Drawing: group.render.js; on the canvas, double-click enters it.
     renderDom(domEl, el, ctx) {
-        el.children = el.children || [];
-        if (!el.frameWidth) el.frameWidth = el.width;
-        if (!el.frameHeight) el.frameHeight = el.height;
-
-        const frame = createGroupFrame(el);
-        el.children.forEach(child => frame.appendChild(buildStaticElement(child, 'group-child')));
-        domEl.appendChild(frame);
-
+        GroupRender.renderDom(domEl, el, ctx);
         if (ctx.context === 'canvas') {
             domEl.ondblclick = (e) => {
                 e.stopPropagation();
@@ -64,12 +41,7 @@ const GroupElement = {
         }
     },
 
-    exportInner(el) {
-        const { sx, sy } = groupScale(el);
-        const children = (el.children || []).map(exportElementMarkup).join('');
-        return `<div style="position:absolute; left:0; top:0; width:${el.frameWidth}px; height:${el.frameHeight}px;`
-            + ` transform:scale(${sx}, ${sy}); transform-origin:0 0;">${children}</div>`;
-    },
+    exportInner: GroupRender.exportInner,
 
     properties(el) {
         const { sx, sy } = groupScale(el);
