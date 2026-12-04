@@ -85,14 +85,16 @@ export function siteOutput(file) {
     return String(file).replace(/\.gl$/i, '.html');
 }
 
-/** Address of `to` from the page `from` (both relative to the site's folder). */
-export function relativeHref(from, to) {
-    const a = resolveLinkPath('', from).split('/').filter(Boolean);
-    const b = resolveLinkPath('', to).split('/').filter(Boolean);
-    a.pop(); // from's folder
-    let i = 0;
-    while (i < a.length && i < b.length - 1 && a[i] === b[i]) i++;
-    return [...a.slice(i).map(() => '..'), ...b.slice(i)].join('/');
+/**
+ * Address of `to` from the page `from` (both relative to the site's folder
+ * `base`, and either may lie outside it: ../Page/Page.html). Without the
+ * folder a stand-in deep enough for every ../ is used.
+ */
+export function relativeHref(from, to, base = null) {
+    const ups = (s) => String(s).replace(/\\/g, '/').split('/').filter(x => x === '..').length;
+    const root = base || '/' + '_/'.repeat(ups(from) + ups(to) + 1);
+    const fromPath = resolveLinkPath(root, from);
+    return siteRelative(fromPath.replace(/\/[^/]*$/, '') || '/', resolveLinkPath(root, to));
 }
 
 /**
@@ -104,7 +106,7 @@ export function relativeHref(from, to) {
 export function siteNav(siteProject, current, titleOf = () => null) {
     const files = siteFiles(siteProject.site);
     const title = (e) => e.title || titleOf(e.file) || e.file.replace(/^.*\//, '').replace(/\.gl$/i, '');
-    const href = (e) => relativeHref(current, siteOutput(e.file));
+    const href = (e) => relativeHref(current, siteOutput(e.file), siteProject.projectFolder || null);
     const sections = [];
     files.filter(e => !e.home).forEach(e => {
         let s = sections[sections.length - 1];

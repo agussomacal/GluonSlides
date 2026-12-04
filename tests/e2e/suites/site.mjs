@@ -85,6 +85,13 @@ const rules = await app(async () => {
         nav,
         rel: [S.relativeHref('a.html', 'b.html'), S.relativeHref('talks/t.html', 'index.html'), S.relativeHref('index.html', 'talks/t.html')],
         siteRel: [S.siteRelative('/p/S', '/p/S/talks/t.gl'), S.siteRelative('/p/S', '/p/Other/x.gl')],
+        // pages in folders next to the site's (the site at /p/SIte lists ../Page/Page.gl)
+        sibling: (() => {
+            const sib = { projectFolder: '/p/SIte', projectName: 'Site', site: { items: [{ kind: 'home', file: '../Page/Page.gl' }, { kind: 'entry', file: 'Teaching.gl' }, { kind: 'entry', file: '../Talk/talk.gl' }] } };
+            const fromHome = S.siteNav(sib, '../Page/Page.gl');
+            const fromTeaching = S.siteNav(sib, 'Teaching.gl');
+            return [fromHome.sections[0].entries.map(e => e.href), fromTeaching.home.href, fromTeaching.sections[0].entries.map(e => e.href), S.siteNav(sib, '../Talk/talk.gl').prev.href];
+        })(),
     };
 });
 check('.gl: its lines in order (home, sections, entries)', JSON.stringify(rules.site) === JSON.stringify({ items: [{ kind: 'home', file: 'index.gl' }, { kind: 'section', name: 'Results' }, { kind: 'entry', file: 'method.gl', title: 'How we measured' }, { kind: 'entry', file: 'results.gl' }, { kind: 'section', name: 'Talks' }, { kind: 'entry', file: 'talks/talk.gl' }] }), JSON.stringify(rules.site));
@@ -104,6 +111,7 @@ check('editing the list: a section moves with its pages; a page into a section; 
 check('the menu: from a page in a folder, addresses lead back up', rules.nav.home.href === '../index.html' && rules.nav.sections[0].entries[0].href === '../method.html' && rules.nav.sections[1].entries[0].current, JSON.stringify(rules.nav));
 check('the menu: titles from the entry, else the page, else the file', JSON.stringify(rules.nav.sections.flatMap(s => s.entries.map(e => e.title))) === '["How we measured","Results","talk"]', JSON.stringify(rules.nav.sections));
 check('the menu: previous / next in the site\'s order (home first)', rules.nav.prev.href === '../results.html' && rules.nav.next === null, JSON.stringify([rules.nav.prev, rules.nav.next]));
+check('the menu: pages in folders next to the site\'s', JSON.stringify(rules.sibling) === JSON.stringify([['../SIte/Teaching.html', '../Talk/talk.html'], '../Page/Page.html', ['Teaching.html', '../Talk/talk.html'], '../SIte/Teaching.html']), JSON.stringify(rules.sibling));
 check('addresses between files', JSON.stringify(rules.rel) === '["b.html","../index.html","talks/t.html"]' && JSON.stringify(rules.siteRel) === '["talks/t.gl","../Other/x.gl"]', JSON.stringify([rules.rel, rules.siteRel]));
 const written = await app(async () => {
     const { parseProjectContent, state, serializeProject, applyProjectData } = await import('/tests/e2e/page-api.js');
