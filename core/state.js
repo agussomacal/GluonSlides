@@ -117,7 +117,36 @@ export function ensureIds(p = state) {
             if (!isId(el.id) || seenElements.has(el.id)) el.id = allocateId(p);
             seenElements.add(el.id);
         });
+        repairGeometry(s.elements);
     });
+    Object.values(p.macros || {}).forEach(m => repairGeometry(m.children));
+}
+
+// ---------- Geometry that isn't a number ----------
+
+const BOX = ['x', 'y', 'width', 'height'];
+const broken = (v) => v !== undefined && !(typeof v === 'string' && v.trim().startsWith('=')) && !Number.isFinite(Number(v));
+
+/**
+ * An element's x, y, width or height that is there but isn't a number
+ * (NaN, text…) takes what the canvas shows: the slide's top-left corner,
+ * and the type's default size. Missing values are left alone (an object
+ * hung from a glue is placed by it). Returns how many were repaired.
+ */
+export function repairGeometry(elements) {
+    let repaired = 0;
+    forEachElementDeep(elements || [], el => {
+        const bad = BOX.filter(k => broken(el[k]));
+        if (!bad.length) return;
+        let size = {};
+        try { size = (ElementRegistry.get(el.type)?.defaults({})) || {}; } catch { size = {}; }
+        bad.forEach(k => {
+            el[k] = k === 'x' || k === 'y' ? 0 : (Number(size[k]) > 0 ? Number(size[k]) : 200);
+        });
+        console.warn(`Element ${el.id} (${el.type}): ${bad.join(', ')} not a number, set to ${bad.map(k => el[k]).join(', ')}`);
+        repaired++;
+    });
+    return repaired;
 }
 
 /** Gives `el` (and, for groups, every descendant) fresh IDs. */

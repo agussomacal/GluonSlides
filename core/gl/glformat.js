@@ -829,7 +829,8 @@ function buildElement(type, params) {
             keepFormula(key, raw); // a colour given by a formula (core/bindings.js): its value comes when drawing
         } else if (spec.numericProps.has(key)) {
             const num = Number(raw);
-            el[key] = Number.isFinite(num) ? num : 0;
+            // not a number: 0 (a size stays NaN: the type's default size is given it on loading, core/state.js repairGeometry)
+            el[key] = Number.isFinite(num) ? num : (key === 'width' || key === 'height' ? NaN : 0);
         } else {
             el[key] = raw;
         }

@@ -175,6 +175,37 @@ check('type:slides is written first in the header and read back', /^\.project \{
 check('an unknown type: a clear message, not a parse error', /“board” document \(type:board\); this version of GluonSlides reads slides only/.test(typed.board || ''), typed.board);
 check('an element before any container names the type\'s container', /appears before any \.slide/.test(typed.stray || ''), typed.stray);
 
+// ---------- a box that isn't a number (x:NaN): where the canvas shows it, the type's size ----------
+const nan = await page.evaluate(async () => {
+    const m = await import('/tests/e2e/page-api.js');
+    const { ElementRegistry } = await import('/core/registry.js');
+    m.applyProjectData(m.parseProjectContent(`.project {N} version:2 width:1920 height:1080 nextid:300
+.slide {Slide 5} id:229 master:none
+.element.text id:230 x:NaN y:NaN width:NaN height:NaN
+\tType **markdown** or math like $x^2 + y^2 = r^2$
+.element.columns id:231 x:NaN y:NaN width:NaN height:NaN gap:48
+\t.column width:34
+\tLeft column
+\t.column width:66
+\tRight column
+.element.text id:232 width:870 height:63
+\tHung from a glue: no x, y (left alone)
+`));
+    m.resetSelection();
+    const box = (e) => [e.x, e.y, e.width, e.height];
+    const d = (t) => ElementRegistry.get(t).defaults({});
+    const [t, c, hung] = m.state.slides[0].elements;
+    const read = { text: box(t), textDefault: [0, 0, d('text').width, d('text').height], columns: box(c), columnsDefault: [0, 0, d('columns').width, d('columns').height], hung: box(hung) };
+    const written = m.serializeProject();
+    // NaN made while editing: the next change repairs it
+    t.x = NaN; t.height = 'abc'; m.markDirty();
+    return { ...read, written: written.includes('NaN'), edited: box(t), textH: d('text').height };
+});
+check('x:NaN read: at the top-left corner, the type\'s default size', JSON.stringify(nan.text) === JSON.stringify(nan.textDefault) && JSON.stringify(nan.columns) === JSON.stringify(nan.columnsDefault), JSON.stringify(nan));
+check('…missing x and y (hung from a glue) left alone', nan.hung[0] === undefined && nan.hung[1] === undefined && nan.hung[2] === 870);
+check('…written without NaN', !nan.written);
+check('a box made NaN while editing: repaired on the next change', nan.edited[0] === 0 && nan.edited[3] === nan.textH, JSON.stringify(nan.edited));
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();
