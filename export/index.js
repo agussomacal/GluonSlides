@@ -63,14 +63,14 @@ async function exportOneFile(api) {
     api.open_file_with_system(res.path);
 }
 
-/** A site (types/site/): each of its pages exported next to its .gl, with the menu; the home page opened. */
+/** A site (types/site/): its pages, with the menu, in one folder next to the site's file (export/site.js); the home page opened. */
 async function exportSite(api) {
     const read = async (file) => {
         const cut = file.lastIndexOf('/');
         const res = await api.load_text_file(file.slice(0, cut) || '/', file.slice(cut + 1)).catch(() => null);
         return res && res.success ? res.content : null;
     };
-    const { files, warnings } = await buildSite(state, {
+    const { folder, files, warnings } = await buildSite(state, {
         load: (path) => loadProject(path, api),
         prepare: async (p) => installFontFaces(p),
         readFile: read,
@@ -83,7 +83,8 @@ async function exportSite(api) {
         if (!res || !res.success) failed.push(`${f.file}: ${res ? res.error : 'not saved'}`);
     }
     const notes = [...failed, ...warnings];
-    alert(`${files.length - failed.length} page${files.length - failed.length === 1 ? '' : 's'} exported, each next to its .gl.${notes.length ? `\n\n${notes.join('\n')}` : ''}`);
+    const done = files.length - failed.length;
+    alert(`${done} page${done === 1 ? '' : 's'} exported to the folder ${folder.split('/').pop()} (next to the site's file): ${files.map(f => f.file).join(', ')}.${notes.length ? `\n\n${notes.join('\n')}` : ''}`);
     if (files[0] && !failed.length) api.open_file_with_system(files[0].path);
 }
 
@@ -102,9 +103,9 @@ function warnAboutFonts() {
 
 /**
  * File > Export HTML. One file by default: the project with every file it
- * links to (a site: its pages), to share. `{ files: true }`: a folder of
- * files to put online, each next to its .gl (a site: all its pages, with
- * the menu; a page or deck: its own file, linking to the others' .html).
+ * links to (a site: its pages), to share. `{ files: true }`: a site: a
+ * folder with all its pages, with the menu, to put online; a page or deck:
+ * its own file, linking to the others' .html.
  */
 export async function projectExportHtml({ files = false } = {}) {
     try {

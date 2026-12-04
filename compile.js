@@ -40,8 +40,8 @@ async function prepareForExport(p, options = {}) {
 /**
  * The project in .gl file `path` as one HTML file: { html, warnings },
  * with every file it links to (a site: its pages; export/bundle.js).
- * `files`: a folder of files instead: this file alone (a site: each of
- * its pages next to its .gl, { files: [{ file, path, html }], warnings }).
+ * `files`: a folder of files instead: this file alone (a site: its pages
+ * in one folder, { folder, files: [{ file, path, html }], warnings }).
  * `api`: the app's file API (window.pywebview.api; the build's bridge).
  */
 export async function compileProject(path, api = pyApi(), options = {}, { files = false } = {}) {
@@ -88,9 +88,9 @@ async function readFileWith(api, file) {
     } catch (e) { return null; }
 }
 
-/** A site (types/site/): each of its pages, with the site's menu: { files: [{ file, path, html }], warnings }. */
+/** A site (types/site/): its pages, with the site's menu, in one folder: { folder, files: [{ file, path, html }], warnings }. */
 async function compileSite(site, api) {
-    const { files, warnings } = await buildSite(site, {
+    const { folder, files, warnings } = await buildSite(site, {
         load: (path) => loadProject(path, api, { refresh: true }),
         prepare: (p) => prepareForExport(p),
         readFile: (file) => readFileWith(api, file),
@@ -98,7 +98,7 @@ async function compileSite(site, api) {
     });
     const fonts = fontExportWarning();
     if (fonts) warnings.push(`fonts: ${fonts}`);
-    return { files, warnings };
+    return { folder, files, warnings };
 }
 
 // Started by the build (window.__gluonBuild, ui/headless-bridge.js): compile its project and post the result.

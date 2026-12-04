@@ -86,6 +86,36 @@ export function siteOutput(file) {
 }
 
 /**
+ * The folder a site is exported to (a folder of files): named after the
+ * site's file (site.gl -> site_html), next to it.
+ */
+export function siteFolderName(siteProject) {
+    const file = String(siteProject.projectPath || '').split(/[/\\]/).pop();
+    const stem = /\.gl$/i.test(file) ? file.replace(/\.gl$/i, '') : (siteProject.projectName || 'site').replace(/[\s\\/:*?"<>|]+/g, '_');
+    return `${stem}_html`;
+}
+
+/**
+ * Each file of the site in its export folder, all side by side: the home
+ * page index.html, the others by their name (talks/talk.gl -> talk.html;
+ * a name taken twice: talk-2.html). Map: file -> name.
+ */
+export function siteFolderFiles(site) {
+    const names = new Map();
+    const taken = new Set();
+    const files = siteFiles(site);
+    const ordered = [...files.filter(e => e.home), ...files.filter(e => !e.home)];
+    ordered.forEach(e => {
+        const base = e.home ? 'index' : siteOutput(e.file).replace(/^.*\//, '').replace(/\.html$/i, '');
+        let name = `${base}.html`;
+        for (let k = 2; taken.has(name.toLowerCase()); k++) name = `${base}-${k}.html`;
+        taken.add(name.toLowerCase());
+        names.set(e.file, name);
+    });
+    return names;
+}
+
+/**
  * Address of `to` from the page `from` (both relative to the site's folder
  * `base`, and either may lie outside it: ../Page/Page.html). Without the
  * folder a stand-in deep enough for every ../ is used.

@@ -2,8 +2,8 @@
 
     gluonslides build Talk.gl                 Talk.html next to Talk.gl (one file,
                                               with every .gl it links to)
-    gluonslides build site.gl --files         a folder of files: each page of the
-                                              site next to its .gl (to put online)
+    gluonslides build site.gl --files         a folder of files: the site's pages in
+                                              site_html/ next to it (to put online)
     gluonslides build Talk.gl --pdf           Talk.html and Talk.pdf
     gluonslides build Talk.gl --pdf -o out/   in out/ instead
 
@@ -58,7 +58,7 @@ class _Build:
     def __init__(self):
         self.done = threading.Event()
         self.html = None
-        self.files = None  # a site: [{file, path, html}], each next to its .gl
+        self.files = None  # a site: [{file, path, html}], in its folder
         self.bundled = 1  # how many .gl files the one HTML file holds
         self.holds = []
         self.error = None
@@ -138,7 +138,7 @@ def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False, f
     """The project's exported HTML: {success, html, warnings, log} or {success: False, error}.
 
     One file, with every .gl the project links to; `files`: the project's
-    file alone (a site: {files: [...]}, each page next to its .gl).
+    file alone (a site: {files: [...]}, its pages in one folder).
     """
     from .api import Api
     from .pdf_export import find_chromium_browser
@@ -187,7 +187,7 @@ def main(argv):
     parser.add_argument("project", help="the project's .gl file")
     parser.add_argument("--html", action="store_true", help="write the HTML (the default)")
     parser.add_argument("--pdf", action="store_true", help="also write a PDF (vector, printed by the browser)")
-    parser.add_argument("--files", action="store_true", help="a folder of files (to put online) instead of one file: this file alone, linking to the others' .html; a site: each of its pages next to its .gl")
+    parser.add_argument("--files", action="store_true", help="a folder of files (to put online) instead of one file: this file alone, linking to the others' .html; a site: its pages in one folder, <site>_html next to it (or -o)")
     parser.add_argument("-o", "--output", help="a folder for the results, or the HTML file's path")
     parser.add_argument("--browser", help="the Chromium-family browser to use (found by itself otherwise)")
     parser.add_argument("--verbose", action="store_true", help="show the page's messages")
@@ -206,17 +206,11 @@ def main(argv):
         for line in res.get("log") or []:
             print(f"[page] {line}", file=sys.stderr)
         return 1
-    if res.get("files") is not None:  # a site (type:site): its pages, each where its .gl is (or under -o)
+    if res.get("files") is not None:  # a site (type:site): its pages in one folder, <site>_html next to it (or -o)
         if args.pdf:
             print("--pdf: not for a site (build its pages one by one)", file=sys.stderr)
-        root = project.parent
         for f in res["files"]:
-            target = Path(f["path"]).resolve()
-            if args.output:
-                try:
-                    target = out / target.relative_to(root)
-                except ValueError:
-                    target = out / Path(f["file"]).name
+            target = (out / f["file"]) if args.output else Path(f["path"]).resolve()
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(f["html"], encoding="utf-8")
             print(target)

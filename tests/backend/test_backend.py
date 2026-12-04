@@ -72,6 +72,9 @@ class CopyIntoProjectTest(TempDirTest):
 
     def test_side_files_stay_inside_the_project_folder(self):
         self.assertTrue(project_io.save_text_file(self.tmp, "macros.gl", "x")["success"])
+        made = os.path.join(self.tmp, "site_html")
+        self.assertTrue(project_io.save_text_file(made, "index.html", "x")["success"])  # the folder made
+        self.assertTrue(os.path.isfile(os.path.join(made, "index.html")))
         self.assertEqual(project_io.load_text_file(self.tmp, "macros.gl")["content"], "x")
         for bad in ("../escape.txt", "sub/dir.txt", "/etc/passwd", "..", ""):
             self.assertFalse(project_io.save_text_file(self.tmp, bad, "x")["success"], bad)

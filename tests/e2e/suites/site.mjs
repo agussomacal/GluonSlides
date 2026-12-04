@@ -2,8 +2,8 @@
 // together. Its .gl (.home, .section, .entry), the menu's rules
 // (core/site.js: addresses from each page, previous / next), the editor
 // (New site, its pages listed and opened, Add a page…, ×), the app's
-// Export HTML of the whole site (each page next to its .gl, with the
-// menu; a deck without), and `app.py build site.gl` (the real build).
+// Export HTML of the whole site (a folder next to it, site_html/, with
+// every page side by side and the links rewired; the menu, a deck without), and `app.py build site.gl` (the real build).
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,6 +37,8 @@ const TALK = `.project {The talk}
 .slide {One} id:1
 .element.text id:2 x:100 y:100 width:600 height:100
 	Talk
+.element.text id:3 x:100 y:500 width:600 height:100
+	See [the method](../method.gl)
 `;
 
 const browser = await launchBrowser();
@@ -318,16 +320,18 @@ check('…Esc: back to the site', await page.locator('#preview-overlay').count()
 await app(async () => { await (await import('/export/index.js')).projectExportHtml({ files: true }); });
 await page.waitForTimeout(300);
 const out_ = await app(() => ({ ...window.__files }));
-check('Export HTML says what it did', JSON.stringify(alerts) === JSON.stringify(['4 pages exported, each next to its .gl.']), JSON.stringify(alerts));
-const exported = ['/p/S/index.html', '/p/S/method.html', '/p/S/results.html', '/p/S/talks/talk.html'];
-check('Export HTML of a site: each file next to its .gl', exported.every(f => typeof out_[f] === 'string'), Object.keys(out_).filter(f => f.endsWith('.html')).join(', '));
-const method = out_['/p/S/method.html'] || '';
+check('Export HTML says what it did', JSON.stringify(alerts) === JSON.stringify(['4 pages exported to the folder site_html (next to the site\'s file): index.html, method.html, results.html, talk.html.']), JSON.stringify(alerts));
+const exported = ['index.html', 'method.html', 'results.html', 'talk.html'].map(f => `/p/S/site_html/${f}`);
+check('Export HTML of a site: one folder, site_html, every file side by side', exported.every(f => typeof out_[f] === 'string') && !('/p/S/method.html' in out_) && !('/p/S/talks/talk.html' in out_), Object.keys(out_).filter(f => f.endsWith('.html')).join(', '));
+const method = out_['/p/S/site_html/method.html'] || '';
+const talk = out_['/p/S/site_html/talk.html'] || '';
 check('a page: the menu, its own entry marked', /class="gl-site-nav"/.test(method) && /class="current" href="method\.html" aria-current="page">How we measured/.test(method) && /class="gl-site-title" href="index\.html">Lab notes/.test(method), (method.match(/<header class="gl-site-nav">.*?<\/header>/s) || [''])[0].slice(0, 400));
-check('tabs on top: the group a dropdown with its pages, marked; no previous / next', /<div class="gl-site-drop current"><button type="button" class="gl-site-tab"[^>]*>Results/.test(method) && /class="gl-site-menu"><a class="current" href="method\.html"/.test(method) && /class="gl-site-tab" href="talks\/talk\.html"[^>]*>Talks/.test(method) && !/<footer class="gl-site-pager"/.test(method), (method.match(/<header class="gl-site-nav">.*?<\/header>/s) || [''])[0].slice(0, 600));
-check('a page in a folder: addresses lead back up', /href="\.\.\/method\.html"/.test(out_['/p/S/talks/talk.html'] || '') === false && /class="gl-site-nav"/.test(out_['/p/S/talks/talk.html'] || '') === false && /GluonViewer/.test(out_['/p/S/talks/talk.html'] || ''), 'the deck: the slide viewer, no menu');
-check('a talk of the site: a corner link back to its home page', /class="gl-site-home" href="\.\.\/index\.html"[^>]*>⌂ Lab notes/.test(out_['/p/S/talks/talk.html'] || ''), '');
+check('tabs on top: the group a dropdown with its pages, marked; no previous / next', /<div class="gl-site-drop current"><button type="button" class="gl-site-tab"[^>]*>Results/.test(method) && /class="gl-site-menu"><a class="current" href="method\.html"/.test(method) && /class="gl-site-tab" href="talk\.html"[^>]*>Talks/.test(method) && !/<footer class="gl-site-pager"/.test(method), (method.match(/<header class="gl-site-nav">.*?<\/header>/s) || [''])[0].slice(0, 600));
+check('a talk: the slide viewer, no menu', !/class="gl-site-nav"/.test(talk) && /GluonViewer/.test(talk), '');
+check('a talk of the site: a corner link back to its home page (in the folder)', /class="gl-site-home" href="index\.html"[^>]*>⌂ Lab notes/.test(talk), (talk.match(/<a class="gl-site-home"[^>]*>/) || [''])[0]);
+check('a talk from a subfolder: its link to a page rewired to the folder (../method.gl -> method.html)', /href="method\.html"/.test(talk) && !/\.\.\/method\.html/.test(talk), (talk.match(/href="[^"]*method[^"]*"/g) || []).join(' '));
 check('links between pages point to the .html', /href="results\.html"/.test(method), '');
-check('the home page opened afterwards', JSON.stringify(await app(() => window.__systemOpened)) === '["/p/S/index.html"]', JSON.stringify(await app(() => window.__systemOpened)));
+check('the home page opened afterwards', JSON.stringify(await app(() => window.__systemOpened)) === '["/p/S/site_html/index.html"]', JSON.stringify(await app(() => window.__systemOpened)));
 
 // the menu as a list on the side (set in the site's pane, nothing selected): previous / next
 await page.keyboard.press('Escape');
@@ -337,7 +341,7 @@ await page.waitForTimeout(200);
 check('the pane sets the menu: written in the file', await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().includes('.menu place:side')), '');
 await app(async () => { await (await import('/export/index.js')).projectExportHtml({ files: true }); });
 await page.waitForTimeout(300);
-const sideOut = await app(() => ({ method: window.__files['/p/S/method.html'] || '', index: window.__files['/p/S/index.html'] || '' }));
+const sideOut = await app(() => ({ method: window.__files['/p/S/site_html/method.html'] || '', index: window.__files['/p/S/site_html/index.html'] || '' }));
 check('the side menu: a list with the groups as headings, its own page marked', /<aside class="gl-site-side">/.test(sideOut.method) && /class="gl-site-section">Results<\/div><a class="current" href="method\.html"/.test(sideOut.method) && !/<header class="gl-site-nav"/.test(sideOut.method), (sideOut.method.match(/<aside class="gl-site-side">.*?<\/aside>/s) || [''])[0].slice(0, 400));
 check('the side menu: previous and next', /class="prev" href="index\.html">← Welcome/.test(sideOut.method) && /class="next" href="results\.html">Results →/.test(sideOut.method), (sideOut.method.match(/<footer class="gl-site-pager">.*?<\/footer>/s) || [''])[0]);
 check('the side menu: the home page has no previous', !/class="prev"/.test(sideOut.index) && /class="next" href="method\.html"/.test(sideOut.index), '');
@@ -375,7 +379,7 @@ await page.selectOption('.properties-sidebar [data-site-prop="menu"]', 'none');
 await page.waitForTimeout(200);
 await app(async () => { await (await import('/export/index.js')).projectExportHtml({ files: true }); });
 await page.waitForTimeout(300);
-const noneOut = await app(() => window.__files['/p/S/method.html'] || '');
+const noneOut = await app(() => window.__files['/p/S/site_html/method.html'] || '');
 check('no menu: none on the pages', !/gl-site-nav|gl-site-side|gl-site-pager/.test(noneOut.replace(/<style>[\s\S]*?<\/style>/g, '')), '');
 await page.selectOption('.properties-sidebar [data-site-prop="menu"]', 'top');
 await page.waitForTimeout(200);
@@ -405,9 +409,10 @@ mkdirSync(join(dir, 'talks'));
 Object.entries({ 'site.gl': SITE, 'index.gl': INDEX, 'method.gl': METHOD.replace('results.gl)', 'results.gl) and [nothing](gone.gl)'), 'results.gl': RESULTS, 'talks/talk.gl': TALK })
     .forEach(([f, t]) => writeFileSync(join(dir, f), t));
 const res = spawnSync(PYTHON, [join(REPO_DIR, 'app.py'), 'build', join(dir, 'site.gl'), '--files', '--browser', chromePath()], { encoding: 'utf-8', timeout: 240000 });
-const built = ['index.html', 'method.html', 'results.html', 'talks/talk.html'].map(f => existsSync(join(dir, f)));
-check('build: every page of the site, next to its .gl', res.status === 0 && built.every(Boolean), `${res.status} ${JSON.stringify(built)} ${(res.stderr || '').slice(0, 300)}`);
-check('build: with the menu', existsSync(join(dir, 'results.html')) && /class="current" href="results\.html"/.test(readFileSync(join(dir, 'results.html'), 'utf-8')), '');
+const built = ['index.html', 'method.html', 'results.html', 'talk.html'].map(f => existsSync(join(dir, 'site_html', f)));
+check('build --files: every page of the site in site_html/', res.status === 0 && built.every(Boolean), `${res.status} ${JSON.stringify(built)} ${(res.stderr || '').slice(0, 300)}`);
+check('build: with the menu', existsSync(join(dir, 'site_html', 'results.html')) && /class="current" href="results\.html"/.test(readFileSync(join(dir, 'site_html', 'results.html'), 'utf-8')), '');
+check('build --files: nothing written next to the .gl files', !existsSync(join(dir, 'method.html')) && !existsSync(join(dir, 'talks', 'talk.html')), '');
 check('build --files: a broken link in a page reported', /warning: method\.gl: link: .*gone\.gl: no such file/.test(res.stderr || ''), (res.stderr || '').slice(0, 400));
 const resOne = spawnSync(PYTHON, [join(REPO_DIR, 'app.py'), 'build', join(dir, 'site.gl'), '--browser', chromePath()], { encoding: 'utf-8', timeout: 240000 });
 const siteHtml = existsSync(join(dir, 'site.html')) ? readFileSync(join(dir, 'site.html'), 'utf-8') : '';

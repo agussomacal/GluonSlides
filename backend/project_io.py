@@ -65,11 +65,14 @@ def _file_in_folder(folder_path, filename):
 
 
 def save_text_file(folder_path, filename, content):
+    """Save a text file in a folder, made if it isn't there (a site's export folder)."""
     if not folder_path:
         return {"success": False, "error": "No folder path provided"}
     try:
-        return write_file(_file_in_folder(folder_path, filename), content)
-    except ValueError as e:
+        path = _file_in_folder(folder_path, filename)
+        os.makedirs(folder_path, exist_ok=True)
+        return write_file(path, content)
+    except (ValueError, OSError) as e:
         return {"success": False, "error": str(e)}
 
 
