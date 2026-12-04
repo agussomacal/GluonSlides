@@ -1,0 +1,70 @@
+// ============================================================
+// core/gl/doctypes.js — Document types: what kind of document a .gl
+// file is (`.project {Name} type:slides`). The language itself (the
+// header, variables, palette, styles, defaults, macros, layouts and the
+// elements) is the same for every type; a type adds the directives that
+// hold the elements (for slides: .master, .section, .slide, .notes) and
+// says how they are read and written. core/gl/glformat.js asks the type
+// of each file; types/<name>/lang.js define them (types/index.js
+// registers them). No state, no DOM.
+//
+// DOCUMENT TYPE CONTRACT — registerDocType({
+//   name           'slides' (written in the file), aliases: ['slide']
+//   label          for messages ("slides")
+//   directives     the words it adds: ['master', 'section', 'slide', 'notes']
+//   bodyDirectives those of them followed by an indented text: ['notes']
+//   start(project) adds its own empty containers to a project being read
+//   directive(ctx, d)  reads one of its directives d = { kind, braceArg,
+//                  params, lineNo }; returns null, or what owns the
+//                  indented lines that follow: an element, or
+//                  bodyText(fn) (fn gets the lines as one text).
+//                  ctx.container is where the next .element lines go
+//                  (set it; null: none), ctx.project the project.
+//   finish(project, lines)  checks the result (throws a readable error)
+//   write(project, h)  its lines, after the header and the language's
+//                  own blocks; h has the format's helpers (elements,
+//                  braceArg, param, indentBody, withGlueSizes)
+// })
+// ============================================================
+
+const TYPES = new Map();
+const ALIASES = new Map();
+
+export const DEFAULT_DOC_TYPE = 'slides';
+
+const REQUIRED = ['name', 'directives', 'start', 'directive', 'finish', 'write'];
+
+export function registerDocType(def) {
+    for (const key of REQUIRED) {
+        if (def[key] === undefined) throw new Error(`Document type '${def.name || '?'}' is missing ${key}`);
+    }
+    if (TYPES.has(def.name)) throw new Error(`Document type '${def.name}' is registered twice`);
+    TYPES.set(def.name, def);
+    [def.name, ...(def.aliases || [])].forEach(a => ALIASES.set(a, def.name));
+}
+
+/** The type of that name (or alias), else null. */
+export function getDocType(name) {
+    const canonical = ALIASES.get(String(name || DEFAULT_DOC_TYPE));
+    return canonical ? TYPES.get(canonical) : null;
+}
+
+export function docTypes() {
+    return [...TYPES.values()];
+}
+
+/** Every directive word some type adds (for the parser and the code editor's colours). */
+export function docTypeDirectives() {
+    return [...new Set(docTypes().flatMap(t => t.directives))];
+}
+
+/** Those followed by an indented text (a slide's .notes). */
+export function docTypeBodyDirectives() {
+    return [...new Set(docTypes().flatMap(t => t.bodyDirectives || []))];
+}
+
+/** The owner of a directive's indented lines when they are a plain text (notes). */
+export const BODY_TEXT = '__body_text__';
+export function bodyText(set) {
+    return { type: BODY_TEXT, set };
+}

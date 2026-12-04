@@ -6,13 +6,26 @@
 // inline/display math) while preserving original whitespace/tabs.
 // ============================================================
 
-const STRUCTURAL_DIRECTIVES = new Set(['project', 'section', 'master', 'slide', 'notes', 'function', 'var', 'vars', 'import', 'define', 'defaults', 'palette', 'style']);
-const DIRECTIVE_HEAD_RE = /^\.(project|section|master|slide|notes|element|macro|function|vars|var|import|define|defaults|palette|style)(?:\.([a-zA-Z0-9_-]+))?(?=\s|$|\{)/;
+// The language's own directives; a document type adds its own (slides: .master, .section,
+// .slide, .notes), given by setDocumentDirectives (the app passes core/gl/doctypes.js's).
+const LANGUAGE_STRUCTURAL = ['project', 'function', 'var', 'vars', 'import', 'define', 'defaults', 'palette', 'style', 'layout'];
+let STRUCTURAL_DIRECTIVES;
+let DIRECTIVE_HEAD_RE;
+let BODY_DIRECTIVE_RE; // lines after these directives are an element body (text, points, children)
+
+/**
+ * The directives the document types add (words), and those of them whose
+ * indented lines are a body (a slide's .notes). Until called: the slides type's.
+ */
+export function setDocumentDirectives(words, bodyWords = []) {
+    STRUCTURAL_DIRECTIVES = new Set([...LANGUAGE_STRUCTURAL, ...words]);
+    DIRECTIVE_HEAD_RE = new RegExp(`^\\.(${['element', 'macro', ...STRUCTURAL_DIRECTIVES].join('|')})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
+    BODY_DIRECTIVE_RE = new RegExp(`^\\.(element|macro|define)[.\\s{]|^\\.(${['define', ...bodyWords].join('|')})$`);
+}
+setDocumentDirectives(['section', 'master', 'slide', 'notes'], ['notes']);
 const OVERRIDE_HEAD_RE = /^::[A-Za-z][\w-]*/;   // ::name inside a .macro.* instance
 // Lines of settings inside a body: a plot's layers, a table's and columns' parts.
 const SUB_HEAD_RE = /^\.(curve|fill|parametric|vline|hline|point|text|points|line|hist|bar|heatmap|contour|quiver|column|data|widths|row|col|cell)(?=\s|$)/;
-// Lines after these directives are an element body (text, points, children).
-const BODY_DIRECTIVE_RE = /^\.(element|macro|define)[.\s{]|^\.(define|notes)$/;
 
 function tokenizeParamsSegment(segment) {
     const tokens = [];

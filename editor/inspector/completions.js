@@ -22,8 +22,9 @@ import { LAYERS, paramOf } from '../../core/plotSchema.js';
 import { formulaNames } from '../../core/liveEngine.js';
 import { allVariables } from '../../core/variables.js';
 import { dataTable } from '../../core/plotData.js';
+import { docTypes } from '../../core/gl/doctypes.js';
 
-const PROJECT_PARAMS = ['version', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid', 'author', 'date'];
+const PROJECT_PARAMS = ['type', 'version', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid', 'author', 'date'];
 
 // Known values for enumerated parameters.
 const VALUES = {
@@ -46,6 +47,7 @@ const VALUES = {
     fontFamily: ['sans-serif', 'serif', 'monospace'],
     borderStyle: ['solid', 'dashed', 'dotted', 'none'],
     citestyle: ['numeric', 'authoryear'],
+    get type() { return docTypes().map(t => t.name); }, // the document types (core/gl/doctypes.js)
 };
 const COLOR_KEYS = new Set(['bg', 'borderCol', 'fontColor', 'stroke', 'fill']);
 

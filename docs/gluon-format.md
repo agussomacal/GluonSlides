@@ -20,7 +20,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 ```gl
 # Gluon slide project — saved by GluonSlides
 .import {macros.gl}
-.project {My Talk} version:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
+.project {My Talk} type:slides version:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
 .palette primary:#1d4ed8 accent:#f59e0b dark:#0f172a light:#f1f5f9
 .defaults.text fontFamily:"EB Garamond" fontSize:36 fontColor:@dark
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left
@@ -90,7 +90,7 @@ Paths in the `.gl` file (`filePath`, `.data`, `.import`, `![](…)`) are relativ
 The header. One per file.
 
 ```gl
-.project {My Talk} version:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
+.project {My Talk} type:slides version:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
 
 .slide {One} id:1
 ```
@@ -98,6 +98,7 @@ The header. One per file.
 | Parameter | Values | Default | Meaning |
 |---|---|---|---|
 | `{…}` | text | `Untitled Project` | the project's name (`\presentationtitle`) |
+| `type` | `slides` (also `slide`) | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
 | `version` | `2` | `2` | format version |
 | `width`, `height` | pixels | `1920`, `1080` | slide size |
 | `grid` | pixels, `0` = off | `20` | the editor's snapping grid |

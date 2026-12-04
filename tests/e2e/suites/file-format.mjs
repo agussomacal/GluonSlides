@@ -152,6 +152,29 @@ check('error for element before any slide', /before any \.slide/.test(bad.error 
     check('a text emptied in a macro instance stays empty (body:"")', macro.body === '' && /::title body:""/.test(macro.line || ''), JSON.stringify(macro));
 }
 
+// ---------- document types (core/gl/doctypes.js): .project … type:slides ----------
+const typed = await page.evaluate(async () => {
+    const m = await import('/core/gl/glformat.js');
+    const D = await import('/core/gl/doctypes.js');
+    const tryParse = (t) => { try { return m.parseGl(t); } catch (e) { return { error: e.message }; } };
+    const plain = tryParse('.project {P}\n.slide {S} id:1\n');
+    const alias = tryParse('.project {P} type:slide\n.slide {S} id:1\n');
+    const board = tryParse('.project {B} type:board\n.board {Plane}\n');
+    const stray = tryParse('.project {P}\n.element.shape id:2 x:0 y:0 width:10 height:10\n');
+    const state = await import('/core/state.js');
+    state.applyProjectData(plain);
+    const saved = state.serializeProject();
+    return {
+        types: D.docTypes().map(t => t.name), plain: plain.docType, alias: alias.docType, board: board.error, stray: stray.error,
+        header: saved.split('\n').find(l => l.startsWith('.project')),
+        reread: m.parseGl(saved).docType,
+    };
+});
+check('document types: slides registered; no type: means slides; type:slide is the same', JSON.stringify(typed.types) === '["slides"]' && typed.plain === 'slides' && typed.alias === 'slides', JSON.stringify(typed));
+check('type:slides is written first in the header and read back', /^\.project \{P\} type:slides version:2 /.test(typed.header) && typed.reread === 'slides', typed.header);
+check('an unknown type: a clear message, not a parse error', /“board” document \(type:board\); this version of GluonSlides reads slides only/.test(typed.board || ''), typed.board);
+check('an element before any container names the type\'s container', /appears before any \.slide/.test(typed.stray || ''), typed.stray);
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

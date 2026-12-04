@@ -9,20 +9,43 @@
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
 import { parseLayouts, serializeLayout, initLayouts, sizedByGlue } from '../layouts.js';
 import {ElementRegistry} from '../registry.js';
+import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, DEFAULT_DOC_TYPE } from './doctypes.js';
 
 export const GL_FORMAT_VERSION = 2;
 
 const BODY_INDENT = '\t';
-// Holder returned for a .notes block so parseBlock hands it the body.
-const NOTES_TYPE = '__slide_notes__';
-const PROJECT_PARAMS = ['version', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid'];
+const PROJECT_PARAMS = ['type', 'version', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid'];
 /** Header values written only when set: shown by the \author and \date fields. */
 export const PROJECT_TEXT_PARAMS = ['author', 'date'];
 /** Display equations follow the text's alignment (written only then; centred otherwise). */
 const EQUATIONS_PARAM = 'equations';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
-const DIRECTIVE_RE = /^\.(project|section|master|slide|notes|element|import|define|macro|defaults|palette|style|vars|layout)(?:\.([a-zA-Z0-9_-]+))?(?=\s|$|\{)/;
+// the language's own directives; each document type adds its own (core/gl/doctypes.js)
+const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'style', 'vars', 'layout'];
+let directiveRe = null;
+let directiveWords = '';
+function DIRECTIVE_RE() {
+    const words = [...LANGUAGE_DIRECTIVES, ...docTypeDirectives()].join('|');
+    if (words !== directiveWords) {
+        directiveWords = words;
+        directiveRe = new RegExp(`^\\.(${words})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
+    }
+    return directiveRe;
+}
+
+/** The document type a .gl text declares (.project … type:slides), before reading it. */
+function declaredDocType(rawLines) {
+    const line = rawLines.find(l => /^\.project(?=\s|$|\{)/.test(l));
+    const m = line && line.match(/\stype:("([^"]*)"|\S+)/);
+    const name = m ? (m[2] !== undefined ? m[2] : m[1]) : DEFAULT_DOC_TYPE;
+    const type = getDocType(name);
+    if (!type) {
+        const known = docTypes().map(t => t.name).join(', ') || 'none';
+        throw new Error(`This file is a “${name}” document (type:${name}); this version of GluonSlides reads ${known} only.`);
+    }
+    return type;
+}
 
 const DEFAULT_NUMERIC_PROPS = new Set(['x', 'y', 'width', 'height', 'fontSize', 'borderWidth']);
 const COMMON_ELEMENT_PROPS = [
@@ -201,7 +224,10 @@ export function serializeGl(project) {
     lines.push('# Gluon slide project — saved by GluonSlides');
     lines.push('# Indented lines after an .element.* directive form its body.');
 
+    const docType = getDocType(project.docType) || getDocType(DEFAULT_DOC_TYPE);
+    if (!docType) throw new Error('No document type is registered (types/index.js)');
     const headerParams = {
+        type: docType.name,
         version: GL_FORMAT_VERSION,
         width: project.slideWidth,
         height: project.slideHeight,
@@ -263,34 +289,14 @@ export function serializeGl(project) {
         lines.push(...serializeGlDefine(def));
     });
 
-    // Master slides: drawn under the slides (core/masters.js).
-    (working.masters || []).forEach(m => {
-        lines.push('');
-        lines.push(`.master {${encodeBraceArg(m.name)}} id:${encodeParamValue(m.id ?? '')}${m.layouts ? ` layouts:${encodeParamValue(m.layouts)}` : ''}`);
-        lines.push(...withGlueSizes(m, working.masters, () => serializeGlElements(m.elements)));
-    });
-
-    let section = '';
-    (working.slides || []).forEach(slide => {
-        const title = slide.title ? ` {${encodeBraceArg(slide.title)}}` : '';
-        // Sections: `.section {Name}` before the first slide of each one
-        // (a bare `.section` ends the previous one).
-        if ((slide.section || '') !== section) {
-            section = slide.section || '';
-            lines.push('');
-            lines.push(section ? `.section {${encodeBraceArg(section)}}` : '.section');
-        }
-        lines.push('');
-        const master = slide.master ? ` master:${encodeParamValue(slide.master)}` : '';
-        const layout = slide.layout ? ` layout:${encodeParamValue(slide.layout)}${Object.entries(slide.layoutParams || {}).map(([k, v]) => ` ${k}:${encodeParamValue(v)}`).join('')}` : '';
-        lines.push(`.slide${title} id:${encodeParamValue(slide.id ?? '')}${master}${layout}`);
-        // Speaker notes: an indented block right after the .slide line.
-        if (typeof slide.notes === 'string' && slide.notes.trim() !== '') {
-            lines.push('.notes');
-            lines.push(slide.notes.replace(/\s+$/, '').split('\n').map(indentBodyLine).join('\n'));
-        }
-        lines.push(...withGlueSizes(slide, working.masters || [], () => serializeGlElements(slide.elements)));
-    });
+    // The document type's own blocks (for slides: the masters, then the slides).
+    lines.push(...docType.write(working, {
+        elements: serializeGlElements,
+        braceArg: encodeBraceArg,
+        param: encodeParamValue,
+        indentBody: (text) => text.split('\n').map(indentBodyLine).join('\n'),
+        withGlueSizes,
+    }));
 
     return lines.join('\n') + '\n';
 }
@@ -428,23 +434,24 @@ export function parseGl(text) {
         gridSize: 20,
         isDarkMode: false,
         nextId: 1,
-        slides: [],
-        masters: [],
     };
-    let currentSlide = null;
-    let section = ''; // set by .section, applies to the following slides
     const rawLines = normalizeGlText(text).split('\n');
+    const docType = declaredDocType(rawLines);
+    project.docType = docType.name;
+    docType.start(project);
+    // where the next .element lines go (a slide, a master…: set by the document type)
+    const ctx = { project, container: null };
     const library = { imports: [], defines: [] };
 
     parseBlock(rawLines, 0, ({ kind, subtype, braceArg, params, lineNo }) => {
         const libraryItem = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
         if (libraryItem !== undefined) {
-            currentSlide = null; // elements after a .define need a new .slide
+            ctx.container = null; // elements after a .define need a new .slide
             return libraryItem;
         }
         if (kind === 'project') {
             applyProjectParams(project, braceArg.value, params);
-            currentSlide = null;
+            ctx.container = null;
             return null;
         }
         if (kind === 'vars') {
@@ -459,7 +466,7 @@ export function parseGl(text) {
                     project.vars[k] = v !== '' && Number.isFinite(n) ? n : `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
                 }
             }
-            currentSlide = null;
+            ctx.container = null;
             return null;
         }
         if (kind === 'definition') {
@@ -467,12 +474,12 @@ export function parseGl(text) {
             project.vars = project.vars || {};
             const v = braceArg.value;
             project.vars[subtype] = v !== '' && /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(v) ? Number(v) : v; // a number: as a number
-            currentSlide = null;
+            ctx.container = null;
             return null;
         }
         if (kind === 'palette') {
             project.palette = Object.entries(params).map(([name, color]) => ({ name, color }));
-            currentSlide = null;
+            ctx.container = null;
             return null;
         }
         if (kind === 'style') {
@@ -487,7 +494,7 @@ export function parseGl(text) {
             }
             project.styles = project.styles || {};
             project.styles[subtype] = { ...(project.styles[subtype] || {}), [braceArg.value]: typed };
-            currentSlide = null;
+            ctx.container = null;
             return null;
         }
         if (kind === 'defaults') {
@@ -499,54 +506,18 @@ export function parseGl(text) {
                 typed[k] = spec.numericProps.has(k) && Number.isFinite(n) ? n : v;
             }
             project.defaults = { ...(project.defaults || {}), [subtype]: { ...((project.defaults || {})[subtype] || {}), ...typed } };
-            currentSlide = null;
+            ctx.container = null;
             return null;
         }
-        if (kind === 'section') {
-            section = braceArg.value || '';
-            currentSlide = null;
-            return null;
+        if (docType.directives.includes(kind)) return docType.directive(ctx, { kind, subtype, braceArg, params, lineNo });
+        if (docTypeDirectives().includes(kind)) {
+            throw new Error(`Line ${lineNo}: .${kind} isn't part of a ${docType.label || docType.name} project`);
         }
-        if (kind === 'master') {
-            const parsedId = Number(params.id);
-            currentSlide = {
-                id: Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null,
-                name: braceArg.value || `Master ${project.masters.length + 1}`,
-                elements: [],
-            };
-            if (params.layouts) currentSlide.layouts = params.layouts; // the layouts it offers first
-            project.masters.push(currentSlide);
-            return null;
-        }
-        if (kind === 'slide') {
-            const parsedId = params.id !== undefined && params.id !== ''
-                ? (Number.isFinite(Number(params.id)) ? Number(params.id) : params.id)
-                : project.slides.length + 1;
-            currentSlide = {
-                id: parsedId,
-                title: braceArg.value || `Slide ${project.slides.length + 1}`,
-                elements: [],
-            };
-            if (section) currentSlide.section = section;
-            if (params.master) currentSlide.master = params.master;
-            // a layout (core/layouts.js), and its parameters as this slide changes them (split:40)
-            if (params.layout) {
-                currentSlide.layout = params.layout;
-                const own = Object.fromEntries(Object.entries(params).filter(([k]) => !['id', 'master', 'layout'].includes(k)));
-                if (Object.keys(own).length) currentSlide.layoutParams = own;
-            }
-            project.slides.push(currentSlide);
-            return null;
-        }
-        if (kind === 'notes') {
-            if (!currentSlide) throw new Error(`Line ${lineNo}: .notes must follow a .slide line`);
-            return { type: NOTES_TYPE, slide: currentSlide };
-        }
-        if (!currentSlide) {
-            throw new Error(`Line ${lineNo}: .${kind}.${subtype ?? '?'} appears before any .slide`);
+        if (!ctx.container) {
+            throw new Error(`Line ${lineNo}: .${kind}.${subtype ?? '?'} appears before any .${docType.container || 'slide'}`);
         }
         const el = buildElementFromDirective(kind, subtype, params, lineNo);
-        currentSlide.elements.push(el);
+        ctx.container.elements.push(el);
         return el;
     });
     project.imports = library.imports;
@@ -558,14 +529,7 @@ export function parseGl(text) {
     project.vars = project.vars || {};
     if (project.palette === undefined) project.palette = null; // project uses the starter palette
 
-    if (project.slides.length === 0) {
-        const preview = rawLines
-            .map(l => l.trim())
-            .filter(Boolean)
-            .slice(0, 5)
-            .join(' | ');
-        throw new Error(`No .slide found in project file. Seen lines: ${preview || '(none)'}`);
-    }
+    docType.finish(project, rawLines);
 
     normalizeUniqueIds(project);
     return project;
@@ -684,7 +648,7 @@ function buildElementFromDirective(kind, subtype, params, lineNo) {
 /** Directive match for a line, but only at column 0 (indented = body). */
 function matchTopLevelDirective(line) {
     if (/^[ \t]/.test(line)) return null;
-    return line.replace(/^\p{Cf}+/u, '').match(DIRECTIVE_RE);
+    return line.replace(/^\p{Cf}+/u, '').match(DIRECTIVE_RE());
 }
 
 /**
@@ -764,11 +728,7 @@ function hasMoreBodyLines(rawLines, startIndex) {
 function flushBody(element, bodyLines, bodyStartLine = 0) {
     if (!element || !bodyLines) return;
     if (element.type === LAYOUT_TYPE) { element.body = bodyLines.join('\n'); return; }
-    if (element.type === NOTES_TYPE) {
-        const notes = bodyLines.join('\n').replace(/^\n+|\s+$/g, '');
-        if (notes) element.slide.notes = notes;
-        return;
-    }
+    if (element.type === BODY_TEXT) { element.set(bodyLines.join('\n')); return; }
     let leading = 0;
     while (bodyLines.length && bodyLines[0] === '') {
         bodyLines.shift();
@@ -870,7 +830,7 @@ export function looksLikeGl(content) {
     for (const line of lines) {
         const t = line.trim();
         if (t === '' || t.startsWith('#')) continue;
-        return !t.startsWith('{') && DIRECTIVE_RE.test(t);
+        return !t.startsWith('{') && DIRECTIVE_RE().test(t);
     }
     return false;
 }

@@ -11,10 +11,16 @@ index.html, style.css, text-styles.css
 
 layouts/default.gl  the slide layouts that come with the app (read at start by core/layouts.js)
 
+types/              document types (.project … type:slides): the directives that hold the elements
+  index.js          one import per type
+  slides/lang.js    slides: .master, .section, .slide, .notes, read and written (no state, no DOM)
+
 core/               the model and what works on it (no editor UI)
   state.js          app state, undo/redo, autosave, the .gl <-> state boundary
   registry.js       element plugin registry + contract validation
   gl/glformat.js    the .gl format: serializer and parser, driven by each element's gl block
+                    and by the file's document type
+  gl/doctypes.js    the document type registry and its contract
   render.js         shared styling, Markdown/KaTeX rendering, grid
   textCommands.js   \textcolor, \highlight, \textbf ... and text macros in text
   fields.js         \slidenumber, \sectiontitle, \tableofcontents ...
@@ -117,6 +123,12 @@ tests/              e2e/ (the editor in headless Chrome), backend/ (Python unitt
 ```
 
 The in-memory model is plain JS objects; `.gl` is a projection applied only at the file boundary (`serializeProject` / `deserializeProject`), which keeps rendering, selection, and history logic format-agnostic. Element modules mostly talk to the editor through DOM events (`slide-content-changed`, `slide-thumbnail-changed`); the imports they still make of `editor/` and `ui/` are listed below, to be removed. Importers return the same slide and element dicts as the editor's state (`backend/importers/model.py`); the page gives ids to the elements that have none and writes the `.gl` file.
+
+## Document types
+
+A `.gl` file says what kind of document it is: `.project {Talk} type:slides` (no `type` means slides). The language is shared: the header, variables, palette, defaults, styles, macros, layouts and every element read and write the same way whatever the type. A type adds the directives that hold the elements and says how they are read and written; for slides, `types/slides/lang.js`: `.master`, `.section`, `.slide` and `.notes`. `core/gl/glformat.js` reads the type from the `.project` line first, then hands those directives to it, and asks it to write its part after the language's own blocks. The contract is at the top of `core/gl/doctypes.js`; `types/index.js` registers the types (one import each), and the source view colours their directives (`setDocumentDirectives` in `tokenizer.js`). A file whose type isn't registered is refused with a message naming it.
+
+So far the editor itself is the slides editor: a second type (a board, a long page, a dashboard) needs its own editor parts too, which later steps of the refactoring make possible.
 
 ## Import rules
 

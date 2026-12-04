@@ -18,9 +18,11 @@ const PURE = [ // no global state, no DOM: they will move into packages as they 
     'core/liveEngine.js', 'core/mplEngine.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
     'core/arrange.js', 'core/steps.js', 'core/registry.js', 'core/shortcuts.js', 'core/gl/glformat.js',
     'editor/inspector/tokenizer.js', 'editor/inspector/glNavigation.js',
+    'core/gl/doctypes.js', 'types/slides/lang.js',
 ];
 const RULES = [
-    { name: 'core/ does not import the editor, the interface, elements or exports', from: /^core\//, not: [/^editor\//, /^ui\//, /^elements\//, /^export\//, /^present\//] },
+    { name: 'core/ does not import the editor, the interface, elements, exports or document types', from: /^core\//, not: [/^editor\//, /^ui\//, /^elements\//, /^export\//, /^present\//, /^types\//] },
+    { name: 'a document type\'s language (types/*/lang.js) uses core/gl/ only', from: /^types\/[^/]+\/lang\.js$/, not: [/^(?!core\/gl\/)/] },
     { name: 'elements/ do not import the interface or the editor', from: /^elements\//, not: [/^ui\//, /^editor\//] },
     { name: 'export/ uses core/ only', from: /^export\//, not: [/^editor\//, /^ui\//, /^elements\//] },
     { name: 'present/ (the viewer) imports nothing of the app', from: /^present\//, not: [/^(core|editor|ui|elements|export)\//] },
@@ -35,7 +37,7 @@ const KNOWN = readFileSync(join(REPO_DIR, 'tests', 'e2e', 'architecture-known.tx
     .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
 
 // ---------- the import graph ----------
-const FOLDERS = ['core', 'editor', 'elements', 'export', 'ui', 'present'];
+const FOLDERS = ['core', 'editor', 'elements', 'export', 'ui', 'present', 'types'];
 const files = [];
 const walk = (dir) => readdirSync(join(REPO_DIR, dir)).forEach(f => {
     const rel = join(dir, f);

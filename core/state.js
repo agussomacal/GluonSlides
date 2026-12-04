@@ -66,6 +66,7 @@ export const state = {
     rawBib: '',
     bibEntries: {},
     citestyle: 'numeric',
+    docType: 'slides', // what kind of document (core/gl/doctypes.js): .project … type:slides
     _citationOrder: [],
 
     projectPath: null,
@@ -491,6 +492,7 @@ export function currentSnapshot() {
         isDarkMode: state.isDarkMode,
         nextId: state.nextId,
         citestyle: state.citestyle,
+        docType: state.docType,
         rawTexMacros: state.rawTexMacros,
         imports: state.imports,
         macros: state.macros,
@@ -513,6 +515,7 @@ export function currentSnapshot() {
 export function serializeProject() {
     return serializeGl({
         projectName: state.projectName,
+        docType: state.docType,
         citestyle: state.citestyle,
         imports: state.imports,
         macros: Object.values(state.macros).filter(m => m.source === 'project'),
@@ -608,6 +611,7 @@ export function applyProjectData(data, { resetSelection = true } = {}) {
     state.gridSize = num(data.gridSize, DEFAULT_GRID_SIZE);
     state.isDarkMode = !!data.isDarkMode;
     state.citestyle = data.citestyle === 'authoryear' ? 'authoryear' : 'numeric';
+    state.docType = data.docType || 'slides';
     state.nextId = Math.max(1, num(data.nextId, 1));
     state.author = data.author || '';
     state.date = data.date || '';

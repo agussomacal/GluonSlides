@@ -33,6 +33,8 @@ import { syncProjectChrome } from '../../core/render.js';
 import { hydrateFigures } from '../../elements/figure/figure.js';
 import { renderEditor } from '../editor.js';
 import { createGlCodeEditor } from './codeEditor.js';
+import { setDocumentDirectives } from './tokenizer.js';
+import { docTypeDirectives, docTypeBodyDirectives } from '../../core/gl/doctypes.js';
 import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue, definitionRefAt } from './glNavigation.js';
 import {
     getSettings,
@@ -163,6 +165,8 @@ function buildDrawer() {
         </div>`;
     document.body.appendChild(drawer);
 
+    // the document types' own directives (.slide, .master…) coloured as directives
+    setDocumentDirectives(docTypeDirectives(), docTypeBodyDirectives());
     editor = createGlCodeEditor(drawer.querySelector('.gl-code-editor'), {
         tabSize: getSettings().tabSize,
         onApplyShortcut: () => applyNow({ silentOnError: false }),
