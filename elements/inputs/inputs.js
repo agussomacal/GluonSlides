@@ -23,32 +23,21 @@ import { state, activeElements, markDirty, pyApi, flashSaveIndicator } from '../
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { CheckboxLang, NumberboxLang, TextboxLang, ChoiceLang } from './inputs.lang.js';
-import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
-import { fontStack } from '../../core/fonts.js';
-import { resolveColor } from '../../core/colors.js';
+import { CheckboxRender, NumberboxRender, TextboxRender, ChoiceRender } from './inputs.render.js';
+import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../../ui/colorPicker.js';
 import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
-import { allVariables, setLiveValue, inputStart, choiceOptions, fileOptions } from '../../core/variables.js';
+import { allVariables, setLiveValue, choiceOptions, fileOptions } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 
 function redrawCanvasLater() {
     import('../../editor/editor.js').then(m => m.redrawCanvas());
 }
 
-/** Label + control, laid out in the box. */
-function frame(el, control, { column = false } = {}) {
-    const fs = Number(el.fontSize) || 28;
-    const label = el.label ? `<span class="gl-input-label">${renderMarkdownAndKatexToString({ content: el.label })}</span>` : '';
-    return `<div class="gl-input" style="position:absolute; inset:0; display:flex; ${column ? 'flex-direction:column; align-items:stretch;' : 'align-items:center;'} gap:${fs * 0.4}px; font-size:${fs}px;">${label}${control}</div>`;
-}
-
 /** On the canvas the control works: the variable follows (not saved); let go, the canvas redrawn. */
 function bindOnCanvas(domEl, ctx) {
     const nodes = domEl.querySelectorAll('[data-glinput]');
-    if (ctx.context !== 'canvas') {
-        nodes.forEach(n => { n.disabled = true; n.style.pointerEvents = 'none'; });
-        return;
-    }
+    if (ctx.context !== 'canvas') return; // drawn disabled (inputs.render.js)
     bindSliders(domEl, {}, (name, v) => {
         setLiveValue(name, v);
         const canvas = document.getElementById('slide-canvas');
@@ -58,8 +47,6 @@ function bindOnCanvas(domEl, ctx) {
     nodes.forEach(n => n.addEventListener('change', () => { if (hasFormulas()) requestAnimationFrame(redrawCanvasLater); }));
 }
 
-const accentStyle = (el) => `accent-color:${escapeHtml(resolveColor(el.accent) || el.accent || '#2563eb')};`;
-const current = (el) => { const v = allVariables()[el.var]; return v === undefined ? inputStart(el) : v; };
 const field = (el, key, label, type = 'text', extra = '') => `
     <div class="prop-group">
         <label>${label}</label>
@@ -75,27 +62,13 @@ const styleFields = (el) => `
     </div>`;
 const hint = (el, what) => `<p class="prop-hint">${what} In formulas <code>${escapeHtml(el.var || 'x')}</code>, in text <code>.${escapeHtml(el.var || 'x')}</code>. Using it on the canvas or while presenting doesn't change the file; <em>Starts at</em> does.</p>`;
 
-const exportStyle = (el) => `font-family:${fontStack(el.fontFamily)}; color:${el.fontColor};`;
-function renderBox(domEl, el) {
-    domEl.style.fontFamily = fontStack(el.fontFamily);
-    domEl.style.color = el.fontColor;
-}
-
 // ---------- checkbox ----------
-
-const checkboxMarkup = (el, on) => {
-    const fs = Number(el.fontSize) || 28;
-    const label = el.label ? renderMarkdownAndKatexToString({ content: el.label }) : '';
-    return `<label class="gl-input gl-checkbox" style="position:absolute; inset:0; display:flex; align-items:center; gap:${fs * 0.4}px; font-size:${fs}px; cursor:pointer;">
-        <input type="checkbox" data-glinput="${escapeHtml(el.var || 'show')}" data-gltype="bool" ${on ? 'checked' : ''} style="width:${fs * 0.9}px; height:${fs * 0.9}px; margin:0; ${accentStyle(el)}">
-        <span class="gl-input-label">${label}</span></label>`;
-};
 
 ElementRegistry.register({
     lang: CheckboxLang, label: 'Add Checkbox', icon: '☑️', className: 'element-checkbox', category: 'interactive',
-    renderDom(domEl, el, ctx) { renderBox(domEl, el); domEl.innerHTML = checkboxMarkup(el, Boolean(current(el))); bindOnCanvas(domEl, ctx); },
-    exportStyle,
-    exportInner: (el) => checkboxMarkup(el, Boolean(inputStart(el))),
+    renderDom(domEl, el, ctx) { CheckboxRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
+    exportStyle: CheckboxRender.exportStyle,
+    exportInner: CheckboxRender.exportInner,
     properties: (el) => `${commonFields(el)}
         <label class="prop-check"><input type="checkbox" data-prop="value" ${el.value === 'yes' ? 'checked' : ''}> Starts ticked</label>
         ${styleFields(el)}
@@ -104,14 +77,11 @@ ElementRegistry.register({
 
 // ---------- number box ----------
 
-const numberMarkup = (el, v) => frame(el, `<input type="number" data-glinput="${escapeHtml(el.var || 'n')}" data-gltype="number" value="${escapeHtml(v)}"${el.min !== undefined && el.min !== '' ? ` min="${el.min}"` : ''}${el.max !== undefined && el.max !== '' ? ` max="${el.max}"` : ''} step="${el.step || 'any'}"
-    style="flex:1; min-width:0; font:inherit; padding:0.1em 0.3em; border:1px solid currentColor; border-radius:0.2em; background:transparent; color:inherit; ${accentStyle(el)}">`);
-
 ElementRegistry.register({
     lang: NumberboxLang, label: 'Add Number box', icon: '🔢', className: 'element-numberbox', category: 'interactive',
-    renderDom(domEl, el, ctx) { renderBox(domEl, el); domEl.innerHTML = numberMarkup(el, current(el)); bindOnCanvas(domEl, ctx); },
-    exportStyle,
-    exportInner: (el) => numberMarkup(el, inputStart(el)),
+    renderDom(domEl, el, ctx) { NumberboxRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
+    exportStyle: NumberboxRender.exportStyle,
+    exportInner: NumberboxRender.exportInner,
     properties: (el) => `${commonFields(el)}
         <div class="prop-row">${field(el, 'min', 'From', 'number', 'placeholder="none"')}${field(el, 'max', 'To', 'number', 'placeholder="none"')}</div>
         <div class="prop-row">${field(el, 'step', 'Step', 'number', 'placeholder="any"')}${field(el, 'value', 'Starts at', 'number')}</div>
@@ -120,29 +90,17 @@ ElementRegistry.register({
 
 // ---------- text box ----------
 
-const textMarkup = (el, v) => frame(el, `<input type="text" data-glinput="${escapeHtml(el.var || 'name')}" data-gltype="text" value="${escapeHtml(v)}" spellcheck="false"
-    style="flex:1; min-width:0; font:inherit; padding:0.1em 0.3em; border:1px solid currentColor; border-radius:0.2em; background:transparent; color:inherit;">`);
-
 ElementRegistry.register({
     lang: TextboxLang, label: 'Add Text box', icon: '🔤', className: 'element-textbox', category: 'interactive',
-    renderDom(domEl, el, ctx) { renderBox(domEl, el); domEl.innerHTML = textMarkup(el, current(el)); bindOnCanvas(domEl, ctx); },
-    exportStyle,
-    exportInner: (el) => textMarkup(el, inputStart(el)),
+    renderDom(domEl, el, ctx) { TextboxRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
+    exportStyle: TextboxRender.exportStyle,
+    exportInner: TextboxRender.exportInner,
     properties: (el) => `${commonFields(el)}
         <div class="prop-row">${field(el, 'value', 'Starts with')}</div>
         ${styleFields(el)}${hint(el, 'A text typed in; in formulas compare it: <code>' + escapeHtml(el.var || 'name') + " == 'Adam'</code>.")}`,
 });
 
 // ---------- choice ----------
-
-function choiceMarkup(el, v) {
-    const many = el.multiple === 'yes';
-    const opts = choiceOptions(el);
-    const picked = new Set(Array.isArray(v) ? v : [v]);
-    const options = opts.map(o => `<option value="${escapeHtml(o)}" ${picked.has(o) ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('');
-    return frame(el, `<select data-glinput="${escapeHtml(el.var || 'choice')}" data-gltype="${many ? 'choices' : 'choice'}" ${many ? `multiple size="${Math.max(2, Math.min(opts.length, 8))}"` : ''}
-        style="flex:1; min-width:0; font:inherit; padding:0.1em 0.2em; border:1px solid currentColor; border-radius:0.2em; background:transparent; color:inherit; ${accentStyle(el)}">${options}</select>`, { column: many });
-}
 
 // ---------- a choice's options from a file (source:data/run.csv use:header) ----------
 
@@ -225,9 +183,9 @@ function keepFileOptions(el) {
 
 ElementRegistry.register({
     lang: ChoiceLang, label: 'Add Choice', icon: '📋', className: 'element-choice', category: 'interactive',
-    renderDom(domEl, el, ctx) { keepFileOptions(el); renderBox(domEl, el); domEl.innerHTML = choiceMarkup(el, current(el)); bindOnCanvas(domEl, ctx); },
-    exportStyle,
-    exportInner: (el) => choiceMarkup(el, inputStart(el)),
+    renderDom(domEl, el, ctx) { keepFileOptions(el); ChoiceRender.renderDom(domEl, el, ctx); bindOnCanvas(domEl, ctx); },
+    exportStyle: ChoiceRender.exportStyle,
+    exportInner: ChoiceRender.exportInner,
     // several options: the list grows to show them
     propChanged(el, prop) {
         if (prop === 'multiple' && el.multiple === 'yes') el.height = Math.max(el.height, Math.round((Number(el.fontSize) || 28) * 1.5 * Math.min(8, Math.max(2, choiceOptions(el).length)) + (el.label ? (Number(el.fontSize) || 28) * 1.4 : 0)));
