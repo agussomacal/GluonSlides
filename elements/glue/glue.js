@@ -13,6 +13,7 @@
 import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { GlueLang } from './glue.lang.js';
+import { GlueRender } from './glue.render.js';
 import { GLUE_DEFAULTS, membersOf, sizesMembers } from '../../core/layouts.js';
 import { escapeHtml } from '../../core/render.js';
 
@@ -39,18 +40,10 @@ const GlueElement = {
         return { x: Math.round(x), y: Math.round(y), width: Math.round(Math.max(w, 40)), height: Math.round(Math.max(h, 40)), dir: id === 'row' ? 'right' : 'down' };
     },
 
-    renderDom(domEl, el, ctx) {
-        domEl.style.backgroundColor = 'transparent';
-        domEl.style.borderWidth = '0px';
-        if (!ctx || ctx.context !== 'canvas') { domEl.style.display = 'none'; return; }
-        const down = get(el, 'dir') !== 'right';
-        domEl.classList.toggle('glue-down', down);
-        const name = el.name || `glue ${el.id ?? ''}`;
-        domEl.innerHTML = `<div class="glue-frame"></div><span class="glue-tag">${down ? '↓' : '→'} ${escapeHtml(name)}</span>`;
-    },
-
-    exportStyle() { return 'display:none;'; },
-    exportInner() { return ''; },
+    // Drawing: glue.render.js.
+    renderDom: GlueRender.renderDom,
+    exportStyle: GlueRender.exportStyle,
+    exportInner: GlueRender.exportInner,
 
     properties(el) {
         const down = get(el, 'dir') !== 'right';

@@ -93,6 +93,11 @@ for (const rule of RULES) {
     const fresh = [...new Set(breaches.filter(b => !known.has(b)))];
     check(rule.name, !fresh.length, fresh.length ? { new: fresh } : `${new Set(breaches).size} known`);
 }
+// every element comes in parts: its language and its drawing (docs/developer.md)
+const elementDirs = readdirSync(join(REPO_DIR, 'elements')).filter(d => statSync(join(REPO_DIR, 'elements', d)).isDirectory());
+const incomplete = elementDirs.filter(d => ['lang', 'render'].some(part => !existsSync(join(REPO_DIR, 'elements', d, `${d}.${part}.js`))));
+check('every element has its language (<type>.lang.js) and its drawing (<type>.render.js)', !incomplete.length, incomplete);
+
 const stale = [...known].filter(k => !seen.has(k));
 check('every known breach still happens (a fixed one: remove it from the list)', !stale.length, stale);
 if (process.argv.includes('--list')) console.error([...seen].sort().join('\n'));

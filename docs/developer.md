@@ -156,7 +156,7 @@ Elements are plugins: a folder under `elements/` and one import line in `element
 | file | what it is | may use |
 |---|---|---|
 | `<type>.lang.js` | what the element is in a `.gl` file: its parameters (the schema), defaults, the rules of its model | `core/gl/` only: no state, no DOM |
-| `<type>.render.js` | drawing it in the editor, presenting and exported HTML | the element; no editor, interface or global state |
+| `<type>.render.js` | drawing it in the editor, presenting and exported HTML | the element and the render context `ctx.rx` (`core/draw.js`); no editor, interface or global state |
 | `<type>.editor.js` | toolbar entries and presets, the property panel, handles, menu entries | the editor's contract (`elements/fields.js` builds controls from the schema) |
 | `<type>.js` | puts them together: `ElementRegistry.register({ lang, ...render, ...editor })` (`lang` is required) | |
 
@@ -208,7 +208,9 @@ actions: {
 
 The toolbar entry appears by itself: the toolbar is generated from the registry and grouped by each element's `category` (`text`, `shapes`, `lines`, `media`, …); a category with several entries, or an element with several `variants` (presets: `preset(scale, { dark })`), becomes a dropdown. Geometry, selection, drag, resize and undo come from the editor.
 
-**Where things are.** Every element type has its language; `tests/e2e/suites/format-node.mjs` reads every test file in Node and in the app and checks they are written identically. Shape is also split into `shape.render.js` and `shape.editor.js`; the other types still draw and edit in `<type>.js`, because their drawing reads the open project (fonts, variables, the current slide): taking that out of the drawing is the next step of the refactoring. A `defaults()` of the element's own builds on `ElementRegistry.langDefaults(lang)` when a new element depends on the open project (a fresh variable name, the slide's choice).
+**Drawing gets what it needs.** `renderDom(domEl, el, ctx)` and `exportInner(el, ctx)` read the open project only through `ctx.rx`, the render context (its contract is at the top of `core/draw.js`): the variables' values, colours, fonts, Markdown and maths, the project's images and data files, a child element drawn, a macro instance's elements, an input's starting value. The app's context is `core/renderContext.js`; a command-line compiler or another app on the format gives its own. What only the editor does stays in `<type>.js` around the drawing: typing in a text or a table cell, a slider that works on the canvas, double-click to enter a group. `shape` also has a `shape.editor.js` for its toolbar presets and panel; the others keep those in `<type>.js`.
+
+**Where things are.** Every element type has its language and its drawing (the import-rules suite checks both exist); `tests/e2e/suites/format-node.mjs` reads every test file in Node and in the app and checks they are written identically. A `defaults()` of the element's own builds on `ElementRegistry.langDefaults(lang)` when a new element depends on the open project (a fresh variable name, the slide's choice).
 
 Only the parameters listed are written and read; the common head (`id`, `name`, `style`, `step`, `until`, `locked`, `rotate`) is handled for every type. Add an example of the new element to [docs/gluon-format.md](gluon-format.md): `tests/e2e/suites/docs-examples.mjs` checks that every example there parses and uses only keys the type reads.
 
