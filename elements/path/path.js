@@ -28,6 +28,7 @@
 import { state, markDirty, pyApi, flashSaveIndicator } from '../../core/state.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { ElementRegistry } from '../../core/registry.js';
+import { PathLang } from './path.lang.js';
 import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../../ui/colorPicker.js';
 import { parseEnd, connectorExportSpec } from '../../core/connectors.js';
@@ -223,7 +224,7 @@ function svgMarkup(el, { interactive = false } = {}) {
 const solid = () => (state.isDarkMode ? '#f8fafc' : '#0f172a');
 
 const PathElement = {
-    type: 'path',
+    lang: PathLang, // what it is in a .gl file: path.lang.js
     label: 'Add Line',
     icon: '╱',
     className: 'element-path',
@@ -245,36 +246,6 @@ const PathElement = {
         { id: 'blob', label: 'Closed curve', icon: '⬯', category: 'shapes', create: 'points', preset: () => ({ curve: 'smooth', closed: 'yes', fill: '#f9a8d4' }) },
         { id: 'freehand-shape', label: 'Freehand shape', icon: '✍', category: 'shapes', create: 'freehand', preset: () => ({ curve: 'smooth', closed: 'yes', fill: '#bbf7d0' }) },
     ],
-
-    gl: {
-        props: ['x', 'y', 'width', 'height', 'curve', 'closed', 'fill', 'stroke', 'strokeWidth', 'dash', 'start', 'end',
-            'from', 'to', 'route', // attached ends (core/connectors.js)
-            'data', 'xcol', 'ycol', 'yup', 'original'], // points from a CSV file
-        numericProps: ['x', 'y', 'width', 'height', 'strokeWidth'],
-        body: 'points',
-        serializeBody(el) {
-            if (el.data) return null; // its points are its file's
-            const pts = el.points || [];
-            return pts.length ? pts.map(([x, y]) => `\t${round(x)} ${round(y)}`).join('\n') : null;
-        },
-        parseBody(text, el) {
-            el.points = text.split('\n')
-                .map(l => l.trim().split(/[\s,]+/).map(Number))
-                .filter(p => p.length >= 2 && p.every(Number.isFinite))
-                .map(([x, y]) => [x, y]);
-        },
-    },
-
-    defaults() {
-        const scale = state.slideWidth / 1920;
-        return {
-            type: 'path',
-            x: 0, y: 0, width: Math.round(300 * scale), height: MIN_BOX,
-            stroke: solid(),
-            strokeWidth: Math.max(1, Math.round(4 * scale)),
-            points: [[0, 0.5], [1, 0.5]],
-        };
-    },
 
     /** Name shown as "Object Type" in the properties panel. */
     typeLabel(el) {
