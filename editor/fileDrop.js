@@ -256,7 +256,9 @@ async function importTables(tables, insert, target, at) {
         const w = props.width, h = props.height;
         const cx = at ? at.x + i * 40 : state.slideWidth / 2, cy = at ? at.y + i * 40 : state.slideHeight / 2;
         props.x = Math.round(Math.max(0, Math.min(state.slideWidth - w, cx - w / 2)));
-        props.y = Math.round(Math.max(0, Math.min(state.slideHeight - h, cy - h / 2)));
+        // (the canvas as drawn: a page's has room below its content)
+        const H = document.getElementById('slide-canvas')?.offsetHeight || state.slideHeight;
+        props.y = Math.round(Math.max(0, Math.min(H - h, cy - h / 2)));
         trace(`table: ${props.rows.length} rows, inserting at ${props.x},${props.y}`);
         insert('table', props);
         trace('table inserted');

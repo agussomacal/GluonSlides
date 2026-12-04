@@ -278,7 +278,7 @@ Speaker notes: an indented block right after the `.slide` line.
 
 ### `.page`
 
-A long page (`type:page`): one per file, holding its elements. It is as wide as the header's `width` (1200 for a new page) and as tall as what is on it (the lowest element's bottom, plus 80; at least 600): the header's `height` is written for the record and recomputed on reading. An element with `step:2` (any step above 1) appears when the reader scrolls it into view; `until` is not used.
+A long page (`type:page`): one per file, holding its elements. It is as wide as the header's `width` (1200 for a new page) and ends at its lowest element's bottom (an empty page: 600): the header's `height` is written for the record and recomputed on reading. An element with `step:2` (any step above 1) appears when the reader scrolls it into view; `until` is not used.
 
 ```gl
 .project {Results explained} type:page width:1200

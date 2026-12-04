@@ -2400,3 +2400,6 @@ body[data-doc-type="page"] .toolbar-field:has(#global-slide-size) { display: non
 .recent-filters { display: flex; gap: 4px; }
 .recent-filter { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 999px; padding: 2px 10px; font-size: 11px; cursor: pointer; }
 .recent-filter.active { background: var(--accent-color); border-color: var(--accent-color); color: #ffffff; }
+/* where the exported page ends (types/page/editor: decorateCanvas) */
+.page-end-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(124, 58, 237, 0.55); pointer-events: none; z-index: 0; }
+.page-end-marker span { position: absolute; right: 12px; top: 6px; font: 600 14px system-ui, sans-serif; color: rgba(124, 58, 237, 0.85); background: rgba(255, 255, 255, 0.8); padding: 2px 8px; border-radius: 4px; }

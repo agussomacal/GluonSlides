@@ -1,7 +1,9 @@
 // ============================================================
 // types/page/editor/index.js — The page type's editor parts, given to
 // the editor (editor/docEditor.js: the contract). A page is one long
-// canvas: it fits the workspace's width and scrolls (fitCanvas); the
+// canvas: it fits the workspace's width and scrolls (fitCanvas), with
+// room below the content to keep going (it grows as you scroll down;
+// the exported page ends at the lowest object, marked); the
 // sidebar is its outline (its headings: texts starting with #); an
 // object can appear when scrolled into view (its step: 2); a new
 // object goes where the page is scrolled to (placeNew).
@@ -12,7 +14,8 @@ import { escapeHtml } from '../../../core/render.js';
 import { elementStep } from '../../../core/steps.js';
 import { setSelectedElementIndices } from '../../../editor-core/session.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
-import { renderEditor } from '../../../editor/editor.js';
+import { renderEditor, fitCanvas as refit } from '../../../editor/editor.js';
+import { getGridSvgDataUri } from '../../../editor/projectChrome.js';
 
 const MARGIN = 28; // around the page in the workspace
 
@@ -22,10 +25,47 @@ function canvasScale() {
     return Number(canvas && canvas.style.getPropertyValue('--canvas-scale')) || 1;
 }
 
+/** How far down the canvas goes past the page's end, per page: grows as you scroll down. */
+const room = new WeakMap();
+
+/** The canvas's height: the page, then at least a screen more (and as far as scrolled). */
+function editingHeight(ws, s) {
+    const page = state.slides[0] || {};
+    const screen = ws.clientHeight / s;
+    const h = Math.max(state.slideHeight + screen, room.get(page) || 0);
+    room.set(page, h);
+    return Math.ceil(h);
+}
+
+/** Scrolled near the bottom: a screen more. */
+function onScroll(e) {
+    const ws = e.currentTarget;
+    if (document.body.dataset.docType !== 'page') return;
+    if (ws.scrollTop + ws.clientHeight < ws.scrollHeight - 80) return;
+    const page = state.slides[0];
+    if (!page) return;
+    room.set(page, (room.get(page) || 0) + ws.clientHeight / canvasScale());
+    refit();
+}
+
+let gridKey = '', grid = { key: '', uri: '' };
 /** The page fills the workspace's width and scrolls down it. */
 function fitCanvas(ws, canvas) {
-    const W = state.slideWidth, H = state.slideHeight;
+    const W = state.slideWidth;
     const s = Math.max(0.05, Math.min(1.5, (ws.clientWidth - 2 * MARGIN) / W));
+    const H = editingHeight(ws, s);
+    if (!ws.dataset.pageScroll) {
+        ws.dataset.pageScroll = '1';
+        ws.addEventListener('scroll', onScroll, { passive: true });
+    }
+    canvas.style.height = `${H}px`;
+    if (state.gridSize > 0) {
+        // the editor drew the page's own height's grid: this one is as tall as the canvas
+        const key = `${W}x${H}x${state.gridSize}x${state.isDarkMode}`;
+        if (key !== gridKey) grid = { key, uri: getGridSvgDataUri(W, H, state.gridSize, state.isDarkMode) };
+        gridKey = key;
+        if (canvas.style.backgroundImage !== grid.uri) canvas.style.backgroundImage = grid.uri;
+    }
     canvas.style.setProperty('--canvas-scale', String(s));
     canvas.style.left = `${Math.max(MARGIN, Math.round((ws.clientWidth - W * s) / 2))}px`;
     canvas.style.top = `${MARGIN}px`;
@@ -93,6 +133,17 @@ function placeNew() {
     return { x, y };
 }
 
+/** Where the exported page ends: a line under the lowest object. */
+function decorateCanvas(canvas) {
+    const page = state.slides[0];
+    const empty = !page || !(page.elements || []).length;
+    const end = document.createElement('div');
+    end.className = 'page-end-marker';
+    end.style.top = `${state.slideHeight}px`;
+    end.innerHTML = `<span>${empty ? 'Empty page: put objects anywhere, it ends under the lowest one' : 'End of the page (exported): under the lowest object'}</span>`;
+    canvas.appendChild(end);
+}
+
 function decorateElement(el, domEl) {
     if (elementStep(el) > 1) {
         domEl.dataset.stepLabel = '↓';
@@ -115,7 +166,7 @@ function panelElement(el) {
 function panelPage() {
     return `
         <div class="prop-divider"></div>
-        <p class="prop-hint">A page is ${Math.round(state.slideWidth)} wide and as tall as what is on it: put objects lower down and it grows. On a narrower screen the reader sees it scaled down.</p>
+        <p class="prop-hint">A page is ${Math.round(state.slideWidth)} wide and ends under its lowest object (the dashed line): scroll down and put objects lower, and it grows. On a narrower screen the reader sees it scaled down.</p>
         <p class="prop-hint">Select an object and set <strong>On the page</strong> to make it appear when the reader scrolls to it. Texts starting with <code>#</code> make the outline on the left. <strong>HTML</strong> (bottom left) exports the page.</p>`;
 }
 
@@ -123,6 +174,7 @@ registerDocEditor('page', {
     renderSidebar,
     fitCanvas,
     placeNew,
+    decorateCanvas,
     decorateElement,
     panelElement,
     panelPage,

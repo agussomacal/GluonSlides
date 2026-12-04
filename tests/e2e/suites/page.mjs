@@ -49,6 +49,19 @@ check('the editor shows a page (no Present, a page title)', created.body === 'pa
 const newGl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('its .gl: type:page and one .page', /^\.project [^\n]*type:page/m.test(newGl) && /^\.page \{My post\} id:1$/m.test(newGl) && !/^\.slide/m.test(newGl), newGl.split('\n').filter(l => l.startsWith('.')).join(' | '));
 
+// an empty page: room to scroll down anyway, more as you scroll
+const empty = async () => page.evaluate(() => {
+    const ws = document.getElementById('workspace-area'), canvas = document.getElementById('slide-canvas');
+    return { canvasH: canvas.offsetHeight, scrollH: ws.scrollHeight, clientH: ws.clientHeight,
+        marker: document.querySelector('.page-end-marker')?.style.top };
+});
+const e1 = await empty();
+check('an empty page: the canvas goes a screen further, it scrolls', e1.scrollH > e1.clientH + 200 && e1.canvasH > 600 && e1.marker === '600px', JSON.stringify(e1));
+await app(() => { const ws = document.getElementById('workspace-area'); ws.scrollTop = ws.scrollHeight; });
+await page.waitForTimeout(300);
+const e2 = await empty();
+check('scrolled to the bottom: room for more', e2.canvasH > e1.canvasH && e2.scrollH > e1.scrollH, `${e1.canvasH} -> ${e2.canvasH}`);
+
 // ---------- a page opened ----------
 await app(async (gl) => { await (await import('/ui/project.js')).openProjectByPath('/x/Results/Results.gl', gl); }, GL);
 await page.waitForTimeout(500);
@@ -56,7 +69,7 @@ const opened = await app(async () => {
     const { state } = await import('/tests/e2e/page-api.js');
     return { type: state.docType, h: state.slideHeight, n: state.slides[0].elements.length };
 });
-check('opened: as tall as its content (lowest bottom + margin)', opened.type === 'page' && opened.h === 2000 + 80 && opened.n === 4, JSON.stringify(opened));
+check('opened: as tall as its content (the lowest bottom)', opened.type === 'page' && opened.h === 2000 && opened.n === 4, JSON.stringify(opened));
 const outline = await app(() => [...document.querySelectorAll('.page-outline-item')].map(b => b.textContent.trim()));
 check('the sidebar: the outline of its headings', JSON.stringify(outline) === '["Results explained","Further down"]', JSON.stringify(outline));
 const fit = await app(() => {
@@ -69,6 +82,8 @@ await page.click('.page-outline-item >> nth=1');
 await page.waitForTimeout(200);
 const went = await app(async () => ({ top: document.getElementById('workspace-area').scrollTop, sel: (await import('/tests/e2e/page-api.js')).session.selectedElementIndex }));
 check('an outline item selects its heading and scrolls to it', went.sel === 2 && went.top > 500, JSON.stringify(went));
+const marker = await app(() => document.querySelector('.page-end-marker')?.style.top);
+check('the canvas marks where the exported page ends', marker === '2000px', marker);
 
 // ---------- reveals ----------
 const badge = await app(() => [...document.querySelectorAll('#slide-canvas .canvas-element')].map(n => n.dataset.stepLabel || ''));
@@ -86,7 +101,7 @@ check('back to "Always shown": no step stored', unstepped === undefined, String(
 // ---------- growing, adding ----------
 await page.fill('#prop-y', '2600');
 const grown = await app(async () => (await import('/tests/e2e/page-api.js')).state.slideHeight);
-check('moving an object lower makes the page taller', grown === 2600 + 200 + 80, String(grown));
+check('moving an object lower makes the page taller', grown === 2600 + 200, String(grown));
 const added = await app(async () => {
     const ws = document.getElementById('workspace-area');
     ws.scrollTop = 1000;
@@ -100,6 +115,7 @@ check('a new object goes where the page is scrolled to', Math.abs(added.y - (add
 
 // ---------- export ----------
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
+check('export: ends at the lowest object', /id="slide-0"[^>]*height: 2800px/.test(html), (html.match(/id="slide-0"[^>]*/) || [''])[0]);
 check('export: one page, no slide viewer', /class="slide gl-page"/.test(html) && !/GluonViewer = \{ slide/.test(html) && !/nav-hint/.test(html), html.length);
 const viewer = await browser.newPage({ viewport: { width: 600, height: 700 } });
 viewer.on('pageerror', e => errors.push('export: ' + e.message));
