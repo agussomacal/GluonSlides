@@ -39,7 +39,7 @@ The builds aren't signed yet, so the first start shows a warning; the release pa
 - 🗂️ **Several projects in tabs**, with copy and paste between them (figures, tables, macros and styles come along).
 - 🧩 **Reusable pieces**: master slides, fields (`\slidenumber`, `\sectiontitle`, a table of contents), named styles, theme colours, macros (components with per-instance overrides).
 - 🔤 **The Gluon format (`.gl`)**: the project is a readable text file, with a source view inside the app. Diff it, version it, generate it from a script.
-- ❓ **Help built in**: a quick tour, a tutorial presentation, and keyboard shortcuts you can change.
+- ❓ **Help built in**: a quick tour, a tutorial for each kind of file (slides, a page, a site) that teaches by doing, and keyboard shortcuts you can change.
 
 ## The Gluon (`.gl`) format
 
@@ -110,7 +110,7 @@ The start screen makes either (**New slides**, **New page**, **New site**); in a
 - **[User guide](docs/user-guide.md)**: everything the editor does: editing, text, figures and tables, drawing, masters and macros, presenting and exporting, importing talks, tabs, help and shortcuts.
 - **[Gluon format reference](docs/gluon-format.md)**: the `.gl` file, directive by directive.
 - **[Developer notes](docs/developer.md)**: how the code is organised, and adding an element type.
-- In the app: the **?** button in the toolbar (quick tour, tutorial presentation, keyboard shortcuts).
+- In the app: the **?** button in the toolbar (quick tour, tutorials for slides, a page and a site, keyboard shortcuts).
 
 ## Getting started
 

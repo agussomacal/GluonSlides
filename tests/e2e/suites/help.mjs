@@ -1,5 +1,6 @@
 // Help (ui/help.js, ui/tour.js, ui/tutorial.js, core/shortcuts.js): the
-// tutorial presentation opens and is a valid project; the ? menu; the
+// tutorial presentation opens (from the start screen's Tutorial menu)
+// and is a valid project; the ? menu (a tutorial per kind of file); the
 // keyboard shortcuts dialog changes a shortcut (and the key works, the
 // old one doesn't, a key taken from another command moves); the tour
 // walks through and stops; Ctrl+E shows the .gl file.
@@ -18,7 +19,11 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(300);
 
 // ---------- the tutorial, from the start screen ----------
-await page.click('[data-action="help"][data-arg="tutorial"]');
+await page.click('[data-action="help"][data-arg="tutorial-menu"]');
+await page.waitForTimeout(150);
+const tutorialChoices = await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
+check('the start screen\'s Tutorial: one for each kind of file', JSON.stringify(tutorialChoices) === JSON.stringify(['▭Slides: a presentation', '▯A page', '⧉A site']), JSON.stringify(tutorialChoices));
+await page.click('#gl-context-menu.open button:has-text("Slides: a presentation")');
 await page.waitForTimeout(400);
 const tut = await app(async () => {
     const { state, session } = await import('/tests/e2e/page-api.js');
@@ -94,7 +99,7 @@ await shot('tutorial');
 await page.click('#help-menu [data-help-toggle]');
 await page.waitForTimeout(100);
 const items = await app(() => [...document.querySelectorAll('#help-menu .toolbar-menu [data-help]')].map(b => b.dataset.help));
-check('the ? menu', await page.isVisible('#help-menu .toolbar-menu') && items.join() === 'tour,tutorial,shortcuts,glfile,format,guide', items.join());
+check('the ? menu', await page.isVisible('#help-menu .toolbar-menu') && items.join() === 'tour,tutorial,tutorial-page,tutorial-site,shortcuts,glfile,format,guide', items.join());
 const inWindow = await app(() => { const r = document.querySelector('#help-menu .toolbar-menu').getBoundingClientRect(); return r.right <= window.innerWidth && r.left >= 0; });
 check('…inside the window', inWindow);
 await shot('menu');

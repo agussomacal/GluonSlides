@@ -20,6 +20,8 @@ import { loadImportedLibraries } from '../core/macros.js';
 import { loadProjectFonts } from '../core/fonts.js';
 import { tourOnFirstUse } from './tour.js';
 import { TUTORIAL_GL, TUTORIAL_SAMPLE, TUTORIAL_BIB } from './tutorial.js';
+import { PAGE_TUTORIAL_GL } from './tutorialPage.js';
+import { SITE_TUTORIAL_FILES } from './tutorialSite.js';
 import { markDirty, markSaved, flushPendingSave, flashSaveIndicator } from '../editor-core/saving.js';
 import { resetHistory } from '../editor-core/history.js';
 import { syncProjectChrome, syncThemeToggle } from '../editor/projectChrome.js';
@@ -355,6 +357,37 @@ export async function openTutorialProject() {
     applyProjectData(parseProjectContent(TUTORIAL_GL.replace('SAMPLE_FOLDER', () => where)));
     setBibSource(TUTORIAL_BIB);
     enterEditor();
+}
+
+/** The page tutorial (ui/tutorialPage.js), in a tab of its own; not saved (a temporary folder, so Export works). */
+export async function openPageTutorial() {
+    await prepareTabFor();
+    clearFigureCache();
+    let folder = null;
+    const api = pyApi();
+    if (api && typeof api.scratch_folder === 'function') {
+        const res = await api.scratch_folder({});
+        if (res && res.success) folder = res.folder;
+    }
+    resetProjectState({ name: 'Page tutorial', folder });
+    applyProjectData(parseProjectContent(PAGE_TUTORIAL_GL));
+    enterEditor();
+}
+
+/**
+ * The site tutorial (ui/tutorialSite.js): a small site written in a
+ * temporary folder, its site.gl opened (a site is made of files).
+ */
+export async function openSiteTutorial() {
+    const api = pyApi();
+    if (!api || typeof api.scratch_folder !== 'function') {
+        alert('The site tutorial needs the desktop app: a site is made of files, written in a temporary folder.');
+        return;
+    }
+    const res = await api.scratch_folder(SITE_TUTORIAL_FILES);
+    if (!res || !res.success) { alert(`Could not make the site tutorial: ${res ? res.error : 'no folder'}`); return; }
+    await openProjectByPath(`${res.folder}/site.gl`, SITE_TUTORIAL_FILES['site.gl']);
+    flashSaveIndicator('Site tutorial: double-click "Start here" to open it');
 }
 
 export async function goToHome() {

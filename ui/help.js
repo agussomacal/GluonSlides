@@ -1,6 +1,7 @@
 // ============================================================
 // ui/help.js — The ? menu at the right of the toolbar: the quick tour
-// (ui/tour.js), the tutorial presentation (ui/tutorial.js), the
+// (ui/tour.js), the tutorials (slides: ui/tutorial.js, a page:
+// ui/tutorialPage.js, a site: ui/tutorialSite.js), the
 // keyboard shortcuts (a dialog where each can be changed:
 // core/shortcuts.js), the project's .gl file, and the documentation.
 // Also the keys of these: Ctrl+/ (or F1) for the shortcuts, Ctrl+E for
@@ -13,7 +14,8 @@ import {
     COMMANDS, FIXED, keysFor, keyOf, conflicts, setKeys, resetAll, isCustomised, display, matches,
 } from '../core/shortcuts.js';
 import { startTour } from './tour.js';
-import { openTutorialProject } from './project.js';
+import { openTutorialProject, openPageTutorial, openSiteTutorial } from './project.js';
+import { openMenu } from '../editor/inspector/contextMenu.js';
 import { toggleGlInspector } from '../editor/inspector/index.js';
 
 const DOCS = 'https://github.com/agussomacal/GluonSlides/blob/main/docs/';
@@ -27,11 +29,26 @@ function openLink(url) {
 const ACTIONS = {
     tour: () => startTour(),
     tutorial: () => openTutorialProject(),
+    'tutorial-page': () => openPageTutorial(),
+    'tutorial-site': () => openSiteTutorial(),
+    'tutorial-menu': () => tutorialMenu(),
     shortcuts: () => openShortcuts(),
     glfile: () => toggleGlInspector(),
     format: () => openLink(`${DOCS}gluon-format.md`),
     guide: () => openLink(`${DOCS}user-guide.md`),
 };
+
+/** The start screen's 🎓 Tutorial: one for each kind of file. */
+function tutorialMenu() {
+    const btn = document.querySelector('[data-action="help"][data-arg="tutorial-menu"]');
+    const r = btn ? btn.getBoundingClientRect() : { left: 40, bottom: 120 };
+    // after this click is done (a click elsewhere closes the menu)
+    setTimeout(() => openMenu({ x: r.left, y: r.bottom + 4 }, [
+        { icon: '▭', label: 'Slides: a presentation', run: () => openTutorialProject() },
+        { icon: '▯', label: 'A page', run: () => openPageTutorial() },
+        { icon: '⧉', label: 'A site', run: () => openSiteTutorial() },
+    ]), 0);
+}
 
 /** Runs a help entry by name (the menu, the welcome screen's Tutorial button). */
 export function runHelp(name) {

@@ -106,7 +106,9 @@ ui/                 windows, dialogs and chrome
   updateNotice.js   "a new version is available"
   help.js           the ? menu and the keyboard shortcuts dialog
   tour.js           the quick tour
-  tutorial.js       the tutorial presentation
+  tutorial.js       the tutorial presentation (slides)
+  tutorialPage.js   the page tutorial (a page's .gl)
+  tutorialSite.js   the site tutorial (its files, written in a temporary folder)
   headless-bridge.js  only for `app.py build`: the page's calls to Python go to the build
 elements/           one folder per element type, each self-registering
   index.js          one import per type (the app: the whole element)
@@ -194,7 +196,7 @@ The source view's editor (`code-editor/`) knows text only. Everything it knows o
 
 `backend/build.py` exports a project from the command line. It starts a small local server that serves the app's files and a headless Chromium-family browser (the one the PDF export uses) on `compile.html`: a page with the app's libraries and styles but no editor. `ui/headless-bridge.js`, put first in it by the server, turns `window.pywebview.api` into calls to the server (answered by the same `Api` class as in the window, but only the calls that read the project: saving, dialogs and the clipboard get an error). Then `compile.js` (the build's entry, as `main.js` is the app's) loads the model (`core/`), the elements' languages and drawing (`elements/drawing.js`, which registers them with `ElementRegistry.registerDrawing`) and the export, builds the project as an object (`core/project.js`), loads the fonts, exports it once to start reading the plots' data files, again with them, and posts the HTML back. `--pdf` then prints the HTML as the PDF export does. Before compiling, linked figures, tables and data files follow their originals as in the app while the editor is open (`core/linkedFiles.js`, `refreshDataFiles` in `core/plotData.js`; variable files too): a changed original is copied into the project's folder again. The `.gl` file is never written. The architecture suite checks that nothing `compile.html` loads reaches the editor or the interface.
 
-**Golden outputs.** `tests/e2e/suites/golden.mjs` builds the decks of `tests/golden/decks/`, the tutorial and the example project that way, and compares each export with `tests/golden/expected/<name>.html` (leaving out the inlined libraries). Any change to what a deck exports fails it: when the change is meant, write the new files with `GOLDEN_UPDATE=1 npm test -- golden` and read `git diff tests/golden/expected` before committing. The export is deterministic for this (plot clip paths are named after their rectangle, not at random).
+**Golden outputs.** `tests/e2e/suites/golden.mjs` builds the decks of `tests/golden/decks/`, the tutorial and the example project that way, and compares each export with `tests/golden/expected/<name>.html` (leaving out the inlined libraries). Any change to what a deck exports fails it: when the change is meant, write the new files with `GOLDEN_UPDATE=1 npm test -- golden` and read `git diff tests/golden/expected` before committing. The export is deterministic for this (no random ids: a plot is kept inside its rectangle by a nested `<svg>`, not a clip path).
 
 ## Adding a new element type
 
