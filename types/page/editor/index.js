@@ -4,7 +4,8 @@
 // canvas: it fits the workspace's width and scrolls (fitCanvas), with
 // room below the content to keep going (it grows as you scroll down;
 // the exported page ends at the lowest object, marked); the
-// sidebar is its outline (its headings: texts starting with #); an
+// sidebar is its minimap (the whole page small, the part shown framed:
+// minimap.js) over its outline (its headings: texts starting with #); an
 // object can appear when scrolled into view (its step: 2); a new
 // object goes where the page is scrolled to (placeNew).
 // ============================================================
@@ -16,6 +17,7 @@ import { setSelectedElementIndices } from '../../../editor-core/session.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
 import { renderEditor, fitCanvas as refit } from '../../../editor/editor.js';
 import { getGridSvgDataUri } from '../../../editor/projectChrome.js';
+import { renderMinimap, redrawMinimap, fitMinimap, updateMinimapFrame } from './minimap.js';
 
 const MARGIN = 28; // around the page in the workspace
 
@@ -41,6 +43,7 @@ function editingHeight(ws, s) {
 function onScroll(e) {
     const ws = e.currentTarget;
     if (document.body.dataset.docType !== 'page') return;
+    updateMinimapFrame();
     if (ws.scrollTop + ws.clientHeight < ws.scrollHeight - 80) return;
     const page = state.slides[0];
     if (!page) return;
@@ -77,6 +80,7 @@ function fitCanvas(ws, canvas) {
         ws.appendChild(sizer);
     }
     sizer.style.height = `${Math.round(H * s + 2 * MARGIN)}px`;
+    updateMinimapFrame();
     return true;
 }
 
@@ -109,11 +113,13 @@ function renderSidebar(list) {
         if (document.activeElement !== input) input.value = page ? page.title || '' : '';
     }
     const items = pageOutline(page);
-    list.innerHTML = `<div class="page-outline">
+    list.innerHTML = '';
+    renderMinimap(list, { scale: canvasScale, margin: MARGIN });
+    list.insertAdjacentHTML('beforeend', `<div class="page-outline">
         <div class="page-outline-title">Outline</div>
         ${items.length ? items.map(h => `<button type="button" class="page-outline-item" data-index="${h.index}" style="padding-left: ${8 + (h.level - 1) * 12}px" title="Go to this heading">${escapeHtml(h.text || '(empty)')}</button>`).join('')
         : '<p class="prop-hint">Texts that start with <code>#</code> (a heading) appear here.</p>'}
-    </div>`;
+    </div>`);
     list.querySelectorAll('.page-outline-item').forEach(b => b.addEventListener('click', () => {
         const i = Number(b.dataset.index);
         const el = (state.slides[0] || { elements: [] }).elements[i];
@@ -167,7 +173,7 @@ function panelPage() {
     return `
         <div class="prop-divider"></div>
         <p class="prop-hint">A page is ${Math.round(state.slideWidth)} wide and ends under its lowest object (the dashed line): scroll down and put objects lower, and it grows. On a narrower screen the reader sees it scaled down.</p>
-        <p class="prop-hint">Select an object and set <strong>On the page</strong> to make it appear when the reader scrolls to it. Texts starting with <code>#</code> make the outline on the left. <strong>HTML</strong> (bottom left) exports the page.</p>`;
+        <p class="prop-hint">Select an object and set <strong>On the page</strong> to make it appear when the reader scrolls to it. The minimap on the left shows the whole page (click or drag on it to go there); texts starting with <code>#</code> make the outline under it. <strong>HTML</strong> (bottom left) exports the page.</p>`;
 }
 
 /** A link went to object el: scrolled to it. */
@@ -178,6 +184,8 @@ function showElement(el) {
 registerDocEditor('page', {
     showElement,
     renderSidebar,
+    refreshCurrentPage: redrawMinimap,
+    fitSidebar: fitMinimap,
     fitCanvas,
     placeNew,
     decorateCanvas,

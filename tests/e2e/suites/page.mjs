@@ -1,6 +1,6 @@
 // The page document type (types/page/): a long page that scrolls. The
 // start screen's "New page", the .gl (.project … type:page, one .page),
-// its height following its content, the editor's parts (the outline,
+// its height following its content, the editor's parts (the minimap, the outline,
 // a canvas that fits the width and scrolls, "Appears when scrolled into
 // view", new objects where it is scrolled to), the exported HTML (fits
 // the reader's width, reveals on scrolling) and recents by type.
@@ -82,6 +82,41 @@ await page.click('.page-outline-item >> nth=1');
 await page.waitForTimeout(200);
 const went = await app(async () => ({ top: document.getElementById('workspace-area').scrollTop, sel: (await import('/tests/e2e/page-api.js')).session.selectedElementIndex }));
 check('an outline item selects its heading and scrolls to it', went.sel === 2 && went.top > 500, JSON.stringify(went));
+// the minimap: the whole page small over the outline, a frame on the part shown; click and drag go there
+const mm = () => app(() => {
+    const box = document.querySelector('#slides-thumb-list .page-minimap');
+    if (!box) return null;
+    const f = box.querySelector('.page-minimap-frame');
+    const ws = document.getElementById('workspace-area');
+    const r = box.getBoundingClientRect();
+    return { objects: box.querySelectorAll('.page-minimap-scaler > .thumb-element').length, scale: Number(box.dataset.scale), h: r.height, w: r.width,
+        x: r.left, y: r.top, list: document.getElementById('slides-thumb-list').clientHeight, before: box.nextElementSibling && box.nextElementSibling.className,
+        frameTop: parseFloat(f.style.top), frameH: parseFloat(f.style.height), scroll: ws.scrollTop, canvasScale: Number(document.getElementById('slide-canvas').style.getPropertyValue('--canvas-scale')) };
+});
+let m = await mm();
+check('the sidebar: a minimap of the whole page, over the outline', m && m.objects === 4 && m.before === 'page-outline', JSON.stringify(m));
+check('…a long page fits (at most 60% of the sidebar\'s height)', m && Math.abs(m.h - 2000 * m.scale) < 2 && m.h <= m.list * 0.6 + 1, JSON.stringify(m));
+check('…the frame on the part shown (scrolled to the heading)', m && Math.abs(m.frameTop - (m.scroll - 28) / m.canvasScale * m.scale) < 2 && m.frameH > 10, JSON.stringify(m));
+await page.mouse.click(m.x + m.w / 2, m.y + 2);
+await page.waitForTimeout(150);
+const top0 = (await mm()).scroll;
+check('a click at its top: the canvas scrolled to the top', top0 === 0, String(top0));
+await page.mouse.move(m.x + m.w / 2, m.y + 2);
+await page.mouse.down();
+await page.mouse.move(m.x + m.w / 2, m.y + m.h * 0.8, { steps: 5 });
+const dragged = await mm();
+await page.mouse.up();
+const shownH = await app(() => document.getElementById('workspace-area').clientHeight) / dragged.canvasScale;
+const wanted = 28 + (m.h * 0.8 / dragged.scale - shownH / 2) * dragged.canvasScale; // the point under the pointer in the middle
+check('a drag: the canvas follows (the point dragged to in the middle), the frame too', Math.abs(dragged.scroll - wanted) < 6 && Math.abs(dragged.frameTop - (dragged.scroll - 28) / dragged.canvasScale * dragged.scale) < 2, JSON.stringify({ wanted, ...dragged }));
+await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    state.slides[0].elements[1].y = 900;
+    (await import('/editor/docEditor.js')).pageHook('refreshCurrentPage');
+});
+const moved = await app(() => document.querySelectorAll('#slides-thumb-list .page-minimap .thumb-element')[1].style.top);
+check('an edit on the canvas: the minimap redrawn', moved === '900px', moved);
+await app(async () => { const { state } = await import('/tests/e2e/page-api.js'); state.slides[0].elements[1].y = 200; (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 const marker = await app(() => document.querySelector('.page-end-marker')?.style.top);
 check('the canvas marks where the exported page ends', marker === '2000px', marker);
 

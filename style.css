@@ -2462,3 +2462,8 @@ body[data-doc-type="site"] .no-selection { display: none; }
 .site-home-badge { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent-color); color: #ffffff; }
 .site-drop-marker { height: 0; border-top: 2px solid var(--accent-color); margin: -4px 0; pointer-events: none; }
 .site-empty { margin: 12px 0; }
+
+/* a page's minimap (types/page/editor/minimap.js): the whole page small, the part shown framed */
+.page-minimap { position: relative; margin: 4px 2px 10px; background: var(--slide-bg); border-radius: 6px; overflow: hidden; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); touch-action: none; user-select: none; flex-shrink: 0; }
+.page-minimap-scaler { position: absolute; top: 0; transform-origin: top left; pointer-events: none; }
+.page-minimap-frame { position: absolute; box-sizing: border-box; border: 2px solid #60a5fa; background: rgba(59, 130, 246, 0.12); border-radius: 3px; pointer-events: none; }
