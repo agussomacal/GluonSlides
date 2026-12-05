@@ -196,11 +196,11 @@ export function accepts(g, el) {
     });
 }
 
-const FLOW = new Set(['text', 'columns', 'table']); // as tall as their words, as wide as they are given
-const KEEPS_RATIO = new Set(['figure', 'plot', 'shape', 'path', 'macro', 'group']);
+export const FLOW = new Set(['text', 'columns', 'table']); // as tall as their words, as wide as they are given
+export const KEEPS_RATIO = new Set(['figure', 'plot', 'shape', 'path', 'macro', 'group']);
 
 /** How tall a text is in a box this wide: measured as drawn (Markdown, math, its font), else estimated. */
-function textHeight(el, width, p) {
+export function textHeight(el, width, p = state) {
     const fs = Number(el.fontSize) || Number(inheritedValue(el, 'fontSize', p)) || 32;
     if (el.type === 'text') {
         const h = measuredHeight(el, width, fs, p);

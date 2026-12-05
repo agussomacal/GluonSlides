@@ -291,6 +291,8 @@ Speaker notes: an indented block right after the `.slide` line.
 
 A long page (`type:page`): one per file, holding its elements. It is as wide as the header's `width` (1200 for a new page) and ends at its lowest element's bottom (an empty page: 600): the header's `height` is written for the record and recomputed on reading. An element with `step:2` (any step above 1) appears when the reader scrolls it into view; `until` is not used.
 
+On a phone (a window narrower than 700 px) the exported page is laid out again, 600 wide: elements side by side go one under the other (the left one first; elements inside a shape stay inside it), a glue going across becomes a column, texts take the whole width. `reflow:no` on the `.page` line keeps the page as it is, scaled down to the window (not written otherwise); a glue's `narrow:row` keeps that glue as it is, scaled down.
+
 ```gl
 .project {Results explained} type:page width:1200
 .page {Results explained} id:1
@@ -837,6 +839,7 @@ A box that arranges the objects hanging from it (`on:`), in order: see [layouts.
 | `fit` | `fill` (default) / `none` | fill: constrained to the glue — its width (height), shrunk together when too many; their size not written. none: objects keep their own size (written) |
 | `wrap` | `no` / `yes` | yes: a grid |
 | `accepts` | `text`, `media`, `input`, `any`, element types | what new objects go to it first |
+| `narrow` | `column`, `row` | a page on a phone: its objects one under the other (`column`, the default), or the glue as it is, scaled down (`row`) |
 
 ### animation
 

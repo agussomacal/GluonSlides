@@ -11,7 +11,8 @@
 // One page, as wide as the project's width; as tall as what is on it
 // (size(): down to the lowest object's bottom; the editor gives room
 // below it to keep going). An element with a step (step:2) appears when it is scrolled
-// into view. No state, no DOM.
+// into view. On a phone the exported page is laid out again (core/reflow.js);
+// .page {…} reflow:no keeps it as it is, scaled down. No state, no DOM.
 // ============================================================
 
 import { registerDocType } from '../../core/gl/doctypes.js';
@@ -52,6 +53,10 @@ export const PageType = {
             title: braceArg.value || project.projectName || 'Page',
             elements: [],
         };
+        if (params.reflow !== undefined) {
+            if (!['yes', 'no'].includes(String(params.reflow))) throw new Error(`Line ${lineNo}: reflow: is yes or no (not ${params.reflow})`);
+            if (params.reflow === 'no') page.reflow = 'no';
+        }
         project.slides.push(page);
         ctx.container = page;
         return null;
@@ -65,7 +70,7 @@ export const PageType = {
         const page = (project.slides || [])[0] || { id: 1, title: 'Page', elements: [] };
         return [
             '',
-            `.page {${h.braceArg(page.title || '')}} id:${h.param(page.id ?? 1)}`,
+            `.page {${h.braceArg(page.title || '')}} id:${h.param(page.id ?? 1)}${page.reflow === 'no' ? ' reflow:no' : ''}`,
             ...h.withGlueSizes(page, [], () => h.elements(page.elements || [])),
         ];
     },

@@ -17,6 +17,7 @@ import { setSelectedElementIndices } from '../../../editor-core/session.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
 import { renderEditor, fitCanvas as refit } from '../../../editor/editor.js';
 import { getGridSvgDataUri } from '../../../editor/projectChrome.js';
+import { NARROW } from '../../../core/reflow.js';
 import { renderMinimap, redrawMinimap, fitMinimap, updateMinimapFrame } from './minimap.js';
 
 const MARGIN = 28; // around the page in the workspace
@@ -170,10 +171,30 @@ function panelElement(el) {
 }
 
 function panelPage() {
+    const page = state.slides[0] || {};
     return `
         <div class="prop-divider"></div>
+        <div class="prop-group">
+            <label title="The exported page in a window narrower than ${NARROW.below} px (a phone): laid out again (objects side by side one under the other, glues as columns, texts across the whole width), or the page as it is, scaled down">On a phone</label>
+            <select class="prop-control" data-page-reflow>
+                <option value="yes"${page.reflow === 'no' ? '' : ' selected'}>Laid out again (one under the other)</option>
+                <option value="no"${page.reflow === 'no' ? ' selected' : ''}>As it is, scaled down</option>
+            </select>
+        </div>
+        <p class="prop-hint">▶ Preview → <strong>Phone</strong> shows it.</p>
         <p class="prop-hint">A page is ${Math.round(state.slideWidth)} wide and ends under its lowest object (the dashed line): scroll down and put objects lower, and it grows. On a narrower screen the reader sees it scaled down.</p>
         <p class="prop-hint">Select an object and set <strong>On the page</strong> to make it appear when the reader scrolls to it. The minimap on the left shows the whole page (click or drag on it to go there); texts starting with <code>#</code> make the outline under it. <strong>HTML</strong> (bottom left) exports the page.</p>`;
+}
+
+/** The panel's own fields (nothing selected): On a phone. */
+function panelEvent(e) {
+    const t = e.target;
+    if (e.type !== 'change' || !t.matches || !t.matches('[data-page-reflow]')) return false;
+    const page = state.slides[0];
+    if (!page) return false;
+    if (t.value === 'no') page.reflow = 'no';
+    else delete page.reflow;
+    return true;
 }
 
 /** A link went to object el: scrolled to it. */
@@ -192,4 +213,5 @@ registerDocEditor('page', {
     decorateElement,
     panelElement,
     panelPage,
+    panelEvent,
 });

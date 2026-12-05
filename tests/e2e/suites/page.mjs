@@ -152,7 +152,7 @@ check('a new object goes where the page is scrolled to', Math.abs(added.y - (add
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
 check('export: ends at the lowest object', /id="slide-0"[^>]*height: 2800px/.test(html), (html.match(/id="slide-0"[^>]*/) || [''])[0]);
 check('export: one page, no slide viewer', /class="slide gl-page"/.test(html) && !/GluonViewer = \{ slide/.test(html) && !/nav-hint/.test(html), html.length);
-const viewer = await browser.newPage({ viewport: { width: 600, height: 700 } });
+const viewer = await browser.newPage({ viewport: { width: 800, height: 700 } }); // wider than a phone (under 700 px it is laid out again: reflow.mjs)
 viewer.on('pageerror', e => errors.push('export: ' + e.message));
 await viewer.setContent(html);
 await viewer.waitForTimeout(300);
@@ -160,7 +160,7 @@ const narrow = await viewer.evaluate(() => {
     const p = document.getElementById('slide-0');
     return { scale: p.getBoundingClientRect().width / 1200, scrollW: document.documentElement.scrollWidth, hidden: [...p.querySelectorAll('.gl-unrevealed')].length };
 });
-check('export: scaled to a narrower window, no sideways scrolling', Math.abs(narrow.scale - 0.5) < 0.05 && narrow.scrollW <= 600, JSON.stringify(narrow));
+check('export: scaled to a narrower window, no sideways scrolling', Math.abs(narrow.scale - 800 / 1200) < 0.05 && narrow.scrollW <= 800, JSON.stringify(narrow));
 check('export: what appears on scrolling waits, hidden', narrow.hidden === 1, JSON.stringify(narrow));
 await viewer.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await viewer.waitForTimeout(500);

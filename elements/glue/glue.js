@@ -16,6 +16,7 @@ import { GlueLang } from './glue.lang.js';
 import { GlueRender } from './glue.render.js';
 import { GLUE_DEFAULTS, membersOf, sizesMembers } from '../../core/layouts.js';
 import { escapeHtml } from '../../core/render.js';
+import { NARROW } from '../../core/reflow.js';
 import { session } from '../../editor-core/session.js';
 
 const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAULTS[k]);
@@ -83,7 +84,14 @@ const GlueElement = {
             <div class="prop-group">
                 <label title="What new objects go here first: text, media, input, any, or element types">Takes first</label>
                 <input type="text" class="prop-control" value="${escapeHtml(el.accepts || '')}" placeholder="any" data-prop="accepts" spellcheck="false">
-            </div>`;
+            </div>${state.docType === 'page' ? `
+            <div class="prop-group">
+                <label title="The exported page on a phone (narrower than ${NARROW.below} px): its objects one under the other, or the glue as it is, scaled down">On a phone</label>
+                <select class="prop-control" data-prop="narrow">
+                    <option value="column" ${el.narrow === 'row' ? '' : 'selected'}>A column (one under the other)</option>
+                    <option value="row" ${el.narrow === 'row' ? 'selected' : ''}>As it is, scaled down</option>
+                </select>
+            </div>` : ''}`;
     },
 };
 

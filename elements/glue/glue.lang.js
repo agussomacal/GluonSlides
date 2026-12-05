@@ -22,6 +22,7 @@ export const GlueLang = registerElementLang({
         fit: { kind: 'choice', label: "Objects' size", values: ['fill', 'none'], labels: ['Constrained to the glue', 'Their own'], default: GLUE_DEFAULTS.fit },
         wrap: { kind: 'yesno', label: 'Wrap', default: GLUE_DEFAULTS.wrap },
         accepts: { kind: 'text', label: 'Takes first', doc: 'text, media, input, any, or element types' },
+        narrow: { kind: 'choice', label: 'On a phone', values: ['column', 'row'], labels: ['A column', 'As it is'], default: 'column', doc: 'a page on a phone (core/reflow.js): its objects one under the other, or the glue as it is, scaled down' },
     },
     body: null,
 
