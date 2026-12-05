@@ -122,8 +122,11 @@ export async function initRecents() {
     renderRecents();
 }
 
+/** A file of a tutorial (in its temporary folder, backend/api.py scratch_folder): not a recent. */
+const isTutorialFile = (path) => /[/\\]gluon-tutorial-[^/\\]*[/\\]/.test(path);
+
 function addRecent(name, path, type = 'slides') {
-    if (!path) return;
+    if (!path || isTutorialFile(path)) return;
     recentProjects = [{ name: name || 'Untitled', path, type }, ...recentProjects.filter(r => r && r.path !== path)]
         .slice(0, 10);
     const api = pyApi();

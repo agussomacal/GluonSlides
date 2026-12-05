@@ -95,6 +95,8 @@ const mm = () => app(() => {
 });
 let m = await mm();
 check('the sidebar: a minimap of the whole page, over the outline', m && m.objects === 4 && m.before === 'page-outline', JSON.stringify(m));
+const tones = await app(() => { const b = document.querySelector('#slides-thumb-list .page-minimap'); return [getComputedStyle(b).backgroundColor, getComputedStyle(b.querySelector('.page-minimap-scaler')).backgroundColor]; });
+check('…the page drawn on its colour, the room around it greyed', tones[0] !== tones[1], JSON.stringify(tones));
 check('…a long page fits (at most 60% of the sidebar\'s height)', m && Math.abs(m.h - 2000 * m.scale) < 2 && m.h <= m.list * 0.6 + 1, JSON.stringify(m));
 check('…the frame on the part shown (scrolled to the heading)', m && Math.abs(m.frameTop - (m.scroll - 28) / m.canvasScale * m.scale) < 2 && m.frameH > 10, JSON.stringify(m));
 await page.mouse.click(m.x + m.w / 2, m.y + 2);
@@ -158,10 +160,11 @@ await viewer.setContent(html);
 await viewer.waitForTimeout(300);
 const narrow = await viewer.evaluate(() => {
     const p = document.getElementById('slide-0');
-    return { scale: p.getBoundingClientRect().width / 1200, scrollW: document.documentElement.scrollWidth, hidden: [...p.querySelectorAll('.gl-unrevealed')].length };
+    return { scale: p.getBoundingClientRect().width / 1200, scrollW: document.documentElement.scrollWidth, hidden: [...p.querySelectorAll('.gl-unrevealed')].length,
+        opacity: [...p.querySelectorAll('.gl-unrevealed')].map(n => getComputedStyle(n).opacity).join() };
 });
 check('export: scaled to a narrower window, no sideways scrolling', Math.abs(narrow.scale - 800 / 1200) < 0.05 && narrow.scrollW <= 800, JSON.stringify(narrow));
-check('export: what appears on scrolling waits, hidden', narrow.hidden === 1, JSON.stringify(narrow));
+check('export: what appears on scrolling waits, hidden from the start (no flash)', narrow.hidden === 1 && narrow.opacity === '0', JSON.stringify(narrow));
 await viewer.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await viewer.waitForTimeout(500);
 const revealed = await viewer.evaluate(() => document.querySelectorAll('#slide-0 .gl-unrevealed').length);

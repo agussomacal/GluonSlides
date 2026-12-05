@@ -16,11 +16,12 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 await page.addInitScript(() => {
     const files = {};
     window.__files = files;
+    window.__recents = [];
     const ok = (o = {}) => Promise.resolve({ success: true, ...o });
     window.pywebview = { api: {
-        get_recent_projects: () => ok({ projects: [] }), add_recent_project: () => ok(),
+        get_recent_projects: () => ok({ projects: [] }), add_recent_project: (n, p) => { window.__recents.push(p); return ok(); },
         get_inspector_settings: () => ok({ settings: null }), save_inspector_settings: () => ok(),
-        scratch_folder: (f) => { Object.entries(f).forEach(([k, v]) => { files[`/tmp/tut/${k}`] = v; }); return ok({ folder: '/tmp/tut' }); },
+        scratch_folder: (f) => { Object.entries(f).forEach(([k, v]) => { files[`/tmp/gluon-tutorial-t/${k}`] = v; }); return ok({ folder: '/tmp/gluon-tutorial-t' }); },
         save_project_data: (p, c) => { files[p] = c; return ok(); },
         load_project_at: (p) => files[p] ? ok({ path: p, content: files[p] }) : Promise.resolve({ success: false, error: 'nf' }),
         save_text_file: (d, n, c) => { files[`${d}/${n}`] = c; return ok({ path: `${d}/${n}` }); },
@@ -50,7 +51,7 @@ const pt = await app(async () => {
         badLinks: links.filter(l => !names.has(l.replace(/^#/, ''))),
         wide: [...n.boxes.values()].filter(b => b.x + b.width * (b.scale || 1) > n.width + 0.5).length };
 });
-check('the page tutorial: a page, in the editor, not saved (a temporary folder for exports)', pt.type === 'page' && pt.name === 'Page tutorial' && !pt.path && pt.folder === '/tmp/tut' && pt.minimap, JSON.stringify(pt));
+check('the page tutorial: a page, in the editor, not saved (a temporary folder for exports)', pt.type === 'page' && pt.name === 'Page tutorial' && !pt.path && pt.folder === '/tmp/gluon-tutorial-t' && pt.minimap, JSON.stringify(pt));
 check('…its parts in the outline', pt.outline[0] === 'A page, by doing' && ['Moving around', 'Appearing on scroll', 'Side by side, a column on a phone', 'Links and buttons', 'Preview and export', 'The end'].every(t => pt.outline.includes(t)), JSON.stringify(pt.outline));
 check('…a button, a glue, a plot and a slider, what appears on scroll', ['button', 'glue', 'plot', 'slider', 'shape', 'text'].every(t => pt.types.split(',').includes(t)) && pt.steps === 2, pt.types);
 check('…its links go to objects it names', pt.badLinks.length === 0, JSON.stringify(pt.badLinks));
@@ -66,13 +67,19 @@ const st = await app(async () => {
     return { type: state.docType, path: state.projectPath, items: state.site.items.map(i => i.kind === 'section' ? `[${i.name}]` : `${i.kind === 'home' ? '⌂' : ''}${i.file}`).join(' '),
         cards: document.querySelectorAll('.site-overview .site-entry:not(.missing)').length, said: document.getElementById('save-indicator').textContent };
 });
-check('the site tutorial: written in a temporary folder, its site.gl opened', st.type === 'site' && st.path === '/tmp/tut/site.gl' && st.items === '⌂index.gl [Pages] menu.gl preview.gl talk.gl', JSON.stringify(st));
+check('the site tutorial: written in a temporary folder, its site.gl opened', st.type === 'site' && st.path === '/tmp/gluon-tutorial-t/site.gl' && st.items === '⌂index.gl [Pages] menu.gl preview.gl talk.gl', JSON.stringify(st));
 check('…its cards, and what to do first', st.cards === 4 && /Start here/.test(st.said), JSON.stringify(st));
 const files = await app(async () => {
     const { parseProjectContent } = await import('/tests/e2e/page-api.js');
     return Object.entries(window.__files).filter(([f]) => f.endsWith('.gl')).map(([f, t]) => { try { const p = parseProjectContent(t); return [f, p.docType || 'slides']; } catch (e) { return [f, 'error: ' + e.message]; } });
 });
-check('…every file valid: pages, a talk', JSON.stringify(Object.fromEntries(files)) === JSON.stringify({ '/tmp/tut/site.gl': 'site', '/tmp/tut/index.gl': 'page', '/tmp/tut/menu.gl': 'page', '/tmp/tut/preview.gl': 'page', '/tmp/tut/talk.gl': 'slides' }), JSON.stringify(files));
+check('…every file valid: pages, a talk', JSON.stringify(Object.fromEntries(files)) === JSON.stringify({ '/tmp/gluon-tutorial-t/site.gl': 'site', '/tmp/gluon-tutorial-t/index.gl': 'page', '/tmp/gluon-tutorial-t/menu.gl': 'page', '/tmp/gluon-tutorial-t/preview.gl': 'page', '/tmp/gluon-tutorial-t/talk.gl': 'slides' }), JSON.stringify(files));
+await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/tmp/gluon-tutorial-t/menu.gl'); });
+await page.waitForTimeout(400);
+const recents = await app(() => window.__recents);
+check('…not a recent: neither the site nor its pages opened', recents.length === 0, JSON.stringify(recents));
+await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/tmp/gluon-tutorial-t/site.gl'); });
+await page.waitForTimeout(400);
 const bundle = await app(async () => { const r = await (await import('/export/index.js')).bundleOpenProject(); return { files: r.files.map(f => f.file), warnings: r.warnings }; });
 check('…exported as one file: every page and the talk, no link going nowhere', JSON.stringify(bundle.files) === '["index.gl","menu.gl","preview.gl","talk.gl"]' && bundle.warnings.length === 0, JSON.stringify(bundle));
 

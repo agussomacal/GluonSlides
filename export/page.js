@@ -73,9 +73,11 @@ function fit() {
     frame.style.width = (w * s) + 'px';
     frame.style.height = (h * s) + 'px';
 }
+// hidden before anything is drawn (fit() lays the page out): no flash of them, then a fade out
+var later = page.querySelectorAll('[data-step]');
+if ('IntersectionObserver' in window) later.forEach(function (node) { node.classList.add('gl-unrevealed'); });
 window.addEventListener('resize', fit);
 fit();
-var later = page.querySelectorAll('[data-step]');
 function reveal(node) {
     node.classList.remove('gl-unrevealed');
     window.dispatchEvent(new CustomEvent('gluon-rendered'));
@@ -84,7 +86,7 @@ if (!('IntersectionObserver' in window)) return;
 var seen = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { if (e.isIntersecting) { seen.unobserve(e.target); reveal(e.target); } });
 }, { threshold: 0.15 });
-later.forEach(function (node) { node.classList.add('gl-unrevealed'); seen.observe(node); });
+later.forEach(function (node) { seen.observe(node); });
 })();<\/script>`;
 }
 
