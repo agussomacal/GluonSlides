@@ -53,9 +53,10 @@ export function mergePalettes(under, over) {
 
 function mergeThemes(themes) {
     if (!themes.length) return null;
-    const out = { palette: null, styles: {}, defaults: {} };
+    const out = { palette: null, styles: {}, defaults: {}, markdown: null };
     themes.forEach(t => {
         out.palette = mergePalettes(out.palette, t.palette);
+        if (t.markdown) out.markdown = { ...(out.markdown || {}), ...t.markdown };
         Object.entries(t.defaults || {}).forEach(([type, v]) => { out.defaults[type] = { ...(out.defaults[type] || {}), ...v }; });
         Object.entries(t.styles || {}).forEach(([type, byName]) => { out.styles[type] = { ...(out.styles[type] || {}), ...byName }; });
     });

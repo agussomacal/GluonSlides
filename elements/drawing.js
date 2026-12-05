@@ -37,6 +37,8 @@ import { GlueLang } from './glue/glue.lang.js';
 import { GlueRender } from './glue/glue.render.js';
 import { ButtonLang } from './button/button.lang.js';
 import { ButtonRender } from './button/button.render.js';
+import { StepperLang } from './stepper/stepper.lang.js';
+import { StepperRender } from './stepper/stepper.render.js';
 
 [
     [TextLang, TextRender], [ColumnsLang, ColumnsRender], [TableLang, TableRender],
@@ -45,4 +47,5 @@ import { ButtonRender } from './button/button.render.js';
     [SliderLang, SliderRender], [CheckboxLang, CheckboxRender], [NumberboxLang, NumberboxRender],
     [TextboxLang, TextboxRender], [ChoiceLang, ChoiceRender], [AnimationLang, AnimationRender],
     [ColorkeyLang, ColorkeyRender], [GlueLang, GlueRender], [ButtonLang, ButtonRender],
+    [StepperLang, StepperRender],
 ].forEach(([lang, render]) => ElementRegistry.registerDrawing({ lang, ...render }));

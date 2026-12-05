@@ -6,6 +6,7 @@
 // its editor parts through editor/docEditor.js (types/slides/editor/).
 // ============================================================
 
+import { syncMarkdownStyle } from '../core/markdownStyle.js';
 import { visualBox } from '../core/arrange.js';
 import { updateAllConnectors, updateConnectors, isConnector, parseEnd, findTarget, anchor, formatEnd } from '../core/connectors.js';
 import { state, allocateElementId, applyDocumentSize } from '../core/state.js';
@@ -1483,6 +1484,7 @@ export function renderEditor() {
     beginCitationPass();
     invalidateNumbering(); // slides may have changed: recount \slidenumber
     document.body.dataset.docType = state.docType || 'slides'; // style.css: what each type shows
+    syncMarkdownStyle(); // the project's headings (.markdown)
     updateDimensionsCSS();
     renderToolbarButtons();
     syncGridSizeSelect();

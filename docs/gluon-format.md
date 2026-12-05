@@ -6,7 +6,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 - [The project folder](#the-project-folder)
 - [Lexical rules](#lexical-rules)
 - [Directives](#directives)
-  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [Variables: `.name = …`, `.vars`](#variables)
+  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [Variables: `.name = …`, `.vars`](#variables)
   - [`.master`](#master) · [`.section`](#section) · [`.slide`](#slide) · [`.notes`](#notes)
   - [`.element.<type>`](#elementtype) · [`.define` and `.macro.<name>`](#define-and-macroname)
 - [Parameters every element has](#parameters-every-element-has)
@@ -115,7 +115,7 @@ The header. One per file.
 .import {macros.gl}
 ```
 
-Reads another file (a *library*): its macros (`.define`), layouts (`.layout`) and theme (`.palette`, `.defaults.<type>`, `.style.<type>`). A library holds only those and `.import` lines. The app writes imports above `.project`.
+Reads another file (a *library*): its macros (`.define`), layouts (`.layout`) and theme (`.palette`, `.markdown`, `.defaults.<type>`, `.style.<type>`). A library holds only those and `.import` lines. The app writes imports above `.project`.
 
 A **theme library** gives several files one look, e.g. the pages of a site and the talk about them:
 
@@ -137,6 +137,20 @@ The project's theme colours, `name:colour`. Elements refer to them as `@name`. W
 .palette primary:#1d4ed8 accent:#f59e0b dark:#0f172a light:#f1f5f9
 
 .slide {One} id:1
+```
+
+### `.markdown`
+
+Headings in a text's Markdown (`#`, `##` …): their size, times the text's font size, and their colour. Without it they are as browsers draw them: `#` twice the font size, `##` one and a half times, `###` 1.17 times. It applies to texts, columns, tables and buttons. A library can hold it (a shared look); the project's own settings win, one by one. In the app: Project settings → Defaults → Headings.
+
+| Key | Value |
+|---|---|
+| `h1` … `h6` | a size, times the text's font size (`h1:1.6`) |
+| `color` | the headings' colour (`@primary`, `#1d4ed8`) |
+
+```gl
+.project {Deck}
+.markdown h1:1.6 h2:1.3 color:@primary
 ```
 
 ### Variables
@@ -289,7 +303,7 @@ Speaker notes: an indented block right after the `.slide` line.
 
 ### `.page`
 
-A long page (`type:page`): one per file, holding its elements. It is as wide as the header's `width` (1200 for a new page) and ends at its lowest element's bottom (an empty page: 600): the header's `height` is written for the record and recomputed on reading. An element with `step:2` (any step above 1) appears when the reader scrolls it into view; `until` is not used.
+A long page (`type:page`): one per file, holding its elements. It is as wide as the header's `width` (1200 for a new page) and ends at its lowest element's bottom (an empty page: 600): the header's `height` is written for the record and recomputed on reading. An element with `step:2` (any step above 1) appears when the reader scrolls it into view; `until` is not used. Inside a [scroll stepper](#stepper) an element's `step` and `until` are that stepper's steps instead.
 
 On a phone (a window narrower than 700 px) the exported page is laid out again, 600 wide: elements side by side go one under the other (the left one first; elements inside a shape stay inside it), a glue going across becomes a column, texts take the whole width. `reflow:no` on the `.page` line keeps the page as it is, scaled down to the window (not written otherwise); a glue's `narrow:row` keeps that glue as it is, scaled down.
 
@@ -865,6 +879,31 @@ Variables that move by themselves while presenting, all in step. In the editor i
 | `afterwards` | `keep` / `reset` | `keep` | when it stops, its variables keep their values, or go back to the start |
 
 It starts when its slide is shown, or at its build step (`step:2`: the second click; an animation counts as a build), and stops after `until`, at its end, or when the slide is left. Moving one of its variables by hand (a slider) stops it. The PDF shows each step's page as the animations end there (a loop: as it starts).
+
+### stepper
+
+A scroll stepper, on a page only: a stretch of the page (its box) that counts steps as the reader scrolls through it. It is invisible on the published page; in the editor it is a band with a mark where each step starts. The elements whose top left corner is inside it are *in* it: their `step` and `until` are its steps (shown from step `step`, hidden after step `until`), and they hide again when the reader scrolls back. Its body moves variables with the scrolling, as an [animation](#animation)'s does over time:
+
+```gl
+.element.stepper id:30 x:640 y:1400 width:500 height:1500 steps:3 pin:yes
+	a: 0 -> 360
+	n = step
+.element.text id:31 x:680 y:1420 width:420 height:180 until:1
+	First
+.element.text id:32 x:680 y:1420 width:420 height:180 step:2
+	Then
+.element.shape id:33 x:810 y:1660 width:160 height:160 rotate:"=a"
+```
+
+- `name: from -> to`: from one value at its top to the other at its bottom;
+- `name = …`: a formula of `p` (and `t`, the same: the progress, 0 to 1), `step` (its step now) and the variables.
+
+| Parameter | Values | Built-in | Meaning |
+|---|---|---|---|
+| `steps` | a number | `3` | how many steps; the band is cut in as many equal parts |
+| `pin` | `yes` / `no` | `no` | `yes`: the elements in it stay on screen while the band scrolls by (a figure that changes as the text beside it goes on) |
+
+A step starts when its part's top reaches the middle of the window; `p` is 0 when the middle of the window is at the band's top and 1 at its bottom. In the editor its variables follow the canvas's scrolling the same way. On a phone a pinned stepper and what it holds are scaled down as they are; otherwise what it holds is laid out in it, like a card's content.
 
 ### macro instance
 

@@ -6,11 +6,15 @@
 // one under the other, glues as columns: core/reflow.js narrowLayout),
 // unless the page says reflow:no. Those with a step
 // (step:2) appear when they are scrolled into view (and their
-// animations start then). Called by export/html.js getExportHtmlString.
+// animations start then); in a scroll stepper (core/stepper.js) at its
+// steps, as the reader scrolls through it (hidden again going back), its
+// variables following the scrolling, what it holds pinned if it says so.
+// Called by export/html.js getExportHtmlString.
 // ============================================================
 
 import { escapeHtml, exportElementMarkup } from '../core/render.js';
-import { elementStep } from '../core/steps.js';
+import { elementStep, elementUntil } from '../core/steps.js';
+import { stepperOf } from '../core/stepper.js';
 import { withSlideContext, invalidateNumbering } from '../core/fields.js';
 import { applyFormulas, syncThemeColors } from '../core/bindings.js';
 import { startingVariables } from '../core/variables.js';
@@ -25,6 +29,14 @@ export function pageMarkup(p) {
     let markup = `<div class="slide gl-page" id="slide-0" data-source="0" style="width: ${p.slideWidth}px; height: ${p.slideHeight}px; background: ${bg};">`;
     (page.elements || []).forEach(el => {
         const html = exportElementMarkup(el, p);
+        // in a scroll stepper: data-glin its id, data-gls / data-glu the steps it is shown at
+        const st = stepperOf(el, page);
+        if (st) {
+            const until = elementUntil(el);
+            const attrs = `data-glin="${escapeHtml(String(st.id))}" ${elementStep(el) > 1 ? `data-gls="${elementStep(el)}" ` : ''}${until !== null ? `data-glu="${until}" ` : ''}`;
+            markup += html.replace(/^<div /, `<div ${attrs}`);
+            return;
+        }
         markup += elementStep(el) > 1 ? html.replace(/^<div /, '<div data-step="2" ') : html;
     });
     return markup + '</div>';
@@ -48,6 +60,59 @@ function narrowCss(narrow) {
     });
     return rules.join('\n');
 }
+
+/**
+ * Scroll steppers (core/stepper.js): as the window scrolls, each one's
+ * progress (p: 0 with the middle of the window at its top, 1 at its
+ * bottom) and step; its objects shown at their steps (gl-step-off
+ * otherwise), what it holds kept on screen if pinned, and its variables
+ * (its lines) given to the live engine (export/html.js: gluon-stepper).
+ */
+const steppersScript = `(function () {
+var page = document.getElementById('slide-0');
+var steppers = [].slice.call(page.querySelectorAll('[data-glstepper]')).map(function (node) {
+    var spec = {};
+    try { spec = JSON.parse(node.getAttribute('data-glstepper')); } catch (e) { /* none */ }
+    return { node: node, spec: spec, members: [].slice.call(page.querySelectorAll('[data-glin="' + spec.id + '"]')), p: -1, step: 0 };
+});
+if (!steppers.length) return;
+function update() {
+    steppers.forEach(function (s) {
+        var r = s.node.getBoundingClientRect();
+        if (!r.height) return;
+        var p = Math.min(1, Math.max(0, (window.innerHeight / 2 - r.top) / r.height));
+        var step = Math.min(s.spec.steps, Math.floor(p * s.spec.steps) + 1);
+        if (step !== s.step) {
+            s.step = step;
+            s.members.forEach(function (m) {
+                var from = Number(m.getAttribute('data-gls')) || 1;
+                var until = m.hasAttribute('data-glu') ? Number(m.getAttribute('data-glu')) : Infinity;
+                m.classList.toggle('gl-step-off', step < from || step > until);
+            });
+        }
+        if (s.spec.pin) {
+            // in page units: the page is scaled (fit), the stepper's box is its own height there
+            var k = r.height / (s.node.offsetHeight || 1);
+            var held = 0;
+            s.members.forEach(function (m) { held = Math.max(held, m.offsetTop + m.getBoundingClientRect().height / k - s.node.offsetTop); });
+            var shift = Math.min(Math.max(0, -r.top / k), Math.max(0, s.node.offsetHeight - held));
+            s.members.forEach(function (m) { m.style.translate = shift ? '0 ' + shift + 'px' : ''; });
+        }
+        if (p !== s.p) {
+            s.p = p;
+            if (s.spec.tracks) window.dispatchEvent(new CustomEvent('gluon-stepper', { detail: { spec: s.spec, p: p } }));
+        }
+    });
+}
+var queued = false;
+function soon() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+window.addEventListener('scroll', soon, { passive: true });
+window.addEventListener('resize', soon);
+window.addEventListener('gluon-rendered', soon);
+update();
+// the live engine (export/html.js) may start after this script: once more when the page has loaded
+window.addEventListener('load', function () { steppers.forEach(function (s) { s.p = -1; }); update(); });
+})();`;
 
 /** The script that fits the page to the window and reveals what is scrolled into view. */
 function pageScript(p, narrow) {
@@ -87,7 +152,8 @@ var seen = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { if (e.isIntersecting) { seen.unobserve(e.target); reveal(e.target); } });
 }, { threshold: 0.15 });
 later.forEach(function (node) { seen.observe(node); });
-})();<\/script>`;
+})();
+${steppersScript}<\/script>`;
 }
 
 /**
@@ -135,7 +201,7 @@ export async function pageHtml(p, { styles, liveScript, site = null }) {
     const markup = withSlideContext({ source: 0, number: 1, total: 1 }, () => pageMarkup(p));
     const narrow = narrowLayout((p.slides || [])[0], p); // with the same values (sliders at their start)
     if (p === state) applyFormulas(); else syncThemeColors();
-    const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim/.test(markup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(markup));
+    const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim|data-glstepper/.test(markup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(markup));
     const bg = p.isDarkMode ? '#0f172a' : '#f1f5f9';
     const menu = siteMarkup(site);
     const ink = p.isDarkMode ? '#e2e8f0' : '#0f172a', bar = p.isDarkMode ? '#1e293b' : '#ffffff', muted = p.isDarkMode ? '#94a3b8' : '#64748b';
@@ -149,6 +215,8 @@ export async function pageHtml(p, { styles, liveScript, site = null }) {
             .gl-page [data-gl-name] { scroll-margin-top: 80px; } /* under a site's menu */
             .gl-page [data-step] { transition: opacity 0.6s ease, translate 0.6s ease; }
             .gl-page .gl-unrevealed { opacity: 0; translate: 0 32px; }
+            .gl-page [data-gls], .gl-page [data-glu] { transition: opacity 0.4s ease; }
+            .gl-page .gl-step-off { opacity: 0; pointer-events: none; } /* a scroll stepper's object, not at its step */
             [data-gl-link] { cursor: pointer; }
             .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
             .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; }

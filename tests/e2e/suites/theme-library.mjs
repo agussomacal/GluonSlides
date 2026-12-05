@@ -95,7 +95,7 @@ const bad = await page.evaluate(async () => {
     const { parseGlLibrary } = await import('/core/gl/glformat.js');
     try { parseGlLibrary('.slide {X} id:1\n'); return 'parsed'; } catch (e) { return e.message; }
 });
-check('a library refuses a slide, naming what it can hold', /\.palette, \.defaults, \.style/.test(bad), bad);
+check('a library refuses a slide, naming what it can hold', /\.palette, \.markdown, \.defaults, \.style/.test(bad), bad);
 const round = await page.evaluate(async () => {
     const { parseGlLibrary, serializeGlLibrary } = await import('/core/gl/glformat.js');
     const lib = parseGlLibrary('.palette a:#010203\n.defaults.shape bg:@a\n.style.text {t} fontSize:12\n');

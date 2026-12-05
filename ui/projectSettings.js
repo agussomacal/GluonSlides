@@ -22,6 +22,7 @@ import {
     palette, setPalette, paletteUsage, renamePaletteColor, removePaletteColor, COLOR_NAME_RE,
 } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
+import { markdownStyle, BROWSER_HEADINGS } from '../core/markdownStyle.js';
 import { renderEditor } from '../editor/editor.js';
 import { fontOptions, showFontLicense } from '../elements/text/text.js';
 import { colorField } from './colorPicker.js';
@@ -136,10 +137,41 @@ function defaultsTab() {
             <div class="settings-section-title">${label}</div>
             ${typeFields({ kind: 'default', type })}`).join('')}
 
+        ${headingsSection()}
+
         <div class="settings-section-title">Existing elements</div>
         <p class="prop-hint">Older projects store every value in each element, so they don't follow the defaults. This makes elements whose values are just the standard ones follow the defaults (and their style); values you changed on purpose are kept.</p>
         <button class="btn btn-secondary" data-settings-action="adopt">Use project defaults for existing elements</button>
         <div class="prop-hint settings-result">${escapeHtml(ui.message)}</div>`;
+}
+
+/** Headings in Markdown (# and ## in a text): their sizes and colour (.markdown, core/markdownStyle.js). */
+function headingsSection() {
+    const st = markdownStyle();
+    const own = state.markdown || {};
+    const reset = (k) => (own[k] !== undefined ? ` <button type="button" class="prop-reset" data-md-unset="${k}" title="Back to the default">↺</button>` : '');
+    const size = (k, label) => `
+        <div class="prop-group">
+            <label><span class="prop-label-text">${label}</span>${reset(k)}</label>
+            <input type="number" class="prop-control" min="0.1" step="0.05" data-md-field="${k}" value="${st[k] ?? ''}" placeholder="${BROWSER_HEADINGS[k]}">
+        </div>`;
+    return `
+        <div class="settings-section-title">Headings</div>
+        <p class="prop-hint">Lines starting with <code>#</code>, <code>##</code>, <code>###</code> in a text: their size, times the text's font size (empty: ${BROWSER_HEADINGS.h1}, ${BROWSER_HEADINGS.h2} and ${BROWSER_HEADINGS.h3}, as browsers draw them), and their colour.</p>
+        <div class="prop-row">${size('h1', '# Heading')}${size('h2', '## Heading')}${size('h3', '### Heading')}</div>
+        <div class="prop-row">
+            <div class="prop-group">
+                <label><span class="prop-label-text">Colour</span>${reset('color')}</label>
+                ${colorField({ 'data-md-field': 'color' }, st.color || '')}
+            </div>
+        </div>`;
+}
+
+/** Sets (or, value null, removes) one heading setting of the project. */
+function setHeading(key, value) {
+    const next = { ...(state.markdown || {}) };
+    if (value === null || value === '') delete next[key]; else next[key] = value;
+    state.markdown = Object.keys(next).length ? next : null;
 }
 
 function stylesTab() {
@@ -429,6 +461,23 @@ function wire(m) {
             if (preview && field.dataset.projectField === 'date') preview.innerHTML = datePreview(state.date);
             return;
         }
+        // Defaults tab: the headings
+        const md = e.target.closest('[data-md-field]');
+        if (md) {
+            const key = md.dataset.mdField;
+            if (key === 'color') {
+                if (e.type !== 'change') return;
+                setHeading('color', md.value || null);
+                commit();
+                return;
+            }
+            if (e.type !== 'input') return;
+            const n = Number(md.value);
+            if (md.value !== '' && !(n > 0)) return;
+            setHeading(key, md.value === '' ? null : n);
+            commit({ redrawDialog: false });
+            return;
+        }
         const target = e.target.closest('[data-default], [data-style-field]');
         if (target) {
             const isChoice = target.tagName === 'SELECT' || target.classList.contains('color-field');
@@ -526,6 +575,12 @@ function wire(m) {
         if (pick) {
             ui.style = pick.dataset.pickStyle;
             render();
+            return;
+        }
+        const mdUnset = e.target.closest('[data-md-unset]');
+        if (mdUnset) {
+            setHeading(mdUnset.dataset.mdUnset, null);
+            commit();
             return;
         }
         const unset = e.target.closest('[data-unset]');

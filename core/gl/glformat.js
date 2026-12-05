@@ -23,7 +23,7 @@ const EQUATIONS_PARAM = 'equations';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
 // the language's own directives; each document type adds its own (core/gl/doctypes.js)
-const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'style', 'vars', 'layout'];
+const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'vars', 'layout'];
 let directiveRe = null;
 let directiveWords = '';
 function DIRECTIVE_RE() {
@@ -502,6 +502,7 @@ export function parseGl(text) {
     project.varFiles = project.varFiles || [];
     project.vars = project.vars || {};
     if (project.palette === undefined) project.palette = null; // project uses the starter palette
+    if (project.markdown === undefined) project.markdown = null; // headings as browsers draw them (2 and 1.5 times)
 
     docType.finish(project, rawLines);
 
@@ -538,15 +539,15 @@ export function parseGlLibrary(text, source = '') {
         if (readThemeDirective(theme, { kind, subtype, braceArg, params, lineNo })) return null;
         const item = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
         if (item === undefined) {
-            throw new Error(`Line ${lineNo}: a library holds .import, .palette, .defaults, .style, .define and .layout only.`);
+            throw new Error(`Line ${lineNo}: a library holds .import, .palette, .markdown, .defaults, .style, .define and .layout only.`);
         }
         return item;
     });
-    const hasTheme = Boolean(theme.palette || theme.styles || theme.defaults);
+    const hasTheme = Boolean(theme.palette || theme.styles || theme.defaults || theme.markdown);
     return {
         imports: library.imports, macros: finishDefines(library.defines), layouts: finishLayouts(library.layouts, source),
         // its theme (a shared look for several files): under the project's own (core/theme.js)
-        theme: hasTheme ? { palette: theme.palette || null, styles: theme.styles || {}, defaults: theme.defaults || {} } : null,
+        theme: hasTheme ? { palette: theme.palette || null, styles: theme.styles || {}, defaults: theme.defaults || {}, ...(theme.markdown ? { markdown: theme.markdown } : {}) } : null,
     };
 }
 
@@ -569,6 +570,10 @@ function readThemeDirective(target, { kind, subtype, braceArg, params, lineNo })
         target.palette = Object.entries(params).map(([name, color]) => ({ name, color }));
         return true;
     }
+    if (kind === 'markdown') {
+        target.markdown = { ...(target.markdown || {}), ...readMarkdownStyle(params, lineNo) };
+        return true;
+    }
     if (kind === 'style') {
         if (!subtype || !braceArg.value) {
             throw new Error(`Line ${lineNo}: .style needs a type and a name, e.g. .style.text {title} fontSize:60`);
@@ -585,14 +590,30 @@ function readThemeDirective(target, { kind, subtype, braceArg, params, lineNo })
     return false;
 }
 
-/** The theme's lines of `source` ({ palette, styles, defaults }), as read by readThemeDirective. */
-function themeLines({ palette = null, styles = {}, defaults = {} } = {}, { palettePart = true, rest = true } = {}) {
+/** A .markdown line's settings, checked: h1…h6 (times the text's size), color. */
+function readMarkdownStyle(params, lineNo) {
+    const out = {};
+    for (const [k, v] of Object.entries(params)) {
+        if (/^h[1-6]$/.test(k)) {
+            const n = Number(v);
+            if (!(n > 0)) throw new Error(`Line ${lineNo}: .markdown ${k}: is a size, times the text's font size (e.g. ${k}:1.5)`);
+            out[k] = n;
+        } else if (k === 'color') out.color = String(v);
+        else throw new Error(`Line ${lineNo}: .markdown takes h1 … h6 (sizes, times the text's font size) and color, not ${k}`);
+    }
+    return out;
+}
+
+/** The theme's lines of `source` ({ palette, styles, defaults, markdown }), as read by readThemeDirective. */
+function themeLines({ palette = null, styles = {}, defaults = {}, markdown = null } = {}, { palettePart = true, rest = true } = {}) {
     const lines = [];
     // Theme colors, e.g. .palette primary:#1d4ed8 accent:#f59e0b
     if (palettePart && Array.isArray(palette) && palette.length) {
         lines.push(`.palette ${formatGlParams(Object.fromEntries(palette.map(p => [p.name, p.color])))}`);
     }
     if (!rest) return lines;
+    // Headings in Markdown, e.g. .markdown h1:1.6 h2:1.3 color:@primary
+    if (markdown && Object.keys(markdown).length) lines.push(`.markdown ${formatGlParams(markdown)}`);
     // Style defaults, e.g. .defaults.text fontFamily:"EB Garamond"
     Object.keys(defaults || {}).sort().forEach(type => {
         const params = formatGlParams(defaults[type] || {});

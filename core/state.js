@@ -40,6 +40,7 @@ export const state = {
     defaults: {},
     styles: {},
     palette: null,
+    markdown: null, // headings in Markdown: { h1, … h6, color } (core/markdownStyle.js)
     // Variables (core/variables.js): files of values ({ file, original,
     // sync }) and values written in the project ({ name: value }).
     varFiles: [],
@@ -234,6 +235,7 @@ export function currentSnapshot() {
         defaults: state.defaults,
         styles: state.styles,
         palette: state.palette,
+        markdown: state.markdown,
         varFiles: state.varFiles,
         vars: state.vars,
         author: state.author,
@@ -257,6 +259,7 @@ export function serializeProject() {
         defaults: state.defaults,
         styles: state.styles,
         palette: state.palette,
+        markdown: state.markdown,
         varFiles: state.varFiles,
         vars: state.vars,
         slideWidth: state.slideWidth,
@@ -339,6 +342,7 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.defaults = {};
     state.styles = {};
     state.palette = null;
+    state.markdown = null;
     state.varFiles = [];
     state.vars = {};
     state._loadedLibraries = {};
@@ -385,6 +389,7 @@ export function applyProjectData(data, p = state) {
     if (data.defaults !== undefined) p.defaults = structuredClone(data.defaults || {});
     if (data.styles !== undefined) p.styles = structuredClone(data.styles || {});
     if (data.palette !== undefined) p.palette = data.palette ? structuredClone(data.palette) : null;
+    if (data.markdown !== undefined) p.markdown = data.markdown ? structuredClone(data.markdown) : null;
     if (data.varFiles !== undefined || data.vars !== undefined) {
         p.varFiles = structuredClone(data.varFiles || []);
         p.vars = structuredClone(data.vars || {});

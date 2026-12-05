@@ -2373,6 +2373,15 @@ body.gl-shift-held #slide-canvas [data-element-id] .gl-colorkey .gl-key { pointe
 .layout-status .layout-free { flex: 1; font-size: 12px; opacity: 0.8; align-self: center; }
 /* glue (elements/glue/glue.js): seen only while editing */
 .element-glue { overflow: visible; }
+/* a page's scroll stepper (elements/stepper): a band, a mark where each step starts; the objects on it stay clickable */
+.element-stepper { overflow: visible; pointer-events: none; }
+.element-stepper > * { pointer-events: auto; }
+.element-stepper .stepper-frame { position: absolute; inset: 0; border: 2px dashed rgba(124, 58, 237, 0.55); border-radius: 6px; background: rgba(124, 58, 237, 0.035); pointer-events: none; }
+.element-stepper .stepper-mark { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(124, 58, 237, 0.45); pointer-events: none; }
+.element-stepper .stepper-mark.first { border-top-color: transparent; }
+.element-stepper .stepper-mark span { position: absolute; right: 8px; top: 4px; font: 600 16px/1 system-ui, sans-serif; color: #6d28d9; background: rgba(245, 243, 255, 0.92); padding: 2px 6px; border-radius: 4px; }
+.element-stepper .stepper-tag { position: absolute; left: 0; top: -26px; font: 600 18px/1 system-ui, sans-serif; color: #6d28d9; background: rgba(245, 243, 255, 0.95); padding: 3px 8px; border-radius: 5px; white-space: nowrap; cursor: move; }
+.element-stepper.selected .stepper-frame { border-style: solid; }
 .element-glue .glue-frame { position: absolute; inset: 0; border: 2px dashed rgba(13, 148, 136, 0.7); border-radius: 6px; pointer-events: none; }
 .element-glue.glue-line .glue-frame { inset: -2px; border-width: 2px; border-radius: 2px; }
 .element-glue .glue-tag { position: absolute; left: 0; top: -26px; font: 600 18px/1 system-ui, sans-serif; color: #0f766e; background: rgba(240, 253, 250, 0.92); padding: 3px 8px; border-radius: 5px; white-space: nowrap; pointer-events: none; }

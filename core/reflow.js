@@ -17,7 +17,10 @@
 // whole width, as tall as their words then; inputs keep their height,
 // at most the whole width; the rest (figures, plots, shapes, drawings,
 // groups) keep their proportions, scaled down to fit (box.scale: drawn
-// at their own size, scaled; their box is where they show).
+// at their own size, scaled; their box is where they show). A scroll
+// stepper (core/stepper.js) holds the objects whose top left is in it:
+// pinned, it and they are scaled down as they are (what takes turns in
+// one place stays there); otherwise laid out in it, like a card's.
 // A box: { x, y, width, height, scale? } (scale: the size drawn is
 // width x height, shown scale times that, from its top left corner).
 // No DOM of its own (texts are measured by core/layouts.js).
@@ -33,6 +36,7 @@ const INPUTS = new Set(['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const boxOf = (el) => ({ x: num(el.x), y: num(el.y), width: Math.max(1, num(el.width, 1)), height: Math.max(1, num(el.height, 1)) });
+const startsIn = (a, b) => a.x >= b.x - 1 && a.x <= b.x + b.width && a.y >= b.y - 1 && a.y < b.y + b.height;
 const inside = (a, b) => a.x >= b.x - 2 && a.y >= b.y - 2 && a.x + a.width <= b.x + b.width + 2 && a.y + a.height <= b.y + b.height + 2;
 
 /** Does a page reflow for a phone? (yes, unless its .page says reflow:no) */
@@ -52,16 +56,21 @@ export function narrowLayout(page, p = state) {
         if (g && g !== el) membersOf.get(g).push(el);
         else top.push(el);
     });
-    // objects inside a shape: its content (the smallest shape holding them)
+    // objects inside a shape (or a scroll stepper): its content (the smallest one holding them)
     const content = new Map();
     const loose = [];
     top.forEach(el => {
         const b = boxOf(el);
         let holder = null;
         top.forEach(s => {
-            if (s === el || s.type !== 'shape' || s.kind === 'line' || s.kind === 'arrow') return;
+            if (s === el || el.type === 'stepper') return;
             const sb = boxOf(s);
-            if (sb.width * sb.height <= b.width * b.height || !inside(b, sb)) return;
+            if (s.type === 'stepper') {
+                if (!startsIn(b, sb)) return;
+            } else {
+                if (s.type !== 'shape' || s.kind === 'line' || s.kind === 'arrow') return;
+                if (sb.width * sb.height <= b.width * b.height || !inside(b, sb)) return;
+            }
             if (!holder || sb.width * sb.height < boxOf(holder).width * boxOf(holder).height) holder = s;
         });
         if (holder) {
@@ -126,6 +135,20 @@ function place(ctx, el, origin, x0, y, width, centred) {
     const { p, boxes } = ctx;
     const b = boxOf(el);
     if (el.type === 'glue') return placeGlue(ctx, el, x0, y, width, boxes);
+    if (el.type === 'stepper') {
+        const kids = ctx.content.get(el) || [];
+        const k = Math.min(1, width / b.width);
+        if (el.pin === 'yes') {
+            // as it is, scaled down: its box where it shows (the page's script measures it)
+            boxes.set(el.id, { x: x0, y, width: b.width * k, height: b.height * k });
+            kids.forEach(kid => scaleAsIs(ctx, kid, b, x0, y, k));
+            return b.height * k;
+        }
+        const end = kids.length ? flow(ctx, kids, { x: b.x, y: b.y, width: b.width }, x0, y, width) : y;
+        const h = Math.max(end - y, b.height * k);
+        boxes.set(el.id, { x: x0, y, width, height: h });
+        return h;
+    }
     if (ctx.content.has(el)) {
         // a shape holding objects: they are laid out inside it, it as tall as they need
         const kids = ctx.content.get(el);
@@ -151,6 +174,14 @@ function place(ctx, el, origin, x0, y, width, centred) {
     const w = b.width * k;
     boxes.set(el.id, scaledBox(across(centred, x0, width, w), y, b, k));
     return b.height * k;
+}
+
+/** An object (and what it holds) as it is, k times smaller: `from`'s top left at (x0, y0). */
+function scaleAsIs(ctx, el, from, x0, y0, k) {
+    const b = boxOf(el);
+    ctx.boxes.set(el.id, scaledBox(x0 + (b.x - from.x) * k, y0 + (b.y - from.y) * k, b, k));
+    (ctx.content.get(el) || []).forEach(kid => scaleAsIs(ctx, kid, from, x0, y0, k));
+    if (el.type === 'glue') (ctx.membersOf.get(el) || []).forEach(m => scaleAsIs(ctx, m, from, x0, y0, k));
 }
 
 /** An object drawn at its own size b, shown k times that with its top left at (x, y). */

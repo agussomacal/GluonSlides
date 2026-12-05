@@ -21,3 +21,4 @@ import './glue/glue.lang.js';
 import './animation/animation.lang.js';
 import './colorkey/colorkey.lang.js';
 import './button/button.lang.js';
+import './stepper/stepper.lang.js';

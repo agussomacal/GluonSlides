@@ -219,7 +219,9 @@ let measureBox = null;
 function measuredHeight(el, width, fs, p) {
     if (typeof document === 'undefined' || !document.body) return 0;
     const family = inheritedValue(el, 'fontFamily', p) || 'sans-serif';
-    const key = `${Math.round(width)}|${fs}|${family}|${el.content || ''}`;
+    // the headings' sizes too (.markdown, core/markdownStyle.js)
+    const md = p.markdown || (p.theme && p.theme.markdown) ? JSON.stringify([p.markdown, p.theme && p.theme.markdown]) : '';
+    const key = `${Math.round(width)}|${fs}|${family}|${md}|${el.content || ''}`;
     if (!measuredBy.has(p)) measuredBy.set(p, new Map());
     const measured = measuredBy.get(p);
     if (measured.has(key)) return measured.get(key);

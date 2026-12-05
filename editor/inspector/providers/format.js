@@ -70,6 +70,7 @@ function lineParams(text) {
     if (text.startsWith('.define')) return { params: ['width', 'height'] };
     if ((m = text.match(/^\.(?:defaults|style)\.([\w-]+)/))) return { params: STYLE_KEYS[m[1]] || [] };
     if (text.startsWith('.palette')) return { params: [] };
+    if (text.startsWith('.markdown')) return { params: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'color'] };
     if (text.startsWith('.vars {')) return { params: ['sync', 'original'] };
     if (text.startsWith('.vars')) return { params: [] };
     return null;
@@ -84,6 +85,7 @@ export const formatProvider = {
         ...Object.keys(STYLE_KEYS).map(t => ({ text: `.defaults.${t} `, displayText: `.defaults.${t}  (project defaults)` })),
         ...Object.keys(STYLE_KEYS).map(t => ({ text: `.style.${t} {`, displayText: `.style.${t} {name}  (named style)` })),
         { text: '.palette ', displayText: '.palette name:#hex ...  (theme colors)' },
+        { text: '.markdown ', displayText: '.markdown h1:1.6 h2:1.3 color:@primary  (headings in texts)' },
         { text: '.vars {', displayText: '.vars {data/file.json} sync:yes  (variables from a file)' },
         { text: '.vars ', displayText: '.vars name:value ...  (variables)' },
         ...ElementRegistry.types().filter(def => def.type !== 'macro')

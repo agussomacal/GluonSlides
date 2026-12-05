@@ -7,18 +7,24 @@
 // sidebar is its minimap (the whole page small, the part shown framed:
 // minimap.js) over its outline (its headings: texts starting with #); an
 // object can appear when scrolled into view (its step: 2); a new
-// object goes where the page is scrolled to (placeNew).
+// object goes where the page is scrolled to (placeNew); in a scroll
+// stepper (elements/stepper), it appears at one of its steps, and the
+// stepper's variables follow the canvas's scrolling (page-scrolled).
 // ============================================================
 
 import { state } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/render.js';
-import { elementStep } from '../../../core/steps.js';
-import { setSelectedElementIndices } from '../../../editor-core/session.js';
+import { elementStep, elementUntil } from '../../../core/steps.js';
+import { stepperOf, stepperSteps } from '../../../core/stepper.js';
+import { setSelectedElementIndices, getSelectedElementIndices } from '../../../editor-core/session.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
 import { renderEditor, fitCanvas as refit } from '../../../editor/editor.js';
 import { getGridSvgDataUri } from '../../../editor/projectChrome.js';
 import { NARROW } from '../../../core/reflow.js';
-import { renderMinimap, redrawMinimap, fitMinimap, updateMinimapFrame } from './minimap.js';
+import { renderMinimap, redrawMinimap, fitMinimap, updateMinimapFrame, shownPart } from './minimap.js';
+
+/** The canvas scrolled: the scroll steppers' variables follow (elements/stepper). */
+const announceScroll = () => document.dispatchEvent(new CustomEvent('page-scrolled', { detail: shownPart() }));
 
 const MARGIN = 28; // around the page in the workspace
 
@@ -45,6 +51,7 @@ function onScroll(e) {
     const ws = e.currentTarget;
     if (document.body.dataset.docType !== 'page') return;
     updateMinimapFrame();
+    announceScroll();
     if (ws.scrollTop + ws.clientHeight < ws.scrollHeight - 80) return;
     const page = state.slides[0];
     if (!page) return;
@@ -152,6 +159,15 @@ function decorateCanvas(canvas) {
 }
 
 function decorateElement(el, domEl) {
+    const st = stepperOf(el, state.slides[0]);
+    if (st) {
+        const from = elementStep(el), until = elementUntil(el);
+        if (from > 1 || until !== null) {
+            domEl.dataset.stepLabel = until !== null ? `${from}–${until}` : `${from}`;
+            domEl.title = domEl.title || `Shown at step${until !== null && until !== from ? 's' : ''} ${domEl.dataset.stepLabel} of its scroll stepper`;
+        }
+        return;
+    }
     if (elementStep(el) > 1) {
         domEl.dataset.stepLabel = '↓';
         domEl.title = domEl.title || 'Appears when scrolled into view';
@@ -159,6 +175,24 @@ function decorateElement(el, domEl) {
 }
 
 function panelElement(el) {
+    const st = stepperOf(el, state.slides[0]);
+    if (st) {
+        // in a scroll stepper: shown from one of its steps, until one
+        const n = stepperSteps(st), from = elementStep(el), until = elementUntil(el);
+        const steps = (selected, first) => Array.from({ length: n }, (_, i) => i + 1).filter(k => k >= first)
+            .map(k => `<option value="${k}"${k === selected ? ' selected' : ''}>${k}</option>`).join('');
+        return `
+        <div class="prop-row">
+            <div class="prop-group">
+                <label title="In a scroll stepper: shown from this step on (1: from the start), as the reader scrolls through it">Appears at step</label>
+                <select class="prop-control" data-prop="step">${steps(from, 1)}</select>
+            </div>
+            <div class="prop-group">
+                <label title="Hidden again after this step (the next thing takes its place)">Until step</label>
+                <select class="prop-control" data-page-until><option value=""${until === null ? ' selected' : ''}>the end</option>${steps(until, from)}</select>
+            </div>
+        </div>`;
+    }
     const later = elementStep(el) > 1;
     return `
         <div class="prop-group">
@@ -189,11 +223,24 @@ function panelPage() {
 /** The panel's own fields (nothing selected): On a phone. */
 function panelEvent(e) {
     const t = e.target;
+    if (e.type === 'change' && t.matches && t.matches('[data-page-until]')) return setUntil(t.value);
     if (e.type !== 'change' || !t.matches || !t.matches('[data-page-reflow]')) return false;
     const page = state.slides[0];
     if (!page) return false;
     if (t.value === 'no') page.reflow = 'no';
     else delete page.reflow;
+    return true;
+}
+
+/** "Until step" of the selected objects (empty: to the end). */
+function setUntil(value) {
+    const page = state.slides[0];
+    if (!page) return false;
+    getSelectedElementIndices().forEach(i => {
+        const el = page.elements[i];
+        if (!el) return;
+        if (value === '') delete el.until; else el.until = Number(value);
+    });
     return true;
 }
 

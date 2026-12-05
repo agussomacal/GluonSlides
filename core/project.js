@@ -30,6 +30,7 @@ export function emptyProject({ name = 'Untitled Project', path = null, folder = 
         defaults: {},
         styles: {},
         palette: null,
+        markdown: null,
         varFiles: [],
         vars: {},
         _loadedLibraries: {},

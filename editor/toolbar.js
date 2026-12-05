@@ -20,7 +20,7 @@ const CATEGORIES = [
     { id: 'media', label: 'Media', icon: '🖼️' },
     { id: 'plots', label: 'Plots', icon: '📈', menu: true },             // a plot per kind of layer
     { id: 'interactive', label: 'Interactive', icon: '🎚️', menu: true,  // what sets variables
-        order: ['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 'button', 'animation', 'colorkey'] },
+        order: ['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 'button', 'animation', 'stepper', 'colorkey'] },
     { id: 'macros', label: 'Macros', icon: '🧩', menu: true }, // always a dropdown
     { id: 'glue', label: 'Glue', icon: '⫶', menu: true }, // boxes and lines that arrange what hangs from them (core/layouts.js)
 ];
@@ -30,6 +30,8 @@ function entriesByCategory() {
     const groups = new Map(CATEGORIES.map(c => [c.id, []]));
     ElementRegistry.types()
         .filter(def => def.toolbar !== false)
+        // a type for some kinds of document only (a page's scroll stepper)
+        .filter(def => !def.docTypes || def.docTypes.includes(document.body.dataset.docType || 'slides'))
         .forEach(def => {
             // A variant may sit in another category than its type
             // (e.g. closed paths under Shapes).

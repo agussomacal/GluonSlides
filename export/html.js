@@ -6,6 +6,7 @@
 // Present mode shows — one HTML serves all three.
 // ============================================================
 
+import { markdownCss } from '../core/markdownStyle.js';
 import { updateAllConnectors } from '../core/connectors.js';
 import { state } from '../core/state.js';
 import { escapeHtml, exportElementMarkup } from '../core/render.js';
@@ -116,6 +117,17 @@ function syncAnimations() {
 // an animation driving that variable stops.
 const moved = (name) => { player.touch(name); recompute(); liveUpdate(root, vars); window.dispatchEvent(new CustomEvent('gluon-vars-out', { detail: Object.assign({}, vars) })); };
 bindSliders(root, vars, moved);
+// A page's scroll stepper (export/page.js) moved: the values its lines give there (core/stepper.js stepperValues).
+window.addEventListener('gluon-stepper', (e) => {
+    const d = e.detail || {};
+    if (!d.spec) return;
+    const step = Math.min(d.spec.steps, Math.max(1, Math.floor(d.p * d.spec.steps) + 1));
+    const { values } = animationAt({ tracks: d.spec.tracks, duration: 1, easing: 'linear', repeat: 'once' }, d.p, Object.assign({}, vars, { step }));
+    if (!Object.keys(values).length) return;
+    Object.assign(vars, values);
+    recompute();
+    liveUpdate(root, vars);
+});
 window.addEventListener('gluon-vars-in', (e) => { Object.assign(vars, e.detail || {}); recompute(); liveUpdate(root, vars); });
 // The presenter view redraws its copies of the slides: their inputs work too; a new slide or step: its animations.
 window.addEventListener('gluon-rendered', () => { bindSliders(root, vars, moved); liveUpdate(root, vars); syncAnimations(); });
@@ -190,7 +202,9 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
     let katexCss = await embedKatexFonts(await fetchText('libs/katex.min.css', 'KaTeX CSS'));
     katexCss = katexCss.replace(/url\((?!["']?(?:data:|https?:))/g, `url(${localAssets ? 'libs/' : KATEX_CDN}`);
     // Same stylesheet the editor uses — viewer matches canvas by construction.
-    const textStyles = await fetchText('text-styles.css', 'text-styles.css');
+    // with the project's headings (.markdown: core/markdownStyle.js)
+    const headings = markdownCss(p);
+    const textStyles = (await fetchText('text-styles.css', 'text-styles.css')) + (headings ? `\n${headings}` : '');
     const viewerJs = await fetchText('present/viewer.js', 'the slide viewer');
 
     // Text fonts the project uses, embedded so the file works anywhere.

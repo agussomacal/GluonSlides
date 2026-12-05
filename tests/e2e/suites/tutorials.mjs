@@ -52,8 +52,8 @@ const pt = await app(async () => {
         wide: [...n.boxes.values()].filter(b => b.x + b.width * (b.scale || 1) > n.width + 0.5).length };
 });
 check('the page tutorial: a page, in the editor, not saved (a temporary folder for exports)', pt.type === 'page' && pt.name === 'Page tutorial' && !pt.path && pt.folder === '/tmp/gluon-tutorial-t' && pt.minimap, JSON.stringify(pt));
-check('…its parts in the outline', pt.outline[0] === 'A page, by doing' && ['Moving around', 'Appearing on scroll', 'Side by side, a column on a phone', 'Links and buttons', 'Preview and export', 'The end'].every(t => pt.outline.includes(t)), JSON.stringify(pt.outline));
-check('…a button, a glue, a plot and a slider, what appears on scroll', ['button', 'glue', 'plot', 'slider', 'shape', 'text'].every(t => pt.types.split(',').includes(t)) && pt.steps === 2, pt.types);
+check('…its parts in the outline', pt.outline[0] === 'A page, by doing' && ['Moving around', 'Appearing as you scroll', 'Side by side, a column on a phone', 'Links and buttons', 'Preview and export', 'The end'].every(t => pt.outline.includes(t)), JSON.stringify(pt.outline));
+check('…a button, a glue, a plot and a slider, what appears on scroll, a scroll stepper', ['button', 'glue', 'plot', 'slider', 'shape', 'stepper', 'text'].every(t => pt.types.split(',').includes(t)) && pt.steps === 4, pt.types);
 check('…its links go to objects it names', pt.badLinks.length === 0, JSON.stringify(pt.badLinks));
 check('…laid out within a phone\'s width', pt.wide === 0, String(pt.wide));
 const pageExport = await app(async () => (await import('/export/html.js')).getExportHtmlString());

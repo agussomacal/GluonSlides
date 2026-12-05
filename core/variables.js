@@ -183,17 +183,17 @@ export function sliderValues(p = state) {
 }
 export const inputValues = sliderValues;
 
-/** Starting values of variables only animations set (their value at the start). */
+/** Starting values of variables only animations (and a page's scroll steppers) set: their value at the start. */
 export function animationValues(p = state) {
     const out = {};
     const visit = (els) => forEachElementDeep(els || [], el => {
-        if (el.type !== 'animation') return;
+        if (el.type !== 'animation' && el.type !== 'stepper') return;
         parseTracks(el.tracks).forEach(t => {
             if (t.name in out) return;
             if (t.from !== undefined && Number.isFinite(Number(t.from))) out[t.name] = Number(t.from);
             else if (t.formula !== undefined) {
                 const f = compileFormula(t.formula, 'python');
-                try { if (!f.error) out[t.name] = Number(f.exec(Object.assign(Object.create(null), { t: 0, p: 0 }))); } catch (e) { /* needs other variables */ }
+                try { if (!f.error) out[t.name] = Number(f.exec(Object.assign(Object.create(null), { t: 0, p: 0, step: 1 }))); } catch (e) { /* needs other variables */ }
             }
         });
     });
