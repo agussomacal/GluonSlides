@@ -27,6 +27,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
   - [Connectors and rotation](#connectors-and-rotation)
 - [Structure: masters and macros](#structure-masters-and-macros)
   - [Master slides](#master-slides)
+  - [Layouts and glue](#layouts-and-glue)
   - [Macros (reusable components)](#macros-reusable-components)
 - [Presenting and exporting](#presenting-and-exporting)
   - [Presenting, builds and speaker notes](#presenting-builds-and-speaker-notes)
@@ -34,7 +35,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
 - [Importing a talk](#importing-a-talk)
   - [Importing a talk (Beamer, Slidev, PowerPoint, Keynote, PDF)](#importing-a-talk-beamer-slidev-powerpoint-keynote-pdf)
 - [Projects and tabs](#projects-and-tabs)
-  - [Slides and pages](#slides-and-pages)
+  - [Slides, pages and sites](#slides-pages-and-sites)
   - [Versions: languages and audiences](#versions-languages-and-audiences)
   - [Several projects: tabs](#several-projects-tabs)
 - [Help and shortcuts](#help-and-shortcuts)
@@ -455,7 +456,7 @@ The exported HTML has the presenter view too: open it in a browser and press **S
 
 ### Exporting
 
-**Export** (toolbar): **HTML** makes one file that plays the presentation in any browser (keyboard navigation, presenter view, the fonts embedded; pages and talks it links to are in it too); **PDF** a vector PDF made with Chrome, Chromium or Edge if one is installed (otherwise from pictures of the slides), one page per build step.
+**Export** (toolbar): **HTML** makes one file that plays the presentation in any browser (keyboard navigation, presenter view, the fonts embedded; pages and talks it links to are in it too; a page or a site can also be a folder of files: [Slides, pages and sites](#slides-pages-and-sites)); **PDF** a vector PDF made with Chrome, Chromium or Edge if one is installed (otherwise from pictures of the slides), one page per build step.
 
 **From the command line**, without opening the app: `gluonslides build Talk.gl` writes `Talk.html` next to the project, and `--pdf` adds `Talk.pdf`; `-o folder/` puts them elsewhere. As in the app, the HTML is one file holding every `.gl` the project links to (a site: `gluonslides build site.gl` → `site.html`); `--files` writes a folder of files instead (a site: all its pages in `site_html/` next to `site.gl`, or in the `-o` folder, to put online). It is the same export as the toolbar's (it runs the app's page in a hidden Chrome, Chromium or Edge, which must be installed), so a script can rebuild the slides after the results change: `python make_results.py && gluonslides build Talk.gl --pdf`. The project is only read: linked figures, tables and data files are refreshed as when it is opened, and nothing else is written. From the source, run `python app.py build Talk.gl` (`build --help` lists the options). On Windows the installed app has no console, so its messages are not shown; the exit code still says whether it worked (0) or not (1).
 
@@ -481,7 +482,7 @@ The import lists anything worth checking (a figure not found, a very full slide,
 
 ## Projects and tabs
 
-### Slides and pages
+### Slides, pages and sites
 
 The start screen makes three kinds of document: **New slides** (a presentation), **New page** (a long page that scrolls: an interactive post, a web page) and **New site** (a list tying pages and talks together). The file says which it is (`.project … type:page`) and opening it brings up its editor; the recent projects show each one's kind (▭ slides, ▯ page, ⧉ site) and the chips above them (**All**, **Slides**, **Pages**, **Sites**) filter them.
 

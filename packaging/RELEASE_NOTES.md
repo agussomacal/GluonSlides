@@ -1,18 +1,17 @@
-## What's new in 0.5.0
+## What's new in 0.6.0
 
-**Layouts and glue: slides that arrange themselves.** A **glue** is a box or a line that places the objects hanging from it: in a row, a column or a grid, packed or spread out, at their own size or fitted to it, so you drop things in and they line up. A **layout** is a set of glues (title and content, two columns, figure and text…): pick one for a slide and its objects take their places, no x / y needed. Eleven layouts come with the app; save your own for this project (`layouts.gl`) or for all your projects (*My layouts*), and masters offer the layouts that suit them first. Right-click an object to hang it on a glue or free it.
+**Pages and sites, not only slides.** The start screen makes three kinds of file. A **page** is one long sheet that scrolls (a write-up, a project page, an interactive post): a minimap and an outline to move around, objects that fade in as the reader reaches them, and a **scroll stepper** whose steps and variables follow the scrolling (plots that change as the text goes on). On a phone the exported page is laid out again so it stays readable. A **site** ties pages and talks together: its files as cards to order and group, and a menu (tabs on top, a list on the side, or none) on every exported page.
 
-- **Drawings kept apart**: big paths (imported logos, outlines, long freehand strokes) go to the project's `drawings.gl`, and each slide keeps a one-line instance, so the slides stay short to read. A path can also be drawn from two columns of a CSV, and follows the file like a plot does. Keynote curves come over as exact Béziers.
-- **Colours from variables in text**: `\textcolor{.runcol.adam}{…}` (also `\color`, `\highlight`, `\colorbox`, in math too); the format bar shows the colour keys' colours.
-- **Ctrl+click to go to a definition** in the source view: a macro or drawing instance goes to its `.define`, a slide's `layout:` to its `.layout`, an `.import` to that file (as variables already did).
-- **Right-click a panel field → Follow a variable…** (and *Stop following*), for objects and plot layers; suggestions fit the field (numbers, colours, conditions, a record's keys).
-- **Plot scripts read Python as Python**: `#` inside strings, `1 < x < 3`, `round` to even, f-string formats (`{n:03d}`, `{x:+.2e}`), indexing with lists and masks, `fill_between(where=…)` with several regions, more keyword arguments (`axhline(y=…)`, `ylim(bottom=0)`, `bar(x=…, height=…)`).
-- **Code shows commands as written**: `` `\cite{key}` `` or a code block shows the command, without running it or counting it as cited.
-- New text boxes take the last alignment you chose (else the project's default, left).
-- **The tutorial** has new slides on layouts and glue, references and the bibliography, macros and the library files, and a *Try it* slide to drop a CSV on.
-- Import: *Cancel* discards what was being imported. 🗂 Project files: *Merge all* safe duplicates at once.
-- The mouse wheel anywhere over the toolbar scrolls it when the window is narrow.
-- Many smaller fixes (citations in columns, tables and masters; text that survives saving exactly; pasting objects hanging on glues).
+**One file, several versions.** The same talk or page in several languages, or for several audiences (general, expert), without copies to keep in step: each object says only what differs in a version, and a selector in the toolbar chooses the one shown and edited. The **🌐 Translations** table lists every text with a column per language (and a CSV for a translator); **Translate** fills in what is missing on your computer (offline models, downloaded once), each result marked *to review* until you check it, and marked again if the original changes. Export one HTML file where the reader picks the language, a PDF per language, or present and switch language live with **L**.
+
+- **Links and buttons**: any object can link to another file, to a named object in it, or to an address; `[words](target)` in a text; a **button** element. Copy a link from a tab, a site's card or an object, and paste it on an object, as a button or as a text.
+- **Export as one file or a folder**: HTML is one file holding the project and every file it links to (to send); a page or a site can also be a folder of files to put online, links rewritten. **▶ Preview** (F5) shows a page or a site as exported, at full, tablet or phone width, without writing anything.
+- **The search box, Ctrl+K** (or the field at the top right): type what you want and press Enter: an object to add (*grid* finds the table), a command, a settings tab, a slide, a named object, a variable, a macro, or *how …* for a short **Show me how** tour that opens the settings and menus for you.
+- **Tutorials for slides, a page and a site**, in English, French and Spanish (opened in your computer's language), each also an example of a file in several languages.
+- **Theme libraries**: a `.gl` imported by several files can hold their colours, defaults and styles, so a page and a talk share one look. Headings' sizes and colour are set once for the project (`.markdown`).
+- **From the command line**: `gluonslides build Talk.gl` writes the HTML (`--pdf` the PDF too, `--files` a folder of files) without opening the window, refreshing linked figures and data first, so a script can rebuild the slides when its results change.
+- In the source view of a page, the line under the cursor scrolls the page to its object.
+- Fixes: plots stay inside their rectangle (a plot and its thumbnail no longer share a clip); an object whose position or size isn't a number is repaired instead of lost.
 
 ## Download
 

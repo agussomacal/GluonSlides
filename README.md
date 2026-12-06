@@ -34,7 +34,7 @@ The builds aren't signed yet, so the first start shows a warning; the release pa
 - 🎚️ **Live numbers and interactive plots**: `\var{err}` shows a value from your results (a JSON or CSV file your script writes, followed like linked figures). **Plots** of formulas (written in Python or LaTeX) and data: curves, shaded areas, parametric curves, points with error bars, bars, histograms (also sampled from a formula), heatmaps, contour lines and vector fields, edited as cards or written as a **matplotlib script** (`plt.plot`, `np.random.normal`…), all driven by **sliders, checkboxes, number and text boxes, choices and timed animations** while you present and in the exported HTML. A choice can take its options from a file, and pick what is shown: a column (`y:"=run"`), the runs drawn (`show:"=pick"`), a value by key (`\var{results[opt].acc}`). Any object, and any setting of a plot, can follow a variable too: a position, size, rotation, opacity, visibility, a histogram's bins (`=860 + 300*mu`).
 - 📊 **Columns and tables**: text in columns; tables from a CSV, pasted cells or drawn, and tables **linked** to a results file that update when your script rewrites it, like linked figures.
 - ➡️ **Drawing**: shapes, lines, arrows, curves, freehand, and **connectors** that stay attached to shapes as they move.
-- 📤 **Export to HTML and PDF**: an interactive HTML presentation, or a vector PDF; math, fonts and builds included.
+- 📤 **Export to HTML and PDF**: an interactive HTML presentation, or a vector PDF; math, fonts and builds included. Also **from the command line**, without opening the app: `gluonslides build Talk.gl --pdf` (linked figures and data refreshed first), so a script can rebuild the slides when its results change ([details](docs/user-guide.md#exporting)).
 - 🌐 **Pages and sites, too**: a page scrolls instead of advancing, its objects fading in as the reader reaches them; a site ties pages and talks together with a menu (tabs on top or a list on the side). Objects link to other files and to named objects in them, and buttons do the same. Export as one HTML file holding everything (to send), or as a folder to put online; **▶ Preview** shows it at full, tablet or phone width without exporting.
 - 🗣️ **One file, several versions**: the same talk or page in several languages, or for several audiences (general, expert), without copies to keep in step. Each object says only what differs in a version (its words, a setting, hidden), and a selector in the toolbar chooses the one shown and edited. The **Translations** table lists every text with a column per language (and a CSV to hand to a translator); **Translate** fills in what is missing on your computer (offline models, downloaded once), each translation marked *to review* until you check it. Export one HTML file where the reader picks the language (their browser's at first), a PDF per language, or present and switch language live with **L** ([details](#one-file-several-versions)).
 - 📥 **Import your existing talks**: Beamer (`.tex` or the Overleaf `.zip`), Slidev, PowerPoint, Keynote and PDF become editable projects (Keynote's equations come over as LaTeX). Give the compiled PDF too and it is used as the ground truth for the layout and to recover missing figures. Pictures of equations can be read back to LaTeX (an optional component that runs on your computer).
@@ -104,7 +104,7 @@ A site has no content of its own; it lists files that stay complete on their own
 .entry {talks/talk.gl}
 ```
 
-The start screen makes either (**New slides**, **New page**, **New site**); in a site, **＋ New page** and **＋ New talk** add files next to it. More in the user guide ([slides and pages](docs/user-guide.md#slides-and-pages), sites in the same section) and the format reference ([`.page`](docs/gluon-format.md#page), [sites](docs/gluon-format.md#site)).
+The start screen makes either (**New slides**, **New page**, **New site**); in a site, **＋ New page** and **＋ New talk** add files next to it. More in the user guide ([slides, pages and sites](docs/user-guide.md#slides-pages-and-sites)) and the format reference ([`.page`](docs/gluon-format.md#page), [sites](docs/gluon-format.md#site)).
 
 ## One file, several versions
 
@@ -131,7 +131,7 @@ Add languages in **Project settings → Versions**, then pick the one shown in t
 
 ## Documentation
 
-- **[User guide](docs/user-guide.md)**: everything the editor does: editing, text, figures and tables, drawing, masters and macros, presenting and exporting, importing talks, tabs, help and shortcuts.
+- **[User guide](docs/user-guide.md)**: everything the editor does: editing, text, figures and tables, drawing, masters, layouts and macros, presenting and exporting (also from the command line), importing talks, pages and sites, links, versions and translations, tabs, the search box, help and shortcuts.
 - **[Gluon format reference](docs/gluon-format.md)**: the `.gl` file, directive by directive.
 - **[Developer notes](docs/developer.md)**: how the code is organised, and adding an element type.
 - In the app: **Ctrl+K** (type what you want, or *how …* for a short tour) and the **?** button in the toolbar (quick tour, tutorials for slides, a page and a site, keyboard shortcuts).
