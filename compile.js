@@ -14,6 +14,7 @@ import './elements/drawing.js';
 import { loadLayoutLibraries } from './core/layouts.js';
 import { loadProject, projectFromText } from './core/project.js';
 import { checkLinks } from './core/links.js';
+import { undeclaredInMacros } from './core/gl/versions.js';
 import { buildSite } from './export/site.js';
 import { buildBundle } from './export/bundle.js';
 import { resolveLinkPath } from './core/links.js';
@@ -76,6 +77,7 @@ export async function compileProject(path, api = pyApi(), options = {}, { files 
         parse: (text, file) => projectFromText(text, { path: file }),
     });
     broken.forEach(w => warnings.push(`link: ${w}`));
+    undeclaredInMacros(p).forEach(f => warnings.push(`versions: ${f.source}, macro ${f.macro}: ::${f.name}:${f.value} — the file declares no ${f.missing === 'version' ? `version “${f.name}”` : `value “${f.value}” of ${f.name}`}`));
     return { html, warnings };
 }
 

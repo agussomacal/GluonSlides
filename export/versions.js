@@ -116,12 +116,18 @@ document.body.classList.add('gl-has-versions');
 var search = location.search;
 try { if (!search && window.parent !== window) search = window.parent.location.search; } catch (e) { /* another origin */ }
 var asked = new URLSearchParams(search || '');
-function kept(name) { try { return localStorage.getItem('gluon-version:' + name); } catch (e) { return null; } }
-function keep(name, value) { try { localStorage.setItem('gluon-version:' + name, value); } catch (e) { /* not kept */ } }
+// the choice made on another page of the same file (export/bundle.js: pages in frames of one page), then the browser's memory
+function shared() { try { return window.parent !== window ? window.parent.__gluonVersion || null : null; } catch (e) { return null; } }
+function kept(name) { var sh = shared(); if (sh && sh[name]) return sh[name]; try { return localStorage.getItem('gluon-version:' + name); } catch (e) { return null; } }
+function keep(name, value) {
+    try { if (window.parent !== window) { var sh = window.parent.__gluonVersion || (window.parent.__gluonVersion = {}); sh[name] = value; } } catch (e) { /* another origin */ }
+    try { localStorage.setItem('gluon-version:' + name, value); } catch (e) { /* not kept */ }
+}
 var cur = {};
 V.forEach(function (v) {
     var has = function (x) { return v.values.indexOf(x) >= 0; };
     var pick = asked.get(v.name);
+    if (!has(pick)) pick = (shared() || {})[v.name]; // chosen on another page of this file
     if (!has(pick)) pick = START[v.name];
     if (!has(pick)) pick = kept(v.name);
     if (!has(pick) && v.name === 'lang') {

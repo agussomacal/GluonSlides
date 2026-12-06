@@ -2529,3 +2529,9 @@ body[data-doc-type="site"] .no-selection { display: none; }
 .version-review-count { color: #1d4ed8; background: rgba(59, 130, 246, 0.15); }
 .tr-empty { text-align: center; color: var(--text-muted); padding: 24px; }
 button.version-missing-count { cursor: pointer; border: 0; font: inherit; }
+
+/* Project settings → Versions: versions macros use that the file doesn't declare */
+.version-undeclared { border: 1px solid #f59e0b; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; background: rgba(245, 158, 11, 0.08); }
+.version-undeclared-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+.version-undeclared-row span { flex: 1 1 100%; }
+.version-undeclared-row .btn { width: auto; margin: 0; padding: 2px 8px; font-size: 12px; }

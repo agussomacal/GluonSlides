@@ -9,6 +9,7 @@
 //   languages(p)             the lang version's values (the first the default)
 //   translationsCsv(p)       the table as CSV (key, where, a column per language)
 //   applyTranslationsCsv(p, text)  its translations written back: { changed, unknown }
+//   markOutdated(p)          translations whose default words changed since last asked: marked to review
 //
 // Pieces of text: slides' (a page's) names, sections' names, speaker
 // notes, objects' words (a text, a button's label, labels, columns, a
@@ -206,7 +207,7 @@ export function parseCsv(text) {
             if (ch === '"' && s[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') quoted = false; else cell += ch;
             continue;
         }
-        if (ch === '"') quoted = true;
+        if (ch === '"' && cell === '') quoted = true; // a quote opens a quoted cell only at its start (He said "hi": as written)
         else if (ch === ',') { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') {
             if (ch === '\r' && s[i + 1] === '\n') i++;
             row.push(cell); rows.push(row); row = []; cell = '';
@@ -263,3 +264,43 @@ export function toReviewIn(lang, p = state) {
     return translationEntries(p).filter(e => e.read(lang).review).length;
 }
 
+
+// ---------- translations left behind by a change of the default's words ----------
+
+/** The default's words of every piece translated in another language: Map key -> text. */
+function translatedBases(p) {
+    const langs = languages(p);
+    const out = new Map();
+    if (langs.length < 2) return out;
+    translationEntries(p).forEach(e => {
+        if (langs.slice(1).some(l => e.read(l).translated)) out.set(e.key, e.read(langs[0]).text);
+    });
+    return out;
+}
+
+/**
+ * After an edit (editor-core/saving.js markDirty): a piece whose default
+ * words changed since the last call has its translations marked to
+ * review (they say what the old words said). The first call (a project
+ * just opened, an undo: p._baseWords cleared) only takes note. The
+ * marks made: [{ key, where, lang }].
+ */
+export function markOutdated(p = state) {
+    if (languages(p).length < 2) { p._baseWords = null; return []; }
+    const before = p._baseWords;
+    const now = translatedBases(p);
+    p._baseWords = now;
+    if (!before) return [];
+    const langs = languages(p);
+    const marked = [];
+    translationEntries(p).forEach(e => {
+        if (!before.has(e.key) || !now.has(e.key) || before.get(e.key) === now.get(e.key)) return;
+        langs.slice(1).forEach(l => {
+            const r = e.read(l);
+            if (!r.translated || r.review) return;
+            e.setReview(l, true);
+            marked.push({ key: e.key, where: e.where, lang: l });
+        });
+    });
+    return marked;
+}

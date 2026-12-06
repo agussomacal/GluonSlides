@@ -2,21 +2,57 @@
 // core/versionEdits.js — Changing a project's versions (Project
 // settings → Versions): add one (a language, another kind), add,
 // rename, reorder (the first is the default) and remove values; the
-// objects' blocks follow (a renamed value renamed in them, a removed
-// one's blocks removed). Project p's state; no DOM.
+// blocks follow everywhere (objects, slides' and sections' names, notes,
+// the project's macros and macro parts): a renamed value renamed in
+// them, a removed one's blocks removed. Project p's state; no DOM.
 // ============================================================
 
 import { state, forEachElementDeep } from './state.js';
-import { declaredVersions, VERSION_NAME_RE, VERSION_VALUE_RE } from './gl/versions.js';
+import { declaredVersions, VERSION_NAME_RE, VERSION_VALUE_RE, splitNotes, joinNotes } from './gl/versions.js';
 
 const versionOf = (name, p) => declaredVersions(p).find(v => v.name === name) || null;
 
-/** Every block of every object of the project (slides, masters, groups' children): [{ el, list, block }]. */
-function everyBlock(p, fn) {
-    const walkBlocks = (el, list) => [...(list || [])].forEach(b => { fn(el, list, b); walkBlocks(el, b.versions); });
-    const visit = (els) => forEachElementDeep(els || [], el => walkBlocks(el, el.versions));
-    (p.slides || []).forEach(s => visit(s.elements));
+/**
+ * fn(holder) for everything holding version blocks (holder.versions, which
+ * fn may replace): objects (slides, masters, the project's own macros,
+ * groups' children), a slide's (a page's) name, a section's name, notes,
+ * a macro instance's parts (their text holds blocks: read and written
+ * back). Holders left with none lose their list.
+ */
+function eachHolder(p, fn) {
+    const visitText = (get, set) => {
+        const text = get();
+        if (typeof text !== 'string' || !/^\s*::[A-Za-z_]\w*:\S/m.test(text)) return;
+        let parsed;
+        try { parsed = splitNotes(text); } catch (e) { return; }
+        const h = { versions: parsed.versions };
+        fn(h);
+        set(joinNotes(parsed.text, h.versions || []));
+    };
+    const visit = (els) => forEachElementDeep(els || [], el => {
+        fn(el);
+        if (el.versions && !el.versions.length) delete el.versions;
+        (Array.isArray(el.overrides) ? el.overrides : []).forEach(o => visitText(() => o.body, (t) => { o.body = t; }));
+    });
+    (p.slides || []).forEach(s => {
+        visit(s.elements);
+        fn(s);
+        if (s.versions && !s.versions.length) delete s.versions;
+        if (s.sectionVersions) {
+            const h = { versions: s.sectionVersions };
+            fn(h);
+            if (h.versions && h.versions.length) s.sectionVersions = h.versions; else delete s.sectionVersions;
+        }
+        visitText(() => s.notes, (t) => { if (t.trim()) s.notes = t; else delete s.notes; });
+    });
     (p.masters || []).forEach(m => visit(m.elements));
+    Object.values(p.macros || {}).forEach(m => { if (!m.source || m.source === 'project') visit(m.children); });
+}
+
+/** fn(holder, list, block) for every block, nested ones too. */
+function everyBlock(p, fn) {
+    const walk = (holder, list) => [...(list || [])].forEach(b => { fn(holder, list, b); walk(holder, b.versions); });
+    eachHolder(p, holder => walk(holder, holder.versions));
 }
 
 /** How many objects say something for `name`:`value` (or for any value of `name`). */
@@ -96,12 +132,33 @@ export function setVersionLabel(name, label, p = state) {
 }
 
 function dropBlocks(p, gone) {
-    const prune = (list) => (list || []).filter(b => !gone(b)).map(b => (b.versions ? { ...b, versions: prune(b.versions) } : b));
-    const visit = (els) => forEachElementDeep(els || [], el => {
-        if (!el.versions) return;
-        el.versions = prune(el.versions);
-        if (!el.versions.length) delete el.versions;
+    const prune = (list) => (list || []).filter(b => !gone(b)).map(b => {
+        if (!b.versions) return b;
+        const inner = prune(b.versions);
+        const out = { ...b, versions: inner };
+        if (!inner.length) delete out.versions;
+        return out;
     });
-    (p.slides || []).forEach(s => visit(s.elements));
-    (p.masters || []).forEach(m => visit(m.elements));
+    eachHolder(p, holder => { if (holder.versions) holder.versions = prune(holder.versions); });
+}
+
+/** Removes from macro `macroName`'s definition (a library's too: saved there) its blocks for name:value (value null: any). */
+export function dropFromMacro(macroName, name, value = null, p = state) {
+    const m = (p.macros || {})[macroName];
+    if (!m) return;
+    const gone = (b) => b.name === name && (value === null || b.value === value);
+    const prune = (list) => (list || []).filter(b => !gone(b)).map(b => {
+        if (!b.versions) return b;
+        const inner = prune(b.versions);
+        const out = { ...b, versions: inner };
+        if (!inner.length) delete out.versions;
+        return out;
+    });
+    forEachElementDeep(m.children || [], el => {
+        if (el.versions) { el.versions = prune(el.versions); if (!el.versions.length) delete el.versions; }
+        (Array.isArray(el.overrides) ? el.overrides : []).forEach(o => {
+            if (typeof o.body !== 'string') return;
+            try { const t = splitNotes(o.body); o.body = joinNotes(t.text, prune(t.versions)); } catch (e) { /* plain text */ }
+        });
+    });
 }

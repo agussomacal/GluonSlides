@@ -50,6 +50,7 @@ function applyHistoryEntry(entry) {
     try {
         const parsed = JSON.parse(entry.snapshot);
         applyProjectData(parsed);
+        state._baseWords = null; // (core/translations.js markOutdated: what is there now taken as it is)
         if (typeof parsed.rawTexMacros === 'string') {
             state.rawTexMacros = parsed.rawTexMacros;
             state.projectMacros = parseTexMacros(state.rawTexMacros);

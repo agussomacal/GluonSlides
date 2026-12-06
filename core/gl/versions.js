@@ -28,6 +28,7 @@
 //   splitVersionBlocks(lines, lineNo)   { base: lines, versions } from a body
 //   versionBlockLines(versions)          the blocks as body lines
 //   checkVersions(project)               an undeclared name or value: an error
+//   undeclaredInMacros(project)          the same in macros (the project's, imported files'): reported, not refused
 //   inVersion(el, choice, spec)          the object as it is in a version (the deeper block wins)
 //   wordsBlock(el, project, gives)       where words typed in the version shown go
 //   declaredVersions(project)            [{ name, label, values }]
@@ -323,6 +324,28 @@ export function checkVersions(project, containers) {
             throw new Error(`${at}::${block.name}:${block.value} — “${block.value}” is not one of the project's ${v.label || v.name}: ${v.values.join(', ')}`);
         }
     });
+}
+
+/**
+ * Blocks in macro definitions (the project's own and those of the files
+ * it imports) naming a version the project doesn't declare, or a value it
+ * doesn't have: [{ source, macro, name, value, missing: 'version' | 'value' }]
+ * (each once). Not an error: a library is shared by files declaring
+ * other versions; the app says so (Project settings → Versions).
+ */
+export function undeclaredInMacros(project) {
+    const declared = new Map(declaredVersions(project).map(v => [v.name, v]));
+    const seen = new Map();
+    Object.values((project && project.macros) || {}).forEach(m => {
+        allBlocks(m.children || []).forEach(({ block }) => {
+            const v = declared.get(block.name);
+            if (v && v.values.includes(block.value)) return;
+            const source = m.source && m.source !== 'project' ? m.source : 'this file';
+            const key = `${source}|${m.name}|${block.name}:${block.value}`;
+            if (!seen.has(key)) seen.set(key, { source, macro: m.name, name: block.name, value: block.value, missing: v ? 'value' : 'version' });
+        });
+    });
+    return [...seen.values()];
 }
 
 /**

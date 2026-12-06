@@ -10,6 +10,7 @@ import { reconcileFormulas } from '../core/bindings.js';
 import { syncOpenSessions, saveChangedLibraries } from '../core/macros.js';
 import { session, currentSlide } from './session.js';
 import { flushVersionEdits } from '../core/versionView.js';
+import { markOutdated } from '../core/translations.js';
 import { recordUndoCheckpoint } from './history.js';
 
 export const AUTOSAVE_INTERVAL_MS = 5000;   // safety-net interval
@@ -22,6 +23,8 @@ export function markDirty() {
     if (slide) repairGeometry(slide.elements); // never saved or kept in the history as NaN
     applyDocumentSize(); // a page: as tall as its content
     reconcileFormulas(); // a moved formula-driven object: its formula's constant follows
+    const outdated = markOutdated(state); // the default's words changed: their translations to review
+    if (outdated.length) flashSaveIndicator(`${outdated.length === 1 ? 'Its translation' : `${outdated.length} translations`} marked to review: the ${outdated.length === 1 ? 'original' : 'originals'} changed`);
     syncOpenSessions(currentSlide()); // canvas edits inside a macro -> overrides / definition
     recordUndoCheckpoint();
     scheduleAutosave();

@@ -69,6 +69,18 @@ cells[0].write('fr', 'Modèle');
 check('one cell translated: the others still missing (their words copied, not translated), a number counts as done',
     JSON.stringify(cells.map(e => e.read('fr').translated)) === '[true,false,false,true]', JSON.stringify(cells.map(e => [e.key, e.read('fr').translated])));
 
+const { removeValue, renameValue } = await R('core/versionEdits.js');
+const named = () => parseGl('.project {T}\n.version {lang} label:Language values:en,fr,es\n.section {Intro}\n\t::lang:es {Introducción}\n.slide {Results} id:1\n\t::lang:es {Resultados}\n.notes\n\tHello\n\t::lang:es\n\t\tHola\n.element.text id:3 x:0 y:0 width:100 height:50\n\tHi\n\t::lang:es\n\t\tHola\n');
+let pv = named();
+removeValue('lang', 'es', pv);
+let reopened = 'reopens';
+try { parseGl(serializeGl(pv)); } catch (e) { reopened = e.message; }
+check('a language removed: its slide and section names and notes go too (the file still opens)', reopened === 'reopens' && !serializeGl(pv).includes('::lang:es'), reopened);
+pv = named();
+renameValue('lang', 'es', 'es-MX', pv);
+const renamed = serializeGl(pv);
+check('…renamed: in names and notes too', renamed.includes('::lang:es-MX {Introducción}') && renamed.includes('::lang:es-MX {Resultados}') && renamed.includes('\t::lang:es-MX\n\t\tHola') && !/::lang:es\b(?!-)/.test(renamed), renamed);
+
 // ---------- the app ----------
 const browser = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
@@ -241,6 +253,22 @@ const widths = await app(async () => {
     return { own: el.columns[0].width, words: el.columns[0].content, fr: el.versions[0].body };
 });
 check('a column\'s width changed in French: the object\'s own (shared), its words untouched', widths.own === 70 && widths.words === 'Method' && widths.fr.includes('[fr] Method'), JSON.stringify(widths));
+// the English changed after it was translated: its French marked to review
+await choose('en');
+await app(async () => {
+    const { state } = await import('/core/state.js');
+    const { markDirty } = await import('/editor-core/saving.js');
+    const el = state.slides[1].elements.find(e => e.id === 7);
+    el.content = 'Thank you';
+    markDirty();
+});
+gl = await file();
+check('the default\'s words changed: their translation marked to review (it says the old words)', gl.includes('\tThank you\n\t::lang:fr review:content\n\t\t[fr] Thanks'), gl.split('id:7')[1]);
+await app(async () => { (await import('/editor-core/history.js')).undo(); (await import('/editor/editor.js')).renderEditor(); });
+await page.waitForTimeout(150);
+gl = await file();
+check('…undone: as it was, and nothing marked again', gl.includes('\tThanks\n\t::lang:fr\n\t\t[fr] Thanks'), gl.split('id:7')[1]);
+await choose('fr');
 // the export: no review: anywhere, the French there
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString({}));
 check('the export: the translations in, nothing of review', html.includes('[fr] Two') && !/review/i.test(html.replace(/preview/gi, '')), '');
@@ -264,6 +292,34 @@ await page.selectOption('[data-lang-add]', 'fr');
 await page.click('[data-settings-action="version-add-lang"]');
 await page.waitForTimeout(200);
 check('…both chosen: the languages added', JSON.stringify(await app(async () => (await import('/core/state.js')).state.versions)) === '[{"name":"lang","label":"Language","values":["en","fr"]}]', '');
+
+// ---------- macros naming versions the file doesn't declare (an imported file's) ----------
+await app(async () => {
+    window.__files['/w/lib.gl'] = '.define {card} width:900 height:300\n\t.element.text name:title x:0 y:0 width:900 height:120\n\t\tTitle\n\t\t::lang:de\n\t\t\tTitel\n';
+    window.__files['/w/uses.gl'] = '.project {Uses} glversion:2 width:1920 height:1080 nextid:5\n.version {lang} label:Language values:en,fr\n.import {lib.gl}\n\n.slide {One} id:1\n';
+    await (await import('/ui/project.js')).openProjectByPath('/w/uses.gl');
+});
+await page.waitForTimeout(500);
+const flash = await app(() => document.querySelector('.save-indicator, #save-indicator')?.textContent || '');
+check('opened: a macro of an imported file naming a language the file doesn\'t have is said', /lib\.gl uses ::lang:de/.test(flash), flash);
+await app(() => document.dispatchEvent(new CustomEvent('open-project-settings', { detail: { tab: 'versions' } })));
+await page.waitForTimeout(300);
+const notice = await app(() => document.querySelector('.version-undeclared')?.textContent.replace(/\s+/g, ' ') || '');
+check('…Project settings → Versions lists it, where it comes from', /lib\.gl, macro card: ::lang:de/.test(notice) && /Add de to Language/.test(notice) && /Remove from the macro/.test(notice), notice);
+await page.click('[data-settings-action="version-add-missing"]');
+await page.waitForTimeout(200);
+const after = await app(async () => ({ values: (await import('/core/state.js')).state.versions[0].values, notice: Boolean(document.querySelector('.version-undeclared')) }));
+check('…＋ Add de: the file has German, nothing listed any more', JSON.stringify(after.values) === '["en","fr","de"]' && !after.notice, JSON.stringify(after));
+const dropped = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const { removeValue, dropFromMacro } = await import('/core/versionEdits.js');
+    const { undeclaredInMacros } = await import('/core/gl/versions.js');
+    removeValue('lang', 'de', state);
+    const listed = undeclaredInMacros(state).length;
+    dropFromMacro('card', 'lang', 'de', state);
+    return { listed, now: undeclaredInMacros(state).length, versions: state.macros.card.children[0].versions };
+});
+check('…German removed from the file: listed again (the library is not changed by it); Remove from the macro: gone from it', dropped.listed === 1 && dropped.now === 0 && dropped.versions === undefined, JSON.stringify(dropped));
 
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

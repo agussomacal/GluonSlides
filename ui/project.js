@@ -17,6 +17,7 @@ import { setBibSource, CITATION_STYLES } from '../core/citations.js';
 import { clearFigureCache, hydrateFigures } from '../elements/figure/figure.js';
 import { renderEditor } from '../editor/editor.js';
 import { loadImportedLibraries } from '../core/macros.js';
+import { undeclaredInMacros } from '../core/gl/versions.js';
 import { loadProjectFonts } from '../core/fonts.js';
 import { tourOnFirstUse } from './tour.js';
 import { TUTORIAL_GL, TUTORIAL_SAMPLE, TUTORIAL_BIB } from './tutorial.js';
@@ -201,6 +202,9 @@ function enterEditor() {
     renderEditor();
     projectLoaded();
     tourOnFirstUse(); // the quick tour, the first time in the app
+    // macros (an imported file's) naming versions this file doesn't declare: said (Project settings → Versions)
+    const odd = undeclaredInMacros(state);
+    if (odd.length) flashSaveIndicator(`${odd[0].source} uses ::${odd[0].name}:${odd[0].value}${odd.length > 1 ? ` (and ${odd.length - 1} more)` : ''}, not declared in this file: see Project settings → Versions`);
 }
 
 // Tabs (ui/tabs.js): a tab's project shown again (its history kept), or the start screen.

@@ -24,8 +24,8 @@ import {
 } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
 import { markdownStyle, BROWSER_HEADINGS } from '../core/markdownStyle.js';
-import { declaredVersions } from '../core/gl/versions.js';
-import { addVersion, addValue, renameValue, moveValue, removeValue, removeVersion, setVersionLabel, blocksFor } from '../core/versionEdits.js';
+import { declaredVersions, undeclaredInMacros } from '../core/gl/versions.js';
+import { addVersion, addValue, renameValue, moveValue, removeValue, removeVersion, setVersionLabel, blocksFor, dropFromMacro } from '../core/versionEdits.js';
 import { LANGUAGES, languageName } from '../core/languages.js';
 import { renderEditor } from '../editor/editor.js';
 import { fontOptions, showFontLicense } from '../elements/text/text.js';
@@ -210,6 +210,7 @@ function versionsTab() {
     const hasLang = versions.some(v => v.name === 'lang');
     return `
         <p class="prop-hint">The file in several versions: languages, or audiences (general, expert)… Each object says only what differs in a version: its words, a setting. The selectors in the toolbar choose the version shown and edited; what you type goes to it. The first value is the default.</p>
+        ${undeclaredNotice()}
         ${sections}
         ${hasLang ? '<button class="btn btn-secondary" data-action="open-translations" style="width: 100%;">🌐 Translations: every text in each language…</button>' : ''}
         ${hasLang ? '' : `
@@ -221,11 +222,38 @@ function versionsTab() {
         </div>`}
         <div class="settings-section-title">＋ Another kind of version</div>
         <div class="prop-row">
-            <div class="prop-group"><label>Name</label><input type="text" class="prop-control" data-new-version-name placeholder="audience" spellcheck="false"></div>
+            <div class="prop-group"><label>Name</label><input type="text" class="prop-control" data-new-version-name placeholder="audience" spellcheck="false" value="${escapeHtml(ui.prefill ? ui.prefill.name : '')}"></div>
             <div class="prop-group"><label>Called</label><input type="text" class="prop-control" data-new-version-label placeholder="Audience" spellcheck="false"></div>
         </div>
-        <div class="prop-inline"><input type="text" class="prop-control" data-new-version-values placeholder="values, the first the default: general, expert" spellcheck="false"><button class="btn btn-secondary" data-settings-action="version-add-other">＋ Add</button></div>
+        <div class="prop-inline"><input type="text" class="prop-control" data-new-version-values placeholder="values, the first the default: general, expert" spellcheck="false" value="${escapeHtml(ui.prefill ? ui.prefill.values : '')}"><button class="btn btn-secondary" data-settings-action="version-add-other">＋ Add</button></div>
         <div class="prop-error">${escapeHtml(ui.message)}</div>`;
+}
+
+/**
+ * Macros (this file's, an imported file's) naming versions this file
+ * doesn't declare: listed with where they come from, to add the value
+ * (or declare the version) or remove those blocks from the macro.
+ */
+function undeclaredNotice() {
+    const found = undeclaredInMacros(state);
+    if (!found.length) return '';
+    const rows = found.map(f => {
+        const v = declaredVersions(state).find(x => x.name === f.name);
+        const add = f.missing === 'value'
+            ? `<button class="btn btn-secondary" data-settings-action="version-add-missing" data-version="${escapeHtml(f.name)}" data-value="${escapeHtml(f.value)}">＋ Add ${escapeHtml(f.value)} to ${escapeHtml(v ? v.label : f.name)}</button>`
+            : `<button class="btn btn-secondary" data-settings-action="version-prefill" data-version="${escapeHtml(f.name)}" data-value="${escapeHtml(f.value)}" title="Fills in ＋ Another kind of version below: put its default value first">＋ Declare ${escapeHtml(f.name)}…</button>`;
+        const shared = f.source !== 'this file';
+        return `<div class="version-undeclared-row">
+            <span><strong>${escapeHtml(f.source)}</strong>, macro <code>${escapeHtml(f.macro)}</code>: <code>::${escapeHtml(f.name)}:${escapeHtml(f.value)}</code></span>
+            ${add}
+            <button class="btn btn-secondary" data-settings-action="version-drop-macro" data-macro="${escapeHtml(f.macro)}" data-version="${escapeHtml(f.name)}" data-value="${escapeHtml(f.value)}" title="${shared ? `Changes ${escapeHtml(f.source)}, for every file that imports it` : 'Removes what the macro says for it'}">Remove from the macro</button>
+        </div>`;
+    }).join('');
+    return `<div class="version-undeclared">
+        <div class="settings-section-title">⚠ Used in macros, not declared here</div>
+        <p class="prop-hint">These macros say something for versions this file doesn't have, so it never shows. Add the version here, or remove it from the macro.</p>
+        ${rows}
+    </div>`;
 }
 
 function stylesTab() {
@@ -778,6 +806,21 @@ function wire(m) {
             commit();
             break;
         }
+        case 'version-add-missing':
+            ui.message = addValue(action.dataset.version, action.dataset.value);
+            commit();
+            break;
+        case 'version-prefill': {
+            const name = action.dataset.version;
+            const values = [...new Set(undeclaredInMacros(state).filter(f => f.name === name).map(f => f.value))];
+            ui.prefill = { name, values: values.join(', ') };
+            render();
+            break;
+        }
+        case 'version-drop-macro':
+            dropFromMacro(action.dataset.macro, action.dataset.version, action.dataset.value);
+            commit();
+            break;
         case 'version-add-value': {
             const name = action.dataset.version;
             const input = m.querySelector(`[data-new-value="${name}"]`);
@@ -791,6 +834,7 @@ function wire(m) {
             const label = (m.querySelector('[data-new-version-label]').value || '').trim();
             const values = (m.querySelector('[data-new-version-values]').value || '').split(',');
             ui.message = addVersion(name, label, values);
+            if (!ui.message) ui.prefill = null;
             commit();
             break;
         }

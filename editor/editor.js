@@ -47,6 +47,7 @@ import { busy, placeholder, progressBar } from '../ui/busy.js';
 import { goToVariable } from '../ui/goToVariable.js';
 import { attachFormulaInput } from '../ui/formulaField.js';
 import { askAndDownload } from '../ui/extraDownload.js';
+import { markOutdated } from '../core/translations.js';
 import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 import {
     session, getSelectedElementIndices, setSelectedElementIndices, setSelectedSlideIndices,
@@ -1498,6 +1499,7 @@ export function renderEditor() {
     beginCitationPass();
     invalidateNumbering(); // slides may have changed: recount \slidenumber
     document.body.dataset.docType = state.docType || 'slides'; // style.css: what each type shows
+    if (!state._baseWords) markOutdated(state); // opened, undone: the default's words as they are now (core/translations.js)
     syncMarkdownStyle(); // the project's headings (.markdown)
     renderVersionPickers(); // the version shown (editor/versionsUi.js)
     updateDimensionsCSS();
