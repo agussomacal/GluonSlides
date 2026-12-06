@@ -19,7 +19,8 @@
 
 import { state, pyApi, allocateId } from './state.js';
 import { ElementRegistry } from './registry.js';
-import { parseGlLibrary, serializeGlLibrary } from './gl/glformat.js';
+import { parseGlLibrary, serializeGlLibrary, parseGlParams, encodeGlParamValue } from './gl/glformat.js';
+import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, pruneBlocks } from './gl/versions.js';
 import { setLibraryTheme, clearLibraryThemes, libraryTheme } from './theme.js';
 import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
 
@@ -49,6 +50,30 @@ function findByName(elements, name) {
         if (!found && el.name === name) found = el;
     });
     return found;
+}
+
+/**
+ * An override's text, its versions split off (core/gl/versions.js):
+ *   ::title
+ *   	Results
+ *   	::lang:fr
+ *   		Résultats
+ * { text, blocks }: text null when only versions are given (the part's
+ * own text not changed).
+ */
+export function overrideBody(body, target) {
+    const lines = String(body).split('\n');
+    if (!lines.some(l => BLOCK_RE.test(l))) return { text: String(body).replace(/^\\::/gm, '::'), blocks: [] };
+    const typed = (rest) => Object.fromEntries(Object.entries(parseGlParams(rest)).map(([k, v]) => [k, typedValue(target, k, v)]));
+    const { base, versions } = splitVersionBlocks(lines, 0, typed);
+    const text = base.join('\n').replace(/^\n+|\n+$/g, '');
+    return { text: text === '' ? null : text, blocks: versions };
+}
+
+/** A part's text and versions as an override's text (overrideBody read back). */
+function overrideText(text, versions) {
+    const lines = text === null ? [] : String(text).split('\n').map(escapeBlockLike);
+    return [...lines, ...versionBlockLines(versions, encodeGlParamValue)].join('\n');
 }
 
 /** Converts override values (strings from .gl) to numbers where the type expects it. */
@@ -113,7 +138,16 @@ export function resolveInstance(inst, p = state) {
             const def = ElementRegistry.get(target.type);
             // Only plain text bodies (not a group's children or a path's points).
             const bodyProp = def && def.gl && typeof def.gl.body === 'string' && !def.gl.parseBody ? def.gl.body : null;
-            if (bodyProp) target[bodyProp] = o.body;
+            // its versions (::lang:fr inside): this instance's, instead of the definition's
+            const { text, blocks } = overrideBody(o.body, target);
+            if (bodyProp && text !== null) target[bodyProp] = text;
+            if (blocks.length) target.versions = blocks;
+            else if (text !== null && target.versions) {
+                // a text of its own: the definition's translations of its text no longer apply
+                const strip = (list) => (list || []).forEach(b => { delete b.body; strip(b.versions); });
+                strip(target.versions);
+                pruneBlocks(target);
+            }
         }
     }
     return {
@@ -151,7 +185,7 @@ export function stripIds(elements) {
 // working copy back into overrides + extras ('instance' mode) or into
 // the macro's definition ('definition' mode: all instances follow).
 
-const INTERNAL_KEYS = new Set(['id', 'name', '_origin', 'type', 'children', 'points', 'overrides', 'extras']);
+const INTERNAL_KEYS = new Set(['id', 'name', '_origin', 'type', 'children', 'points', 'overrides', 'extras', 'versions']);
 
 function textBodyKey(type) {
     const def = ElementRegistry.get(type);
@@ -207,7 +241,13 @@ function diffElement(d, w) {
         if (INTERNAL_KEYS.has(k) || k === bodyKey || k.startsWith('_')) return;
         if (String(d[k] ?? '') !== String(w[k] ?? '')) props[k] = w[k] ?? '';
     });
-    const body = bodyKey && String(d[bodyKey] ?? '') !== String(w[bodyKey] ?? '') ? String(w[bodyKey] ?? '') : undefined;
+    const textChanged = Boolean(bodyKey) && String(d[bodyKey] ?? '') !== String(w[bodyKey] ?? '');
+    // its versions (::lang:fr) changed in this instance: written inside the override's text
+    const clean = (list) => JSON.stringify(list && list.length ? list : null, (k, v) => (k === 'lineNo' ? undefined : v));
+    const versionsChanged = clean(d.versions) !== clean(w.versions) && Boolean(w.versions && w.versions.length);
+    let body;
+    if (versionsChanged) body = overrideText(textChanged ? String(w[bodyKey] ?? '') : null, w.versions);
+    else if (textChanged) body = overrideText(String(w[bodyKey] ?? ''), []);
     return { props, body };
 }
 

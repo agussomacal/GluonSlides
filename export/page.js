@@ -21,12 +21,23 @@ import { startingVariables } from '../core/variables.js';
 import { state, applyDocumentSize } from '../core/state.js';
 import { linksScript } from './links.js';
 import { narrowLayout, NARROW } from '../core/reflow.js';
+import { withEachCombo, mergeVariants, comboKey } from './versions.js';
 
 /** The page's markup: its objects, those that appear on scrolling marked data-step. */
 export function pageMarkup(p) {
-    const page = (p.slides || [])[0] || { elements: [] };
+    return pageOpen(p) + pageParts(p).join('') + '</div>';
+}
+
+/** The page's opening tag. */
+function pageOpen(p) {
     const bg = p.isDarkMode ? '#1e293b' : '#ffffff';
-    let markup = `<div class="slide gl-page" id="slide-0" data-source="0" style="width: ${p.slideWidth}px; height: ${p.slideHeight}px; background: ${bg};">`;
+    return `<div class="slide gl-page" id="slide-0" data-source="0" style="width: ${p.slideWidth}px; height: ${p.slideHeight}px; background: ${bg};">`;
+}
+
+/** Its objects' markup, one each. */
+function pageParts(p) {
+    const page = (p.slides || [])[0] || { elements: [] };
+    const parts = [];
     (page.elements || []).forEach(el => {
         const html = exportElementMarkup(el, p);
         // in a scroll stepper: data-glin its id, data-gls / data-glu the steps it is shown at
@@ -34,29 +45,31 @@ export function pageMarkup(p) {
         if (st) {
             const until = elementUntil(el);
             const attrs = `data-glin="${escapeHtml(String(st.id))}" ${elementStep(el) > 1 ? `data-gls="${elementStep(el)}" ` : ''}${until !== null ? `data-glu="${until}" ` : ''}`;
-            markup += html.replace(/^<div /, `<div ${attrs}`);
+            parts.push(html.replace(/^<div /, `<div ${attrs}`));
             return;
         }
-        markup += elementStep(el) > 1 ? html.replace(/^<div /, '<div data-step="2" ') : html;
+        parts.push(elementStep(el) > 1 ? html.replace(/^<div /, '<div data-step="2" ') : html);
     });
-    return markup + '</div>';
+    return parts;
 }
 
 /**
  * The narrow layout as CSS: each object's place when the page is narrow
  * (.gl-narrow, set by the script). A scaled object is drawn at its own
  * size and shown smaller (scale, about its centre: placed so its top
- * left is the box's).
+ * left is the box's). `scope`: the version it is for (several in the
+ * file: export/versions.js), or none.
  */
-function narrowCss(narrow) {
+function narrowCss(narrow, scope = '') {
     if (!narrow) return '';
+    const within = scope ? `html[data-glversion="${scope.replace(/["\\]/g, '')}"] ` : '';
     const px = (v) => `${Math.round(v * 10) / 10}px`;
     const rules = [];
     narrow.boxes.forEach((b, id) => {
         const k = b.scale || 1;
         const left = b.x + (k - 1) * b.width / 2;
         const top = b.y + (k - 1) * b.height / 2;
-        rules.push(`.gl-page.gl-narrow > [data-glid="${String(id).replace(/["\\]/g, '')}"] { left: ${px(left)} !important; top: ${px(top)} !important; width: ${px(b.width)} !important; height: ${px(b.height)} !important;${k !== 1 ? ` scale: ${Math.round(k * 10000) / 10000};` : ''} }`);
+        rules.push(`${within}.gl-page.gl-narrow > [data-glid="${String(id).replace(/["\\]/g, '')}"] { left: ${px(left)} !important; top: ${px(top)} !important; width: ${px(b.width)} !important; height: ${px(b.height)} !important;${k !== 1 ? ` scale: ${Math.round(k * 10000) / 10000};` : ''} }`);
     });
     return rules.join('\n');
 }
@@ -114,8 +127,8 @@ update();
 window.addEventListener('load', function () { steppers.forEach(function (s) { s.p = -1; }); update(); });
 })();`;
 
-/** The script that fits the page to the window and reveals what is scrolled into view. */
-function pageScript(p, narrow) {
+/** The script that fits the page to the window and reveals what is scrolled into view. `layouts`: per version, { H, NW, NH }. */
+function pageScript(p, narrow, layouts = {}) {
     return `<script>(function () {
 // the animations (export/html.js liveScript) play on "slide 0, every step": those of an object not yet revealed wait
 window.GluonViewer = { position: function () { return { slide: 0, step: Infinity }; } };
@@ -123,7 +136,11 @@ var W = ${Number(p.slideWidth) || 1200}, H = ${Number(p.slideHeight) || 600};
 // narrower than BELOW: the page laid out for a phone (core/reflow.js), NW wide, filling the window
 var NW = ${narrow ? narrow.width : 0}, NH = ${narrow ? narrow.height : 0}, BELOW = ${NARROW.below};
 var frame = document.getElementById('gl-page-frame'), page = document.getElementById('slide-0');
+// in each version its own height and phone layout (export/versions.js)
+var LAYOUTS = ${JSON.stringify(layouts)};
 function fit() {
+    var L = LAYOUTS[document.documentElement.getAttribute('data-glversion')];
+    if (L) { H = L.H; NW = L.NW; NH = L.NH; }
     var room = frame.parentNode.clientWidth || document.documentElement.clientWidth;
     var narrow = NW > 0 && room < BELOW;
     var w = narrow ? NW : W, h = narrow ? NH : H;
@@ -142,6 +159,7 @@ function fit() {
 var later = page.querySelectorAll('[data-step]');
 if ('IntersectionObserver' in window) later.forEach(function (node) { node.classList.add('gl-unrevealed'); });
 window.addEventListener('resize', fit);
+window.addEventListener('gluon-version', function () { fit(); window.dispatchEvent(new CustomEvent('gluon-rendered')); });
 fit();
 function reveal(node) {
     node.classList.remove('gl-unrevealed');
@@ -194,18 +212,30 @@ function siteMarkup(nav) {
     return { top, side: '', bottom: '' };
 }
 
-export async function pageHtml(p, { styles, liveScript, site = null }) {
-    applyDocumentSize(p); // as tall as its content
-    applyFormulas(startingVariables(p), p);
+export async function pageHtml(p, { styles, liveScript, site = null, versions = null }) {
+    const list = versions ? versions.list : [{}];
+    const menu = versions ? versions.menu : { markup: '', script: '', lang: '' };
     invalidateNumbering(p);
-    const markup = withSlideContext({ source: 0, number: 1, total: 1 }, () => pageMarkup(p));
-    const narrow = narrowLayout((p.slides || [])[0], p); // with the same values (sliders at their start)
+    // in each version: as tall as its content, its objects, its layout for a phone (with the same values: sliders at their start)
+    const drawn = withEachCombo(p, list, () => {
+        applyDocumentSize(p);
+        applyFormulas(startingVariables(p), p);
+        const parts = withSlideContext({ source: 0, number: 1, total: 1 }, () => pageParts(p));
+        return { parts, height: p.slideHeight, narrow: narrowLayout((p.slides || [])[0], p) };
+    });
+    applyDocumentSize(p); // back to the version the editor shows
     if (p === state) applyFormulas(); else syncThemeColors();
+    const several = list.length > 1;
+    const layouts = several ? Object.fromEntries(drawn.map((d, i) => [comboKey(list[i]), { H: d.height, NW: d.narrow ? d.narrow.width : 0, NH: d.narrow ? d.narrow.height : 0 }])) : {};
+    const firstHeight = drawn[0].height;
+    const markup = `${pageOpen({ ...p, slideHeight: firstHeight })}${mergeVariants(drawn.map(d => d.parts), list).join('')}</div>`;
+    const narrow = drawn[0].narrow;
+    const narrowRules = several ? drawn.map((d, i) => narrowCss(d.narrow, comboKey(list[i]))).join('\n') : narrowCss(narrow);
     const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim|data-glstepper/.test(markup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(markup));
     const bg = p.isDarkMode ? '#0f172a' : '#f1f5f9';
-    const menu = siteMarkup(site);
+    const nav = siteMarkup(site);
     const ink = p.isDarkMode ? '#e2e8f0' : '#0f172a', bar = p.isDarkMode ? '#1e293b' : '#ffffff', muted = p.isDarkMode ? '#94a3b8' : '#64748b';
-    return `<!DOCTYPE html><html lang="en" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(p.projectName || 'Page')}</title>
+    return `<!DOCTYPE html><html lang="${escapeHtml(menu.lang || 'en')}" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(p.projectName || 'Page')}</title>
         ${styles}
         <style>
             html, body { margin: 0; padding: 0; }
@@ -256,7 +286,7 @@ export async function pageHtml(p, { styles, liveScript, site = null }) {
                 .gl-site-side nav { display: none; flex-basis: 100%; margin-top: 8px; }
                 .gl-site-toggle:checked ~ .gl-site-side nav { display: flex; }
             }
-            ${narrowCss(narrow)}
+            ${narrowRules}
             @page { size: ${p.slideWidth}px ${p.slideHeight}px; margin: 0; }
             @media print {
                 body { background: #ffffff; }
@@ -266,6 +296,6 @@ export async function pageHtml(p, { styles, liveScript, site = null }) {
                 .gl-page { position: relative; transform: none !important; }
                 .gl-page .gl-unrevealed { opacity: 1; translate: none; }
             }
-        </style></head><body class="gluon-page${menu.side ? ' gl-has-side' : ''}">${menu.top}${menu.side}<main class="gl-site-main"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>${menu.bottom}</main>
-        ${pageScript(p, narrow)}${linksScript()}${liveJs}</body></html>`;
+        </style></head><body class="gluon-page${nav.side ? ' gl-has-side' : ''}">${nav.top}${nav.side}<main class="gl-site-main"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>${nav.bottom}</main>
+        ${menu.markup}${menu.script}${pageScript({ ...p, slideHeight: firstHeight }, narrow, layouts)}${linksScript()}${liveJs}</body></html>`;
 }

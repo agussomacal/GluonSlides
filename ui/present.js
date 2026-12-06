@@ -98,7 +98,7 @@ export async function startPresentation({ fromStart = false, presenter } = {}) {
         if (usePresenter) await openPresenterView({ source: startSlide });
         else {
             mode = 'audience';
-            await showFrame(await getExportHtmlString({ startSlide, localAssets: true }));
+            await showFrame(await getExportHtmlString({ startSlide, localAssets: true, versions: 'shown' }));
         }
     } catch (e) {
         stopPresentation();
@@ -110,7 +110,7 @@ export async function startPresentation({ fromStart = false, presenter } = {}) {
 async function openPresenterView({ source = 0, at = null, step = 1 } = {}) {
     mode = 'presenter';
     lastPosition = { source, at, step };
-    const start = { startSlide: source, startAt: at, startStep: step, localAssets: true };
+    const start = { startSlide: source, startAt: at, startStep: step, localAssets: true, versions: 'shown' }; // in the version shown in the editor
     const api = pyApi();
     if (api && typeof api.open_audience_window === 'function') {
         // The audience never gets the notes.

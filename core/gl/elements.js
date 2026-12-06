@@ -113,6 +113,9 @@ export function glSpecOf(lang) {
         body: lang.body ?? null,
         serializeBody: lang.serializeBody,
         parseBody: lang.parseBody,
+        // a version's words for a body the type reads itself (columns, tables: core/gl/versions.js)
+        versionBody: lang.versionBody,
+        readVersionBody: lang.readVersionBody,
         directive: lang.directive,
         omit: lang.omit,
         afterParse: lang.afterParse,

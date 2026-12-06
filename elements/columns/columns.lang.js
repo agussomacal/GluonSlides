@@ -77,6 +77,22 @@ export const ColumnsLang = registerElementLang({
         el.columns = cols.length ? cols : [{ width: 50, content: '' }, { width: 50, content: '' }];
     },
 
+    // In a version (::lang:fr): the columns' words; their widths and alignment stay the object's.
+    versionBody(el) {
+        const lines = [];
+        columnsOf(el).forEach(c => {
+            lines.push('.column');
+            String(c.content || '').split('\n').forEach(line => lines.push(/^\\*\.column\b/.test(line) ? `\\${line}` : line));
+        });
+        return lines.join('\n');
+    },
+    readVersionBody(text, out) {
+        const read = {};
+        ColumnsLang.parseBody(text, read);
+        const own = Array.isArray(out.columns) ? out.columns : [];
+        out.columns = read.columns.map((c, i) => (own[i] ? { ...own[i], content: c.content } : c));
+    },
+
     texts: (el) => columnsOf(el).map(c => c.content || ''),
 
     defaults: ({ scale, dark }) => ({

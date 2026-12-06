@@ -46,8 +46,8 @@ export async function bundleOpenProject(exportOptions = {}, { start = null } = {
 }
 
 /** One file to share: the open project with what it links to (a site: all its pages). */
-async function exportOneFile(api) {
-    const { html, files, warnings } = await bundleOpenProject();
+async function exportOneFile(api, exportOptions = {}) {
+    const { html, files, warnings } = await bundleOpenProject(exportOptions);
     if (!html) { alert(`Nothing to export.${warnings.length ? `\n\n${warnings.join('\n')}` : ''}`); return; }
     const res = await api.save_text_file(state.projectFolder, exportFileName(), html);
     if (!res || !res.success) { alert(`HTML export failed: ${res ? res.error : 'not saved'}`); return; }
@@ -64,7 +64,7 @@ async function exportOneFile(api) {
 }
 
 /** A site (types/site/): its pages, with the menu, in one folder next to the site's file (export/site.js); the home page opened. */
-async function exportSite(api) {
+async function exportSite(api, exportOptions = {}) {
     const read = async (file) => {
         const cut = file.lastIndexOf('/');
         const res = await api.load_text_file(file.slice(0, cut) || '/', file.slice(cut + 1)).catch(() => null);
@@ -75,6 +75,7 @@ async function exportSite(api) {
         prepare: async (p) => installFontFaces(p),
         readFile: read,
         parse: (text, file) => projectFromText(text, { path: file }),
+        exportOptions,
     });
     const failed = [];
     for (const f of files) {
@@ -105,18 +106,20 @@ function warnAboutFonts() {
  * File > Export HTML. One file by default: the project with every file it
  * links to (a site: its pages), to share. `{ files: true }`: a site: a
  * folder with all its pages, with the menu, to put online; a page or deck:
- * its own file, linking to the others' .html.
+ * its own file, linking to the others' .html. `versions`: the versions'
+ * values to include ({ name: [values] }, export/versions.js; all by default).
  */
-export async function projectExportHtml({ files = false } = {}) {
+export async function projectExportHtml({ files = false, versions = null } = {}) {
+    const options = versions ? { versions } : {};
     try {
         const api = pyApi();
         if (!state.projectFolder) {
             alert('Please create or open a project folder first before exporting.');
             return;
         }
-        if (state.docType === 'site') return files ? exportSite(api) : exportOneFile(api);
-        if (!files) return exportOneFile(api);
-        const htmlContent = await getExportHtmlString();
+        if (state.docType === 'site') return files ? exportSite(api, options) : exportOneFile(api, options);
+        if (!files) return exportOneFile(api, options);
+        const htmlContent = await getExportHtmlString(options);
         const res = await api.save_text_file(state.projectFolder, exportFileName(), htmlContent);
         if (res.success) {
             warnAboutFonts();

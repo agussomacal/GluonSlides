@@ -16,6 +16,7 @@
 // ============================================================
 
 import { registerDocType } from '../../core/gl/doctypes.js';
+import { chosen, inVersion } from '../../core/gl/versions.js';
 
 /** How tall an empty page is. */
 export const PAGE_MIN_HEIGHT = 600;
@@ -24,7 +25,10 @@ export const PAGE_MIN_HEIGHT = 600;
 export function pageHeight(project) {
     const page = (project.slides || [])[0];
     let bottom = null;
-    (page ? page.elements || [] : []).forEach(el => {
+    const choice = chosen(project); // in the version shown (core/gl/versions.js): a version may move it
+    (page ? page.elements || [] : []).forEach(raw => {
+        const el = inVersion(raw, choice);
+        if (el._versionHidden) return;
         const b = Number(el.y) + Number(el.height);
         if (Number.isFinite(b)) bottom = Math.max(bottom ?? 0, b);
     });

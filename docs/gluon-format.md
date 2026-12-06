@@ -192,6 +192,46 @@ Versions of the file: kinds of alternative it comes in (a language, an audience�
 
 A block naming a version the project doesn't declare, or a value it doesn't have, is an error. A line of the element's own text that starts with `::name:` is written `\::name:`.
 
+**Columns and tables** give their words in a version the same way. A column's words go under `.column` lines with no settings: the widths and alignment stay the element's own. A table's version gives only its rows; the widths, styles and linked file stay the element's own.
+
+```gl
+.project {Talk}
+.version {lang} label:Language values:en,fr
+.slide {Method} id:1
+.element.columns id:6 x:100 y:300 width:1700 height:500
+	.column width:60
+	Method
+	.column width:40
+	Results
+	::lang:fr
+		.column
+		Méthode
+		.column
+		Résultats
+.element.table id:7 x:100 y:850 width:900 height:200
+	| Model | Error |
+	| A | 0.1 |
+	::lang:fr
+		| Modèle | Erreur |
+		| A | 0,1 |
+```
+
+**A macro's parts** are translated inside the instance's override: the part's text, then its blocks one level in. The part keeps its own text if none is given before the blocks.
+
+```gl
+.project {Talk}
+.version {lang} label:Language values:en,fr
+.define {card} width:900 height:600
+	.element.text name:title x:0 y:0 width:900 height:120
+		Title
+.slide {Results} id:1
+.macro.card id:8 x:100 y:100 width:900 height:600
+	::title
+		Results
+		::lang:fr
+			Résultats
+```
+
 ### Variables
 
 Variables: values that text shows with `.name` and that formulas and [plots](#plot) use by their name. Written in the project, one per line, a value or a computation (Python syntax):

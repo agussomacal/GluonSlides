@@ -237,6 +237,7 @@ function resolveLinks(element) {
 
 export function exportElementMarkup(raw, p = state) {
     const el = forDrawing(raw, p);
+    if (el._versionHidden) return ''; // hidden in the version drawn (hidden:yes)
     const ctx = { context: 'export', rx: renderContext('export', p) };
     const def = ElementRegistry.get(el.type);
     const geo = `position: absolute; left:${el.x}px; top:${el.y}px;`

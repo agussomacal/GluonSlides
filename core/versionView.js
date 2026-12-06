@@ -12,6 +12,13 @@
 //   rawOf(view)               the object behind a view
 //   versionKeyOwner(el, key, p)  the block giving key in the version shown, or null
 //   isWordsKey(type, key)     what goes to the version shown when typed (its words)
+//   flushVersionEdits()       columns' and tables' words edited in place, into
+//                             their version (editor-core/saving.js markDirty)
+//
+// Columns and tables are edited in place (a cell, a column's text): in a
+// version other than the default the view hands out a working copy of
+// them, written into the version's block (the type's versionBody) when
+// the edit is marked done; the object's own untouched.
 // ============================================================
 
 import { state } from './state.js';
@@ -21,17 +28,34 @@ import { chosen, nonDefault, applyingBlocks, targetBlock, inVersion, pruneBlocks
 /** Settings that are words (translated with the text). */
 export const WORDS_PARAMS = ['label', 'placeholder', 'xlabel', 'ylabel'];
 
-/** Its type's body ({ body, parseBody }). */
+/** Its type's body ({ body, parseBody, versionBody, readVersionBody }). */
 export function bodySpec(type) {
     const lang = elementLang(type);
     const gl = lang ? glSpecOf(lang) : null;
-    return { body: gl ? gl.body : null, parseBody: gl ? gl.parseBody : null };
+    return {
+        body: gl ? gl.body : null,
+        parseBody: gl ? gl.parseBody : null,
+        versionBody: gl ? gl.versionBody : null,
+        readVersionBody: gl ? gl.readVersionBody : null,
+    };
 }
 
-/** Is `key` an object's words (its body when that is plain text, a label)? */
+/** Does its type keep words in a body it reads itself (columns, tables)? */
+const wordsInBody = (spec) => Boolean(spec.body && spec.parseBody && spec.versionBody);
+
+/** Is `key` an object's words (its body when that is plain text or columns / cells, a label)? */
 export function isWordsKey(type, key) {
     const spec = bodySpec(type);
-    return (key === spec.body && !spec.parseBody && key === 'content') || WORDS_PARAMS.includes(key);
+    return (key === spec.body && ((!spec.parseBody && key === 'content') || wordsInBody(spec))) || WORDS_PARAMS.includes(key);
+}
+
+// Working copies handed out (see above): their flushes, the latest last (a few kept).
+const pending = [];
+const KEPT = 200;
+
+/** Columns' and tables' words edited in a version: into its block. */
+export function flushVersionEdits() {
+    pending.forEach(flush => flush());
 }
 
 /** The deepest block giving `key` in the version shown, or null. */
@@ -50,8 +74,8 @@ export function rawOf(el) {
     return el && el.__versionRaw ? el.__versionRaw : el;
 }
 
-function setInBlock(block, key, value, spec) {
-    if (key === spec.body) block.body = value;
+function setInBlock(block, key, value, spec, type) {
+    if (key === spec.body) block.body = wordsInBody(spec) ? spec.versionBody({ type, [key]: value }) : value;
     else (block.params = block.params || {})[key] = value;
 }
 
@@ -74,12 +98,38 @@ export function versionView(el, p = state) {
     };
     let givenKeys = keysGiven();
     const given = (key) => (givenKeys.has(key) ? versionKeyOwner(el, key, p) : null);
+    const refresh = () => { resolved = inVersion(el, choice, spec); givenKeys = keysGiven(); };
+    // columns / cells in a version: a working copy, written into the block when changed
+    let work = null;
+    let baseline = null;
+    const words = (value) => spec.versionBody({ type: el.type, [spec.body]: value });
+    const flush = () => {
+        if (!work) return;
+        const now = words(work);
+        if (now === baseline) return;
+        baseline = now;
+        const block = given(spec.body) || targetBlock(el, p, true);
+        if (!block) return;
+        block.body = now;
+        refresh();
+    };
     return new Proxy(el, {
         get(t, key, receiver) {
             if (key === '__versionRaw') return t;
             if (typeof key !== 'string') return Reflect.get(t, key, receiver);
             if (key === '_hidden') return Boolean(t._hidden || resolved._versionHidden);
             if (key === '_versionHidden') return Boolean(resolved._versionHidden);
+            if (nd.length && key === spec.body && wordsInBody(spec)) {
+                if (!work) {
+                    const current = givenKeys.has(key) ? resolved[key] : t[key];
+                    work = current === undefined ? current : structuredClone(current);
+                    if (work === undefined) return work;
+                    baseline = words(work);
+                    pending.push(flush);
+                    if (pending.length > KEPT) pending.shift();
+                }
+                return work;
+            }
             // what a block gives (its settings, its words), else the object's own, live
             if (givenKeys.has(key)) return resolved[key];
             return Reflect.get(t, key, receiver);
@@ -89,18 +139,17 @@ export function versionView(el, p = state) {
             const owner = given(key);
             const block = owner || (nd.length && isWordsKey(t.type, key) ? targetBlock(t, p, true) : null);
             if (!block) return Reflect.set(t, key, value);
-            setInBlock(block, key, value, spec);
-            resolved = inVersion(t, choice, spec);
-            givenKeys = keysGiven();
+            setInBlock(block, key, value, spec, t.type);
+            if (key === spec.body && wordsInBody(spec)) { work = value; baseline = words(value); }
+            refresh();
             return true;
         },
         deleteProperty(t, key) {
             const owner = typeof key === 'string' ? given(key) : null;
             if (!owner) return Reflect.deleteProperty(t, key);
-            if (key === spec.body) delete owner.body; else delete owner.params[key];
+            if (key === spec.body) { delete owner.body; work = null; } else delete owner.params[key];
             pruneBlocks(t);
-            resolved = inVersion(t, choice, spec);
-            givenKeys = keysGiven();
+            refresh();
             return true;
         },
     });

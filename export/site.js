@@ -22,7 +22,7 @@ import { getExportHtmlString } from './html.js';
  *   readFile(path)    a file's text, or null (the links' check)
  *   parse(text, path) a project from a text (the links' check)
  */
-export async function buildSite(site, { load, prepare = async () => {}, readFile = null, parse = null }) {
+export async function buildSite(site, { load, prepare = async () => {}, readFile = null, parse = null, exportOptions = {} }) {
     const warnings = [];
     const entries = siteFiles(site.site);
     if (!entries.length) warnings.push('the site lists no pages (.home, .entry)');
@@ -52,7 +52,7 @@ export async function buildSite(site, { load, prepare = async () => {}, readFile
         const p = projects.get(e.file);
         if (!p) continue;
         await prepare(p);
-        const html = await getExportHtmlString({ site: siteNav(site, e.file, titleOf) }, p);
+        const html = await getExportHtmlString({ ...exportOptions, site: siteNav(site, e.file, titleOf) }, p);
         const from = resolveLinkPath(base, siteOutput(e.file)).replace(/\/[^/]*$/, '');
         const outside = new Set();
         const rewired = html.replace(/(\s(?:href|data-gl-link)=")([^"#]*)((?:#[^"]*)?)"/g, (all, attr, path, hash) => {

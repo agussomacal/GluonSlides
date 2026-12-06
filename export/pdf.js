@@ -161,7 +161,7 @@ export async function exportProjectPdf() {
     const pdfName = pdfFileName();
 
     // 1. Vector PDF via headless Chromium, printed from the export
-    const vec = await api.print_html_text_to_pdf(state.projectFolder, pdfName, await getExportHtmlString(), 5000);
+    const vec = await api.print_html_text_to_pdf(state.projectFolder, pdfName, await getExportHtmlString({ versions: 'shown' }), 5000); // in the version shown (one value each)
     if (vec && vec.success) {
         return {ok: true, pdfPath: vec.path};
     }

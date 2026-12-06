@@ -11,6 +11,8 @@
 //   decorateVersionFields(panel, el)  in the panel: a field a version gives,
 //                                tagged with it and a ↺ (back to the shared
 //                                value); the others a 🌐 (only in this version)
+//   right-click → See in version…  the object in another version (the
+//                                whole file shown in it, the object selected)
 //
 // What is typed goes to the version shown when it is words (core/versionView.js);
 // other settings are shared unless 🌐.
@@ -22,6 +24,9 @@ import { declaredVersions, chosen, nonDefault, applyingBlocks, targetBlock, prun
 import { versionView, versionKeyOwner, isWordsKey, bodySpec, WORDS_PARAMS } from '../core/versionView.js';
 import { withDefaults } from '../core/defaults.js';
 import { languageName } from '../core/languages.js';
+import { elementLang } from '../core/gl/elements.js';
+import { addCanvasMenuItems, openMenu } from './inspector/contextMenu.js';
+import { activeElements, setSelectedElementIndices } from '../editor-core/session.js';
 
 /** How a value is shown: a language in its own name (Français), else as written. */
 export function valueLabel(version, value) {
@@ -35,6 +40,9 @@ const tag = (value) => String(value).toUpperCase();
 function hasWords(el) {
     const spec = bodySpec(el.type);
     if (spec.body === 'content' && !spec.parseBody && String(el.content || '').trim()) return true;
+    // columns, tables: their texts
+    const lang = spec.versionBody ? elementLang(el.type) : null;
+    if (lang && typeof lang.texts === 'function' && lang.texts(el).some(t => String(t).trim())) return true;
     return WORDS_PARAMS.some(k => typeof el[k] === 'string' && el[k].trim());
 }
 
@@ -142,3 +150,42 @@ export function versionFieldClick(e, el) {
     pruneBlocks(el);
     return true;
 }
+
+// ---------- right-click: See in version ▸ ----------
+// The object right-clicked, in another version: a second menu with every
+// version's values (the one shown ✓, those where the object differs •);
+// choosing one shows the whole file in it, the object selected, to edit
+// it there.
+
+/** Does the object say something for name:value (at any depth)? */
+function differsIn(el, name, value) {
+    const walk = (list) => (list || []).some(b => (b.name === name && b.value === value) || walk(b.versions));
+    return walk(el.versions);
+}
+
+addCanvasMenuItems(({ el, at }) => {
+    const versions = declaredVersions(state);
+    if (!el || !versions.length) return [];
+    return [{
+        icon: '🌐',
+        label: 'See in version…',
+        run: () => setTimeout(() => {
+            const c = chosen(state);
+            const entries = [];
+            versions.forEach((v, i) => {
+                if (i) entries.push('-');
+                v.values.forEach((val, j) => entries.push({
+                    icon: c[v.name] === val ? '✓' : '',
+                    label: `${v.label}: ${valueLabel(v, val)}${j === 0 ? ' (default)' : ''}${differsIn(el, v.name, val) ? ' •' : ''}`,
+                    run: () => {
+                        const index = activeElements().indexOf(el);
+                        if (index >= 0) setSelectedElementIndices([index], index);
+                        state._versionChoice = { ...(state._versionChoice || {}), [v.name]: val };
+                        onChoose();
+                    },
+                }));
+            });
+            openMenu(at, entries);
+        }, 0),
+    }];
+});

@@ -112,6 +112,8 @@ export const TableLang = registerElementLang({
         el.rows = rows.length ? rows : [['']];
         if (styles.length) el.styles = styles;
     },
+    // In a version (::lang:fr): the cells' words only (widths, styles, a linked file: the object's).
+    versionBody: (el) => rowsOf(el).map(r => `| ${r.map(encodeCell).join(' | ')} |`).join('\n'),
     files: (el) => (el.data && el.data.src ? [el.data.src] : []),
     texts: (el) => rowsOf(el).flat(),
 

@@ -2069,7 +2069,8 @@ function liveConnectors(root) {
         const scope = node.parentElement || root;
         const boxOf = (end) => {
             if (!end) return null;
-            const t = scope.querySelector(`:scope > [data-glid="${end.id}"]`);
+            // a version not shown (export/versions.js): its copy skipped
+            const t = scope.querySelector(`:scope > [data-glid="${end.id}"]:not([data-glv]:not(.gl-von))`);
             if (!t) return null;
             const px = (v) => parseFloat(v) || 0;
             const rot = /rotate\((-?[\d.]+)deg\)/.exec(t.style.transform || '');

@@ -195,7 +195,13 @@ function allBlocks(elements, out = []) {
     (elements || []).forEach(el => {
         const walk = (blocks) => (blocks || []).forEach(b => { out.push({ el, block: b }); walk(b.versions); });
         walk(el.versions);
+        // a macro instance's parts translated (::title, then ::lang:fr inside its text)
+        (Array.isArray(el.overrides) ? el.overrides : []).forEach(o => {
+            if (typeof o.body !== 'string' || !o.body.split('\n').some(l => BLOCK_RE.test(l))) return;
+            try { walk(splitVersionBlocks(o.body.split('\n')).versions); } catch (e) { /* its text: reported when drawn */ }
+        });
         if (Array.isArray(el.children)) allBlocks(el.children, out);
+        if (Array.isArray(el.extras)) allBlocks(el.extras, out);
     });
     return out;
 }
@@ -219,7 +225,7 @@ export function checkVersions(project, containers) {
 /**
  * The object as it is in version `choice` ({ name: value }): its blocks
  * that apply, in order, a nested one after the block holding it (the
- * deeper wins). `spec`: its type's format ({ body, parseBody }), to read
+ * deeper wins). `spec`: its type's format ({ body, parseBody, readVersionBody }), to read
  * a block's text. A block hiding it: _versionHidden. Without blocks that
  * apply: the object itself.
  */
@@ -240,7 +246,8 @@ export function inVersion(el, choice, spec = {}) {
             else out[k] = v;
         });
         if (b.body !== undefined) {
-            if (spec.parseBody) spec.parseBody(b.body, out, { lineOffset: b.lineNo || 0 });
+            if (spec.readVersionBody) spec.readVersionBody(b.body, out);
+            else if (spec.parseBody) spec.parseBody(b.body, out, { lineOffset: b.lineNo || 0 });
             else if (spec.body) out[spec.body] = b.body;
         }
     });

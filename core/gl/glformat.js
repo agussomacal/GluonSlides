@@ -131,6 +131,11 @@ function parseParams(line) {
 }
 
 /** `key:value key:value` for an object (values encoded as in directives). */
+/** A value as a param writes it (quoted when needed). */
+export function encodeGlParamValue(value) {
+    return encodeParamValue(value);
+}
+
 export function formatGlParams(obj) {
     return Object.entries(obj)
         .filter(([, v]) => v !== undefined && v !== null && v !== '')

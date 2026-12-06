@@ -502,6 +502,12 @@ Each version gets a selector in the toolbar: it chooses the version **shown and 
 - **Settings are shared**: moving or resizing a box moves it in every version. To give a setting its own value in this version, click **🌐** next to it in the panel; the field is then tagged (FR) and **↺** takes it back to the shared value. Once a version has its own position or size, dragging the object changes that version's.
 - **On the canvas**, objects that differ in this version are tagged (FR), and a text with no words yet in the language shown is outlined (it shows the default's). The toolbar says how many are left **to translate**.
 
+**Right-click** an object → **See in version…** lists every version's values (✓ the one shown, • where the object differs): choosing one shows the file in it with the object selected, ready to edit there.
+
+Columns and tables are translated like texts: in another language, typing in a column or a cell writes that language's words. A column's width stays the same in every language. A macro's parts (a card's title) are translated in the instance.
+
+**Exporting.** **HTML** asks which values to include, all ticked at first. With more than one, the file holds them all and the reader chooses at the top right. It starts in the language given in the address (`talk.html?lang=fr`), then the one the reader last chose, then their browser's language, and otherwise the default. Leave one value ticked and the file is in that one, with no menu. A page has its own height and phone layout in each language. The **PDF** and **Present** use the version shown in the editor.
+
 The version's name is also a variable (`lang`, `audience`): `visible:"=audience == 'expert'"` shows an object only to experts. In the file, an object says what differs in a version in its body (`::lang:fr`, see [the format](gluon-format.md#version)).
 
 ### Several projects: tabs

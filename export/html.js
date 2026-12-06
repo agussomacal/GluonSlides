@@ -20,6 +20,8 @@ import { palette, resolveColor, COLOR_KEYS } from '../core/colors.js';
 import { applyFormulas, syncThemeColors } from '../core/bindings.js';
 import { pageHtml } from './page.js';
 import { linksScript } from './links.js';
+import { exportedValues, combos, withEachCombo, mergeVariants, versionsMenu, VERSIONS_CSS } from './versions.js';
+import { declaredVersions } from '../core/gl/versions.js';
 
 const KATEX_CDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
 
@@ -83,6 +85,10 @@ const vars = ${vars};
 // the variables written as .name = expression: computed again when what they use changes
 const defs = ${defs};
 const recompute = () => { if (Object.keys(defs).length) Object.assign(vars, evaluateDefinitions(defs, vars).values); };
+// the version the reader chose (export/versions.js): its names are variables (lang)
+Object.assign(vars, window.GLUON_VERSION || {});
+recompute();
+window.addEventListener('gluon-version', (e) => { Object.assign(vars, e.detail || {}); recompute(); liveUpdate(root, vars); });
 const startVars = Object.assign({}, vars);
 const root = document.body;
 // Animations (elements/animation): played on their slide, from their step; the variables keep their values.
@@ -163,26 +169,31 @@ syncAnimations();
     return `<script>${run.replace(/<\/script/gi, '<\\/script')}<\/script>`;
 }
 
-/** One slide: its elements, the ones that build up marked with data-step. */
-function slideMarkup(slide, idx, source, p) {
+/** One slide's opening tag (its elements: slideParts). */
+function slideOpen(slide, idx, source, p) {
     const bg = p.isDarkMode ? '#1e293b' : '#ffffff';
     const style = `width: ${p.slideWidth}px; height: ${p.slideHeight}px;`
         + `background: ${bg}; position: absolute;`
         + `box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;`;
     // data-source: the slide in the project (continuation pages share it).
-    let markup = `<div class="slide ${idx === 0 ? 'active' : ''}" id="slide-${idx}" data-source="${source}" data-steps="${slideStepCount(slide)}" style="${style}">`;
+    return `<div class="slide ${idx === 0 ? 'active' : ''}" id="slide-${idx}" data-source="${source}" data-steps="${slideStepCount(slide)}" style="${style}">`;
+}
+
+/** One slide's elements (its master's underneath), one markup each; those that build up marked with data-step. */
+function slideParts(slide, p) {
+    const parts = [];
     // The master underneath (always visible: master elements have no steps).
     const master = masterFor(slide, p);
-    if (master) master.elements.forEach(el => { markup += exportElementMarkup(el, p); });
+    if (master) master.elements.forEach(el => { parts.push(exportElementMarkup(el, p)); });
     (slide.elements || []).forEach(el => {
         const html = exportElementMarkup(el, p);
         const n = elementStep(el);
         const until = elementUntil(el);
         // data-step: appears at that step; data-until: gone after that step
         const attrs = `${n > 1 ? `data-step="${n}" ` : ''}${until !== null ? `data-until="${until}" ` : ''}`;
-        markup += attrs ? html.replace(/^<div /, `<div ${attrs}`) : html;
+        parts.push(attrs ? html.replace(/^<div /, `<div ${attrs}`) : html);
     });
-    return markup + `</div>`;
+    return parts;
 }
 
 /**
@@ -195,9 +206,11 @@ function slideMarkup(slide, idx, source, p) {
  *   notes       include the speaker notes (for the presenter view)
  *   site        a file of a site: its menu (core/site.js siteNav); a deck
  *               gets a corner link to the site's home page
+ *   versions    the versions' values it holds (export/versions.js): { name:
+ *               [values] }, 'shown' (the editor's), or null: all of them
  * of project `p` (the open one by default: any project object, opened or not, see core/state.js).
  */
-export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true, site = null } = {}, p = state) {
+export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true, site = null, versions = null } = {}, p = state) {
     updateAllConnectors(p); // attached lines where their shapes are
     let katexCss = await embedKatexFonts(await fetchText('libs/katex.min.css', 'KaTeX CSS'));
     katexCss = katexCss.replace(/url\((?!["']?(?:data:|https?:))/g, `url(${localAssets ? 'libs/' : KATEX_CDN}`);
@@ -215,23 +228,34 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
         console.warn('Could not embed fonts for export:', e);
     }
 
+    // the versions it holds: each object as it is in each (export/versions.js)
+    const values = exportedValues(p, versions);
+    const list = combos(values);
+    const menu = versionsMenu(p, values);
+    const versionsCss = declaredVersions(p).length ? `<style>${VERSIONS_CSS}</style>` : '';
+
     // A page (types/page/): one long page, not slides.
     if (p.docType === 'page') {
         return pageHtml(p, {
-            styles: `<style>${katexCss}</style><style>${textStyles}</style><style>${fontCss}</style>`,
+            styles: `<style>${katexCss}</style><style>${textStyles}</style><style>${fontCss}</style>${versionsCss}`,
+            versions: { list, menu },
             liveScript: (needed, mpl) => liveScript(needed, mpl, p),
             site, // part of a site (export/site.js): its menu
         });
     }
 
-    // Formula-driven settings at the starting values (sliders move them from there).
-    applyFormulas(startingVariables(p), p);
     // Slides as presented: long reference lists continue on extra pages.
     invalidateNumbering(p);
     const pages = expandSlides(p);
-    // Fields (\slidenumber ...) count the slides as presented.
-    const slidesMarkup = pages.map((page, idx) => withSlideContext({ source: page.source, number: idx + 1, total: pages.length },
-        () => slideMarkup(page.slide, idx, page.source, p))).join('');
+    // In each version: formula-driven settings at the starting values (sliders move them from there);
+    // fields (\slidenumber ...) count the slides as presented.
+    const perCombo = withEachCombo(p, list, () => {
+        applyFormulas(startingVariables(p), p);
+        return pages.map((page, idx) => withSlideContext({ source: page.source, number: idx + 1, total: pages.length },
+            () => slideParts(page.slide, p)));
+    });
+    const slidesMarkup = pages.map((page, idx) => slideOpen(page.slide, idx, page.source, p)
+        + mergeVariants(perCombo.map(c => c[idx]), list).join('') + '</div>').join('');
     // back to the values the editor shows (another project: the engine's theme back to the open one's)
     if (p === state) applyFormulas(); else syncThemeColors();
     const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim/.test(slidesMarkup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(slidesMarkup), p);
@@ -240,10 +264,10 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
     const wanted = startAt !== null ? Number(startAt) : pages.findIndex(page => page.source === (Number(startSlide) || 0));
     const start = Math.max(0, Math.min(pages.length - 1, wanted));
 
-    return `<!DOCTYPE html><html lang="en" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><title>${escapeHtml(p.projectName || 'Presentation')}</title>
+    return `<!DOCTYPE html><html lang="${escapeHtml(menu.lang || 'en')}" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><title>${escapeHtml(p.projectName || 'Presentation')}</title>
         <style>${katexCss}</style>
         <style>${textStyles}</style>
-        <style>${fontCss}</style>
+        <style>${fontCss}</style>${versionsCss}
         <style>
             body { background: #000000; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; overflow: hidden; cursor: default; }
             .slide-wrapper { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; position: relative; }
@@ -304,7 +328,7 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
                 .step-hidden { opacity: 1 !important; visibility: visible !important; }
                 .nav-hint, .gluon-blank, .gluon-counter, .gp, .gl-site-home { display: none !important; }
             }
-        </style></head><body><div class="slide-wrapper">${slidesMarkup}</div>${site && site.home && site.place !== 'none' && mode !== 'presenter' ? `<a class="gl-site-home" href="${escapeHtml(site.home.href)}" title="Back to the site">⌂ ${escapeHtml(site.title)}</a>` : ''}
+        </style></head><body><div class="slide-wrapper">${slidesMarkup}</div>${site && site.home && site.place !== 'none' && mode !== 'presenter' ? `<a class="gl-site-home" href="${escapeHtml(site.home.href)}" title="Back to the site">⌂ ${escapeHtml(site.title)}</a>` : ''}${menu.markup}${menu.script}
         <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide</div>
         <script type="application/json" id="gluon-notes">${notesJson}<\/script>
         <script>window.GLUON_START = { slide: ${start}, step: ${Math.max(1, Number(startStep) || 1)} };${mode === 'presenter' ? " window.GLUON_MODE = 'presenter';" : ''}<\/script>

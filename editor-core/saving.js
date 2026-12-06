@@ -9,12 +9,14 @@ import { state, pyApi, currentSnapshot, serializeProject, repairGeometry, applyD
 import { reconcileFormulas } from '../core/bindings.js';
 import { syncOpenSessions, saveChangedLibraries } from '../core/macros.js';
 import { session, currentSlide } from './session.js';
+import { flushVersionEdits } from '../core/versionView.js';
 import { recordUndoCheckpoint } from './history.js';
 
 export const AUTOSAVE_INTERVAL_MS = 5000;   // safety-net interval
 export const AUTOSAVE_DEBOUNCE_MS = 800;    // save this long after the last change
 
 export function markDirty() {
+    flushVersionEdits(); // columns' / tables' words edited in a version: into it (core/versionView.js)
     session.isDirty = true;
     const slide = currentSlide();
     if (slide) repairGeometry(slide.elements); // never saved or kept in the history as NaN
