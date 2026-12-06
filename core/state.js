@@ -347,6 +347,7 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.palette = null;
     state.markdown = null;
     state.versions = [];
+    state._versionChoice = {}; // the version shown in the editor (not saved: core/gl/versions.js chosen)
     state.varFiles = [];
     state.vars = {};
     state._loadedLibraries = {};

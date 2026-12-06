@@ -6,6 +6,7 @@
 //   Styles    named styles (Title, Caption...) that elements can use
 //   Colors    the theme colors (palette) offered by every color field
 //   Variables values for \\var{…} and plots: files linked, values written
+//   Versions  the file's versions (a language, an audience…): core/gl/versions.js
 //
 // Everything applies at once; every element that inherits a value
 // follows (cascade: element > style > project default > built-in).
@@ -23,6 +24,9 @@ import {
 } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
 import { markdownStyle, BROWSER_HEADINGS } from '../core/markdownStyle.js';
+import { declaredVersions } from '../core/gl/versions.js';
+import { addVersion, addValue, renameValue, moveValue, removeValue, removeVersion, setVersionLabel, blocksFor } from '../core/versionEdits.js';
+import { LANGUAGES, languageName } from '../core/languages.js';
 import { renderEditor } from '../editor/editor.js';
 import { fontOptions, showFontLicense } from '../elements/text/text.js';
 import { colorField } from './colorPicker.js';
@@ -40,7 +44,7 @@ const TYPES = [
     { type: 'path', label: 'Lines & curves' },
 ];
 
-const ui = { tab: 'defaults', styleType: 'text', style: null, message: '', files: null, ticked: new Set(), confirm: false };
+const ui = { removing: '', tab: 'defaults', styleType: 'text', style: null, message: '', files: null, ticked: new Set(), confirm: false };
 
 const opt = (value, current, label) => `<option value="${value}" ${String(current) === value ? 'selected' : ''}>${label}</option>`;
 
@@ -172,6 +176,53 @@ function setHeading(key, value) {
     const next = { ...(state.markdown || {}) };
     if (value === null || value === '') delete next[key]; else next[key] = value;
     state.markdown = Object.keys(next).length ? next : null;
+}
+
+/** Versions tab: the file's versions (languages, audiences…), their values (the first the default). */
+function versionsTab() {
+    const versions = declaredVersions(state);
+    const langOptions = (skip) => LANGUAGES.filter(([c]) => !skip.includes(c)).map(([c, n]) => `<option value="${c}">${escapeHtml(n)} (${c})</option>`).join('');
+    const sections = versions.map(v => {
+        const rows = v.values.map((val, i) => {
+            const n = blocksFor(v.name, val);
+            const key = `${v.name}:${val}`;
+            return `
+            <div class="version-row">
+                <input type="text" class="prop-control" value="${escapeHtml(val)}" data-version-value="${escapeHtml(v.name)}" data-old="${escapeHtml(val)}" spellcheck="false" title="Its name in the file (::${escapeHtml(v.name)}:${escapeHtml(val)})">
+                <span class="version-row-label">${v.name === 'lang' ? escapeHtml(languageName(val)) : ''}${i === 0 ? ' <em>default</em>' : ''}</span>
+                <span class="palette-usage" title="Objects with something of their own in it">${i === 0 ? '' : `${n} object${n === 1 ? '' : 's'}`}</span>
+                <button type="button" class="prop-reset" data-settings-action="version-up" data-version="${escapeHtml(v.name)}" data-value="${escapeHtml(val)}" title="Up (the first is the default)"${i === 0 ? ' disabled' : ''}>↑</button>
+                <button type="button" class="prop-reset${ui.removing === key ? ' danger' : ''}" data-settings-action="version-remove-value" data-version="${escapeHtml(v.name)}" data-value="${escapeHtml(val)}" title="Remove it (and what objects say for it)">${ui.removing === key ? `Remove (${n})?` : '✕'}</button>
+            </div>`;
+        }).join('');
+        const adder = v.name === 'lang'
+            ? `<select class="prop-control" data-new-value="${escapeHtml(v.name)}">${langOptions(v.values)}</select>`
+            : `<input type="text" class="prop-control" data-new-value="${escapeHtml(v.name)}" placeholder="a value, e.g. expert" spellcheck="false">`;
+        return `
+            <div class="settings-section-title">${escapeHtml(v.label)} <code>{${escapeHtml(v.name)}}</code></div>
+            <div class="prop-group"><label>Called</label><input type="text" class="prop-control" value="${escapeHtml(v.label)}" data-version-label="${escapeHtml(v.name)}" spellcheck="false"></div>
+            <div class="version-rows">${rows}</div>
+            <div class="prop-inline">${adder}<button class="btn btn-secondary" data-settings-action="version-add-value" data-version="${escapeHtml(v.name)}">＋ Add</button></div>
+            <button class="btn btn-secondary${ui.removing === v.name ? ' btn-danger' : ''}" data-settings-action="version-remove" data-version="${escapeHtml(v.name)}">${ui.removing === v.name ? `Click again: remove ${escapeHtml(v.label)} and what ${blocksFor(v.name)} object(s) say for it` : `Remove ${escapeHtml(v.label)}`}</button>`;
+    }).join('');
+    const hasLang = versions.some(v => v.name === 'lang');
+    return `
+        <p class="prop-hint">The file in several versions: languages, or audiences (general, expert)… Each object says only what differs in a version: its words, a setting. The selectors in the toolbar choose the version shown and edited; what you type goes to it. The first value is the default.</p>
+        ${sections}
+        ${hasLang ? '' : `
+        <div class="settings-section-title">＋ Languages</div>
+        <div class="prop-inline">
+            <label class="prop-hint">Written in</label><select class="prop-control" data-lang-base>${langOptions([])}</select>
+            <label class="prop-hint">add</label><select class="prop-control" data-lang-add>${langOptions(['en']).replace('value="fr"', 'value="fr" selected')}</select>
+            <button class="btn btn-secondary" data-settings-action="version-add-lang">＋ Language</button>
+        </div>`}
+        <div class="settings-section-title">＋ Another kind of version</div>
+        <div class="prop-row">
+            <div class="prop-group"><label>Name</label><input type="text" class="prop-control" data-new-version-name placeholder="audience" spellcheck="false"></div>
+            <div class="prop-group"><label>Called</label><input type="text" class="prop-control" data-new-version-label placeholder="Audience" spellcheck="false"></div>
+        </div>
+        <div class="prop-inline"><input type="text" class="prop-control" data-new-version-values placeholder="values, the first the default: general, expert" spellcheck="false"><button class="btn btn-secondary" data-settings-action="version-add-other">＋ Add</button></div>
+        <div class="prop-error">${escapeHtml(ui.message)}</div>`;
 }
 
 function stylesTab() {
@@ -376,9 +427,9 @@ function presentationTab() {
 }
 
 function bodyHtml() {
-    const tabs = [['presentation', 'Presentation'], ['defaults', 'Defaults'], ['styles', 'Styles'], ['colors', 'Colors'], ['variables', 'Variables'], ['files', 'Files']].map(([id, label]) => `
+    const tabs = [['presentation', 'Presentation'], ['defaults', 'Defaults'], ['styles', 'Styles'], ['colors', 'Colors'], ['variables', 'Variables'], ['versions', 'Versions'], ['files', 'Files']].map(([id, label]) => `
         <button type="button" class="settings-tab${ui.tab === id ? ' active' : ''}" data-tab="${id}">${label}</button>`).join('');
-    const content = ui.tab === 'styles' ? stylesTab() : ui.tab === 'colors' ? colorsTab() : ui.tab === 'variables' ? variablesTab() : ui.tab === 'files' ? filesTab()
+    const content = ui.tab === 'versions' ? versionsTab() : ui.tab === 'styles' ? stylesTab() : ui.tab === 'colors' ? colorsTab() : ui.tab === 'variables' ? variablesTab() : ui.tab === 'files' ? filesTab()
         : ui.tab === 'presentation' ? presentationTab() : defaultsTab();
     return `
         <h2>Project settings</h2>
@@ -459,6 +510,21 @@ function wire(m) {
             commit({ redrawDialog: false });
             const preview = m.querySelector('[data-date-preview]');
             if (preview && field.dataset.projectField === 'date') preview.innerHTML = datePreview(state.date);
+            return;
+        }
+        // Versions tab: a value renamed, a version's label
+        const vval = e.target.closest('[data-version-value]');
+        if (vval) {
+            if (e.type !== 'change') return;
+            ui.message = renameValue(vval.dataset.versionValue, vval.dataset.old, vval.value.trim());
+            commit();
+            return;
+        }
+        const vlabel = e.target.closest('[data-version-label]');
+        if (vlabel) {
+            if (e.type !== 'change') return;
+            setVersionLabel(vlabel.dataset.versionLabel, vlabel.value);
+            commit();
             return;
         }
         // Defaults tab: the headings
@@ -699,6 +765,47 @@ function wire(m) {
                 else flashSaveIndicator(`${Object.keys(res.values || {}).length} variables from ${res.relative_path} ✓`);
                 commit();
             });
+            break;
+        }
+        case 'version-add-lang': {
+            const base = m.querySelector('[data-lang-base]').value;
+            const add = m.querySelector('[data-lang-add]').value;
+            ui.message = base === add ? 'Pick another language to add.' : addVersion('lang', 'Language', [base, add]);
+            commit();
+            break;
+        }
+        case 'version-add-value': {
+            const name = action.dataset.version;
+            const input = m.querySelector(`[data-new-value="${name}"]`);
+            ui.message = addValue(name, (input.value || '').trim());
+            commit();
+            break;
+        }
+        case 'version-add-other': {
+            const name = (m.querySelector('[data-new-version-name]').value || '').trim();
+            const label = (m.querySelector('[data-new-version-label]').value || '').trim();
+            const values = (m.querySelector('[data-new-version-values]').value || '').split(',');
+            ui.message = addVersion(name, label, values);
+            commit();
+            break;
+        }
+        case 'version-up':
+            moveValue(action.dataset.version, action.dataset.value, -1);
+            commit();
+            break;
+        case 'version-remove-value': {
+            const key = `${action.dataset.version}:${action.dataset.value}`;
+            if (ui.removing !== key) { ui.removing = key; render(); break; }
+            ui.removing = '';
+            removeValue(action.dataset.version, action.dataset.value);
+            commit();
+            break;
+        }
+        case 'version-remove': {
+            if (ui.removing !== action.dataset.version) { ui.removing = action.dataset.version; render(); break; }
+            ui.removing = '';
+            removeVersion(action.dataset.version);
+            commit();
             break;
         }
         case 'add-color': {

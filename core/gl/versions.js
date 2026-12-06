@@ -49,6 +49,74 @@ export function defaultChoice(project) {
     return Object.fromEntries(declaredVersions(project).filter(v => v.values.length).map(v => [v.name, v.values[0]]));
 }
 
+/** The version shown: project._versionChoice (the editor's, not saved; an export's) over the defaults, values it doesn't have dropped. */
+export function chosen(project) {
+    const out = defaultChoice(project);
+    const asked = (project && project._versionChoice) || {};
+    declaredVersions(project).forEach(v => { if (v.values.includes(asked[v.name])) out[v.name] = asked[v.name]; });
+    return out;
+}
+
+/** The versions shown at another value than their first: [{ name, value, label }], in their order. */
+export function nonDefault(project) {
+    const c = chosen(project);
+    return declaredVersions(project).filter(v => c[v.name] !== v.values[0]).map(v => ({ name: v.name, value: c[v.name], label: v.label }));
+}
+
+/** Its blocks that apply in `choice`, outer ones first. */
+export function applyingBlocks(el, choice) {
+    const out = [];
+    const walk = (blocks) => (blocks || []).forEach(b => {
+        if (choice[b.name] !== b.value) return;
+        out.push(b);
+        walk(b.versions);
+    });
+    walk(el && el.versions);
+    return out;
+}
+
+/**
+ * The block an edit in the version shown goes to: the one for exactly
+ * the versions not at their default (nested in the order found, else in
+ * their declared order); `create`: made if missing. null when every
+ * version is at its default, or (not creating) when there is none.
+ */
+export function targetBlock(el, project, create = false) {
+    const nd = nonDefault(project);
+    if (!nd.length) return null;
+    let list = el.versions || [];
+    let block = null;
+    const covered = new Set();
+    for (;;) {
+        const next = list.find(b => !covered.has(b.name) && nd.some(x => x.name === b.name && x.value === b.value));
+        if (!next) break;
+        block = next;
+        covered.add(next.name);
+        list = next.versions || [];
+    }
+    const remaining = nd.filter(x => !covered.has(x.name));
+    if (!remaining.length) return block;
+    if (!create) return null;
+    remaining.forEach(r => {
+        const made = { name: r.name, value: r.value, params: {} };
+        if (block) (block.versions = block.versions || []).push(made);
+        else (el.versions = el.versions || []).push(made);
+        block = made;
+    });
+    return block;
+}
+
+/** Blocks left with nothing (no settings, no text, no blocks inside) removed. */
+export function pruneBlocks(el) {
+    const prune = (blocks) => (blocks || []).filter(b => {
+        if (b.versions) { b.versions = prune(b.versions); if (!b.versions.length) delete b.versions; }
+        return Object.keys(b.params || {}).length || b.body !== undefined || (b.versions && b.versions.length);
+    });
+    if (!el.versions) return;
+    el.versions = prune(el.versions);
+    if (!el.versions.length) delete el.versions;
+}
+
 /** A .version line read: { name, label, values } (or an error saying what is wrong). */
 export function readVersionLine(name, params, lineNo) {
     if (!VERSION_NAME_RE.test(name || '')) throw new Error(`Line ${lineNo}: .version needs a name, a variable's, e.g. .version {lang} label:Language values:en,fr`);

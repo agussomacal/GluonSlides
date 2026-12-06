@@ -7,6 +7,8 @@
 // ============================================================
 
 import { syncMarkdownStyle } from '../core/markdownStyle.js';
+import { versionView, liftVersionGeometry, settleVersionGeometry } from '../core/versionView.js';
+import { renderVersionPickers, decorateVersion, decorateVersionFields, versionFieldClick, onVersionChosen } from './versionsUi.js';
 import { visualBox } from '../core/arrange.js';
 import { updateAllConnectors, updateConnectors, isConnector, parseEnd, findTarget, anchor, formatEnd } from '../core/connectors.js';
 import { state, allocateElementId, applyDocumentSize } from '../core/state.js';
@@ -159,7 +161,8 @@ function linkSuggestions() {
 let lastTextAlign = null;
 
 function updateProp(propName, value) {
-    const elements = activeElements();
+    // as shown in the version shown: words (and what a version gives) go to its block (core/versionView.js)
+    const elements = activeElements().map(e => versionView(e));
     const indices = getSelectedElementIndices();
     if (indices.length === 0) return;
     if (propName === 'textAlign' && ['left', 'center', 'right'].includes(value)
@@ -454,6 +457,9 @@ propertiesPanel.addEventListener('change', onPropertyControl);
 }));
 
 propertiesPanel.addEventListener('click', (e) => {
+    // 🌐 / ↺ on a field: its value for the version shown only, or shared again (editor/versionsUi.js)
+    const vEl = session.selectedElementIndex !== null ? activeElements()[session.selectedElementIndex] : null;
+    if (vEl && versionFieldClick(e, vEl)) { markDirty(); renderEditor(); return; }
     const follow = e.target.closest('[data-follow-link]');
     if (follow) {
         const target = propertiesPanel.querySelector('[data-prop="link"]')?.value;
@@ -891,6 +897,7 @@ function renderInteractiveElements(container, elements) {
             domEl.classList.add('selected');
         }
         if (!activeGroup()) pageHook('decorateElement', el, domEl); // slides: its steps
+        decorateVersion(el, domEl); // what differs in the version shown; words not translated yet
         const locked = isLocked(el);
         if (locked) domEl.classList.add('locked');
 
@@ -942,6 +949,7 @@ function renderInteractiveElements(container, elements) {
                 if (yInput) yInput.value = Math.round(el.y);
             },
             onFinish(hasDragged, isResizing) {
+                settleVersionGeometry(); // a version's own position / size back into it (core/versionView.js)
                 hideGlues();
                 // hung from the glue it was dropped on, or freed (dropped outside, resized)
                 if (hasDragged) finishGlueDrag(getSelectedElementIndices().map(i => elements[i]).filter(Boolean).concat(getSelectedElementIndices().length ? [] : [el]), { resized: isResizing });
@@ -990,6 +998,7 @@ function renderInteractiveElements(container, elements) {
                 const freshDom = activeContainer().querySelector(`:scope > [data-element-id="${el.id}"]`);
                 if (!freshDom) return;
                 beginGlueDrag(el); // what each moved object hangs from / is over (editor/layoutEditing.js)
+                liftVersionGeometry([el]);
                 startDragOrResize(freshDom, el, e, dragCallbacks, null, { allowResize: boxResize, guides: guideTargets(container, elements, [elIndex]) });
                 return;
             }
@@ -1000,6 +1009,7 @@ function renderInteractiveElements(container, elements) {
                 .map(item => ({ el: item.el, domEl: item.domEl }));
 
             beginGlueDrag(el);
+            liftVersionGeometry(groupItems.map(item => item.el));
             startDragOrResize(domEl, el, e, dragCallbacks, groupItems, { allowResize: boxResize, guides: guideTargets(container, elements, getSelectedElementIndices()) });
         };
 
@@ -1265,7 +1275,7 @@ function renderPropertiesPanel() {
 
     const activeIdx = selectedIndices[0];
     const rawEl = elements[activeIdx];
-    const el = withDefaults(rawEl); // shows inherited values
+    const el = withDefaults(versionView(rawEl)); // shows inherited values, in the version shown
     const sessionInfo = macroChildSection(group, rawEl);
     const def = ElementRegistry.get(el.type);
     const typeLabel = def && typeof def.typeLabel === 'function'
@@ -1361,6 +1371,7 @@ function renderPropertiesPanel() {
     panelBody.innerHTML = html + makeMacroSection();
     markInheritedFields(panelBody, rawEl);
     enhanceFormulaFields(panelBody, rawEl); // "=…" in number fields: formulas of the variables
+    decorateVersionFields(panelBody, rawEl); // a version's own values tagged; 🌐 (only in this version)
 }
 
 // ---------- Groups ----------
@@ -1478,6 +1489,8 @@ function syncToolbarSelectsNow() {
     }
 }
 
+onVersionChosen(() => renderEditor()); // another version shown: redrawn
+
 export function renderEditor() {
     applyFormulas(); // glues and formulas place objects before the thumbnails are drawn (core/bindings.js)
     updateAllConnectors(); // lines attached to shapes follow them (core/connectors.js)
@@ -1485,6 +1498,7 @@ export function renderEditor() {
     invalidateNumbering(); // slides may have changed: recount \slidenumber
     document.body.dataset.docType = state.docType || 'slides'; // style.css: what each type shows
     syncMarkdownStyle(); // the project's headings (.markdown)
+    renderVersionPickers(); // the version shown (editor/versionsUi.js)
     updateDimensionsCSS();
     renderToolbarButtons();
     syncGridSizeSelect();

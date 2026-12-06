@@ -20,6 +20,7 @@
 import { state } from './state.js';
 import { COLOR_KEYS, resolveColor } from './colors.js';
 import { elementLang } from './gl/elements.js';
+import { versionView } from './versionView.js';
 
 export const STYLE_NAME_RE = /^[A-Za-z][\w-]*$/;
 
@@ -177,9 +178,9 @@ export function inheritedFrom(el, key) {
     return style && style[key] !== undefined && style[key] !== '' ? el.style : 'default';
 }
 
-/** Drawing view of an element: defaults + named style + resolved colors (of project p). */
+/** Drawing view of an element: as it is in the version shown (core/versionView.js), defaults + named style + resolved colors (of project p). */
 export function forDrawing(el, p = state) {
-    return withDefaults(el, { resolveColors: true }, p);
+    return withDefaults(versionView(el, p), { resolveColors: true }, p);
 }
 
 /** True when the element inherits `key` (does not set it itself). */

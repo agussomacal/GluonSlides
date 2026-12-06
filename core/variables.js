@@ -20,7 +20,7 @@ import { protectMath } from './render.js';
 import { formatValue, compileFormula, parseTracks, variableValue, evaluateDefinitions } from './liveEngine.js';
 import { dataTable } from './plotData.js';
 import { palette, resolveColor } from './colors.js';
-import { defaultChoice } from './gl/versions.js'; // a version's name: a variable, at its first value
+import { chosen } from './gl/versions.js'; // a version's name: a variable, at the value shown
 
 const fileState = new Map();   // `${folder}\u0000${file}` -> { values, mtime, error }
 const live = {};               // slider positions moved in the editor (not saved)
@@ -213,14 +213,14 @@ let lastErrors = {};
  */
 export function allVariables(p = state) {
     // what inputs were moved to on the canvas: the open project's only
-    const r = evaluateDefinitions(p.vars || {}, { ...defaultChoice(p), ...fileValues(p), ...animationValues(p), ...sliderValues(p), ...(p === state ? live : {}) });
+    const r = evaluateDefinitions(p.vars || {}, { ...chosen(p), ...fileValues(p), ...animationValues(p), ...sliderValues(p), ...(p === state ? live : {}) });
     if (p === state) lastErrors = r.errors;
     return r.values;
 }
 
 /** Starting values (no input moved): what an export starts with. */
 export function startingVariables(p = state) {
-    return evaluateDefinitions(p.vars || {}, { ...defaultChoice(p), ...fileValues(p), ...animationValues(p), ...sliderValues(p) }).values;
+    return evaluateDefinitions(p.vars || {}, { ...chosen(p), ...fileValues(p), ...animationValues(p), ...sliderValues(p) }).values;
 }
 
 /** What is wrong with the written variables: { name: message } (cycles, unknown names…). */
