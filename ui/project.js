@@ -363,7 +363,15 @@ export async function openTutorialProject() {
         : '*(in the app: the tutorial opened in the desktop app makes this folder)*';
     applyProjectData(parseProjectContent(TUTORIAL_GL.replace('SAMPLE_FOLDER', () => where)));
     setBibSource(TUTORIAL_BIB);
+    inReadersLanguage();
     enterEditor();
+}
+
+/** A tutorial shown in the computer's language when it has it (en, fr, es); the toolbar changes it. */
+function inReadersLanguage() {
+    const want = String(navigator.language || '').slice(0, 2).toLowerCase();
+    const lang = (state.versions || []).find(v => v.name === 'lang');
+    if (lang && lang.values.includes(want)) state._versionChoice = { ...(state._versionChoice || {}), lang: want };
 }
 
 /** The page tutorial (ui/tutorialPage.js), in a tab of its own; not saved (a temporary folder, so Export works). */
@@ -378,6 +386,7 @@ export async function openPageTutorial() {
     }
     resetProjectState({ name: 'Page tutorial', folder });
     applyProjectData(parseProjectContent(PAGE_TUTORIAL_GL));
+    inReadersLanguage();
     enterEditor();
 }
 

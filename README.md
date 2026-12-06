@@ -40,7 +40,7 @@ The builds aren't signed yet, so the first start shows a warning; the release pa
 - 📥 **Import your existing talks**: Beamer (`.tex` or the Overleaf `.zip`), Slidev, PowerPoint, Keynote and PDF become editable projects (Keynote's equations come over as LaTeX). Give the compiled PDF too and it is used as the ground truth for the layout and to recover missing figures. Pictures of equations can be read back to LaTeX (an optional component that runs on your computer).
 - ▶️ **Present from the app**: builds (objects that appear and disappear click by click), a presenter view with notes, next slide and timer, the audience on a second screen.
 - 🗂️ **Several projects in tabs**, with copy and paste between them (figures, tables, macros and styles come along).
-- ❓ **Help built in**: a quick tour, a tutorial for each kind of file (slides, a page, a site) that teaches by doing, and keyboard shortcuts you can change.
+- ❓ **Help built in**: a quick tour, a tutorial for each kind of file (slides, a page, a site) that teaches by doing, in English, French and Spanish (each one also an example of a file in several languages), guided shows that open the settings for you, and keyboard shortcuts you can change.
 
 ## The Gluon (`.gl`) format
 

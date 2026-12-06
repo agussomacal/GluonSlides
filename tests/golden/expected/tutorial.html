@@ -162,6 +162,17 @@ img.md-image { max-width: 100%; height: auto; }
 </style>
         <style>
 </style>
+<style>
+[data-glv]:not(.gl-von) { display: none !important; }
+.gl-versions { position: fixed; top: 10px; right: 12px; z-index: 2100; display: flex; gap: 6px; font: 13px system-ui, sans-serif; opacity: 0.55; transition: opacity 0.2s; }
+.gl-versions:hover, .gl-versions:focus-within { opacity: 1; }
+.gl-versions select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(127, 127, 127, 0.4); background: rgba(15, 23, 42, 0.8); color: #f8fafc; cursor: pointer; }
+body.gluon-page .gl-versions { opacity: 1; }
+body.gluon-page .gl-versions select { background: rgba(255, 255, 255, 0.92); color: #0f172a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+body.gl-has-versions .gl-site-nav { padding-right: 180px; }
+body.gluon-presenter .gl-versions { display: none; }
+@media print { .gl-versions { display: none !important; } }
+</style>
         <style>
             body { background: #000000; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; overflow: hidden; cursor: default; }
             .slide-wrapper { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; position: relative; }
@@ -227,13 +238,29 @@ img.md-image { max-width: 100%; height: auto; }
 <body>
 <div class="slide-wrapper">
 <div class="slide active" id="slide-0" data-source="0" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
-<div class="el element-text align-center" data-glid="11" style="position: absolute; left:160px; top:300px;width:1600px; height:160px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:96px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<div data-glv="lang=en" class="el element-text align-center" data-glid="11" style="position: absolute; left:160px; top:300px;width:1600px; height:160px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:96px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:center;">
 <p>Welcome to <strong>GluonSlides</strong>
 </p>
 </div>
-<div class="el element-text align-center" data-glid="12" style="position: absolute; left:260px; top:500px;width:1400px; height:260px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:center;">
+<div data-glv="lang=fr" class="el element-text align-center" data-glid="11" style="position: absolute; left:160px; top:300px;width:1600px; height:160px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:96px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Bienvenue dans <strong>GluonSlides</strong>
+</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-center" data-glid="11" style="position: absolute; left:160px; top:300px;width:1600px; height:160px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:96px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Bienvenido a <strong>GluonSlides</strong>
+</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-center" data-glid="12" style="position: absolute; left:260px; top:500px;width:1400px; height:260px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:center;">
 <p>Each slide of this tutorial says what to try, on the slide itself.<br>Change anything: this presentation is not saved.</p>
 <p>Next slide: <strong>↓</strong>, or click it in the list on the left.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-center" data-glid="12" style="position: absolute; left:260px; top:500px;width:1400px; height:260px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:center;">
+<p>Chaque diapositive de ce tutoriel indique quoi essayer, sur la diapositive elle-même.<br>Modifiez ce que vous voulez : cette présentation n'est pas enregistrée.</p>
+<p>Diapositive suivante : <strong>↓</strong>, ou cliquez dessus dans la liste à gauche.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-center" data-glid="12" style="position: absolute; left:260px; top:500px;width:1400px; height:260px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:center;">
+<p>Cada diapositiva de este tutorial dice qué probar, en la propia diapositiva.<br>Cambia lo que quieras: esta presentación no se guarda.</p>
+<p>Siguiente diapositiva: <strong>↓</strong>, o haz clic en ella en la lista de la izquierda.</p>
 </div>
 </div>
 <div class="slide " id="slide-1" data-source="1" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -242,15 +269,27 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>2 / 17</p>
+<p>2 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Text</p>
 </div>
-<div class="el element-text align-left" data-glid="21" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Texte</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Texto</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="21" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Text: Markdown, math and LaTeX</p>
 </div>
-<div class="el element-text align-left" data-glid="22" style="position: absolute; left:100px; top:220px;width:1100px; height:560px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="21" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Texte : Markdown, maths et LaTeX</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="21" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Texto: Markdown, matemáticas y LaTeX</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="22" style="position: absolute; left:100px; top:220px;width:1100px; height:560px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
 <strong>Double-click this text</strong> to write in it. Click outside (or Esc) when done.</p>
 <ul>
@@ -477,9 +516,471 @@ img.md-image { max-width: 100%; height: auto; }
 </li>
 </ul>
 </div>
-<div class="el element-text align-left" data-glid="23" style="position: absolute; left:1260px; top:220px;width:560px; height:600px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="22" style="position: absolute; left:100px; top:220px;width:1100px; height:560px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Double-cliquez sur ce texte</strong> pour y écrire. Cliquez à l'extérieur (ou Esc) quand vous avez fini.</p>
+<ul>
+<li>Markdown : <strong>gras</strong>, <em>italique</em>, listes</li>
+<li>Maths : <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<msup>
+<mi>e</mi>
+<mrow>
+<mi>i</mi>
+<mi>π</mi>
+</mrow>
+</msup>
+<mo>+</mo>
+<mn>1</mn>
+<mo>=</mo>
+<mn>0</mn>
+</mrow>
+<annotation encoding="application/x-tex">e^{i\pi} + 1 = 0</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.908em; vertical-align: -0.0833em;">
+</span>
+<span class="mord">
+<span class="mord mathnormal">e</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8247em;">
+<span class="" style="top: -3.063em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mathnormal mtight" style="margin-right: 0.0359em;">iπ</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.2222em;">
+</span>
+<span class="mbin">+</span>
+<span class="mspace" style="margin-right: 0.2222em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="mord">1</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="mord">0</span>
+</span>
+</span>
+</span>
+</span> et <span>
+<span class="katex-display">
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics>
+<mrow>
+<msubsup>
+<mo>∫</mo>
+<mn>0</mn>
+<mn>1</mn>
+</msubsup>
+<msup>
+<mi>x</mi>
+<mn>2</mn>
+</msup> <mi>d</mi>
+<mi>x</mi>
+<mo>=</mo>
+<mstyle displaystyle="false" scriptlevel="0">
+<mfrac>
+<mn>1</mn>
+<mn>3</mn>
+</mfrac>
+</mstyle>
+</mrow>
+<annotation encoding="application/x-tex">\int_0^1 x^2\,dx = \tfrac13</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 2.476em; vertical-align: -0.9119em;">
+</span>
+<span class="mop">
+<span class="mop op-symbol large-op" style="margin-right: 0.4445em; position: relative; top: -0.0011em;">∫</span>
+<span class="msupsub">
+<span class="vlist-t vlist-t2">
+<span class="vlist-r">
+<span class="vlist" style="height: 1.564em;">
+<span class="" style="top: -1.7881em; margin-left: -0.4445em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">0</span>
+</span>
+</span>
+<span class="" style="top: -3.8129em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">1</span>
+</span>
+</span>
+</span>
+<span class="vlist-s">​</span>
+</span>
+<span class="vlist-r">
+<span class="vlist" style="height: 0.9119em;">
+<span class="">
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.1667em;">
+</span>
+<span class="mord">
+<span class="mord mathnormal">x</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8641em;">
+<span class="" style="top: -3.113em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">2</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.1667em;">
+</span>
+<span class="mord mathnormal">d</span>
+<span class="mord mathnormal">x</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 1.1901em; vertical-align: -0.345em;">
+</span>
+<span class="mord">
+<span class="mopen nulldelimiter">
+</span>
+<span class="mfrac">
+<span class="vlist-t vlist-t2">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8451em;">
+<span class="" style="top: -2.655em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mtight">3</span>
+</span>
+</span>
+</span>
+<span class="" style="top: -3.23em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="frac-line" style="border-bottom-width: 0.04em;">
+</span>
+</span>
+<span class="" style="top: -3.394em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mtight">1</span>
+</span>
+</span>
+</span>
+</span>
+<span class="vlist-s">​</span>
+</span>
+<span class="vlist-r">
+<span class="vlist" style="height: 0.345em;">
+<span class="">
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mclose nulldelimiter">
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</li>
+<li>Commandes LaTeX : <span style="color:#f59e0b">en couleur</span>, <span style="background-color:yellow;padding:0 0.15em;border-radius:0.15em">surligné</span>, <u>souligné</u>
+</li>
+</ul>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="22" style="position: absolute; left:100px; top:220px;width:1100px; height:560px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Haz doble clic en este texto</strong> para escribir en él. Haz clic fuera (o Esc) cuando termines.</p>
+<ul>
+<li>Markdown: <strong>negrita</strong>, <em>cursiva</em>, listas</li>
+<li>Matemáticas: <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<msup>
+<mi>e</mi>
+<mrow>
+<mi>i</mi>
+<mi>π</mi>
+</mrow>
+</msup>
+<mo>+</mo>
+<mn>1</mn>
+<mo>=</mo>
+<mn>0</mn>
+</mrow>
+<annotation encoding="application/x-tex">e^{i\pi} + 1 = 0</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.908em; vertical-align: -0.0833em;">
+</span>
+<span class="mord">
+<span class="mord mathnormal">e</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8247em;">
+<span class="" style="top: -3.063em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mathnormal mtight" style="margin-right: 0.0359em;">iπ</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.2222em;">
+</span>
+<span class="mbin">+</span>
+<span class="mspace" style="margin-right: 0.2222em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="mord">1</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="mord">0</span>
+</span>
+</span>
+</span>
+</span> y <span>
+<span class="katex-display">
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics>
+<mrow>
+<msubsup>
+<mo>∫</mo>
+<mn>0</mn>
+<mn>1</mn>
+</msubsup>
+<msup>
+<mi>x</mi>
+<mn>2</mn>
+</msup> <mi>d</mi>
+<mi>x</mi>
+<mo>=</mo>
+<mstyle displaystyle="false" scriptlevel="0">
+<mfrac>
+<mn>1</mn>
+<mn>3</mn>
+</mfrac>
+</mstyle>
+</mrow>
+<annotation encoding="application/x-tex">\int_0^1 x^2\,dx = \tfrac13</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 2.476em; vertical-align: -0.9119em;">
+</span>
+<span class="mop">
+<span class="mop op-symbol large-op" style="margin-right: 0.4445em; position: relative; top: -0.0011em;">∫</span>
+<span class="msupsub">
+<span class="vlist-t vlist-t2">
+<span class="vlist-r">
+<span class="vlist" style="height: 1.564em;">
+<span class="" style="top: -1.7881em; margin-left: -0.4445em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">0</span>
+</span>
+</span>
+<span class="" style="top: -3.8129em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">1</span>
+</span>
+</span>
+</span>
+<span class="vlist-s">​</span>
+</span>
+<span class="vlist-r">
+<span class="vlist" style="height: 0.9119em;">
+<span class="">
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.1667em;">
+</span>
+<span class="mord">
+<span class="mord mathnormal">x</span>
+<span class="msupsub">
+<span class="vlist-t">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8641em;">
+<span class="" style="top: -3.113em; margin-right: 0.05em;">
+<span class="pstrut" style="height: 2.7em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">2</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mspace" style="margin-right: 0.1667em;">
+</span>
+<span class="mord mathnormal">d</span>
+<span class="mord mathnormal">x</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 1.1901em; vertical-align: -0.345em;">
+</span>
+<span class="mord">
+<span class="mopen nulldelimiter">
+</span>
+<span class="mfrac">
+<span class="vlist-t vlist-t2">
+<span class="vlist-r">
+<span class="vlist" style="height: 0.8451em;">
+<span class="" style="top: -2.655em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mtight">3</span>
+</span>
+</span>
+</span>
+<span class="" style="top: -3.23em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="frac-line" style="border-bottom-width: 0.04em;">
+</span>
+</span>
+<span class="" style="top: -3.394em;">
+<span class="pstrut" style="height: 3em;">
+</span>
+<span class="sizing reset-size6 size3 mtight">
+<span class="mord mtight">
+<span class="mord mtight">1</span>
+</span>
+</span>
+</span>
+</span>
+<span class="vlist-s">​</span>
+</span>
+<span class="vlist-r">
+<span class="vlist" style="height: 0.345em;">
+<span class="">
+</span>
+</span>
+</span>
+</span>
+</span>
+<span class="mclose nulldelimiter">
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</li>
+<li>Comandos LaTeX: <span style="color:#f59e0b">en color</span>, <span style="background-color:yellow;padding:0 0.15em;border-radius:0.15em">resaltado</span>, <u>subrayado</u>
+</li>
+</ul>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="23" style="position: absolute; left:1260px; top:220px;width:560px; height:600px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>While writing, <strong>double-click a word</strong> (or select some): a small bar offers bold, italic, colours and highlights.</p>
 <p>Typing \ suggests commands; your own macros go in <em>Edit LaTeX Macros…</em> (bottom left).</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="23" style="position: absolute; left:1260px; top:220px;width:560px; height:600px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>En écrivant, <strong>double-cliquez sur un mot</strong> (ou sélectionnez-en plusieurs) : une petite barre propose gras, italique, couleurs et surlignage.</p>
+<p>Taper \ suggère des commandes ; vos propres macros vont dans <em>Edit LaTeX Macros…</em> (en bas à gauche).</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="23" style="position: absolute; left:1260px; top:220px;width:560px; height:600px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Mientras escribes, <strong>haz doble clic en una palabra</strong> (o selecciona varias): una pequeña barra ofrece negrita, cursiva, colores y resaltados.</p>
+<p>Al escribir \ se sugieren comandos; tus propias macros van en <em>Edit LaTeX Macros…</em> (abajo a la izquierda).</p>
 </div>
 </div>
 <div class="slide " id="slide-2" data-source="2" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -488,15 +989,27 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>3 / 17</p>
+<p>3 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Objects</p>
 </div>
-<div class="el element-text align-left" data-glid="31" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Objets</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Objetos</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="31" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Shapes, lines and connectors</p>
 </div>
-<div class="el element-group" data-glid="37" style="position: absolute; left:200px; top:380px;width:360px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="31" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Formes, lignes et connecteurs</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="31" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Formas, líneas y conectores</p>
+</div>
+<div data-glv="lang=en" class="el element-group" data-glid="37" style="position: absolute; left:200px; top:380px;width:360px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
 <div style="position:absolute; left:0; top:0; width:360px; height:200px; transform:scale(1, 1); transform-origin:0 0;">
 <div class="el element-shape" data-glid="32" data-gl-name="Data" style="position: absolute; left:0px; top:0px;width:360px; height:200px;background-color:#dbeafe;border: 3px solid #1d4ed8;box-sizing: border-box;background-color:transparent; border:none;">
 <div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#dbeafe;border:3px solid #1d4ed8;border-radius:20px;">
@@ -507,7 +1020,29 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 </div>
-<div class="el element-group" data-glid="38" style="position: absolute; left:1000px; top:300px;width:380px; height:240px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div data-glv="lang=fr" class="el element-group" data-glid="37" style="position: absolute; left:200px; top:380px;width:360px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div style="position:absolute; left:0; top:0; width:360px; height:200px; transform:scale(1, 1); transform-origin:0 0;">
+<div class="el element-shape" data-glid="32" data-gl-name="Data" style="position: absolute; left:0px; top:0px;width:360px; height:200px;background-color:#dbeafe;border: 3px solid #1d4ed8;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#dbeafe;border:3px solid #1d4ed8;border-radius:20px;">
+</div>
+</div>
+<div class="el element-text align-center" data-glid="33" style="position: absolute; left:0px; top:0px;width:360px; height:200px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Données</p>
+</div>
+</div>
+</div>
+<div data-glv="lang=es" class="el element-group" data-glid="37" style="position: absolute; left:200px; top:380px;width:360px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div style="position:absolute; left:0; top:0; width:360px; height:200px; transform:scale(1, 1); transform-origin:0 0;">
+<div class="el element-shape" data-glid="32" data-gl-name="Data" style="position: absolute; left:0px; top:0px;width:360px; height:200px;background-color:#dbeafe;border: 3px solid #1d4ed8;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#dbeafe;border:3px solid #1d4ed8;border-radius:20px;">
+</div>
+</div>
+<div class="el element-text align-center" data-glid="33" style="position: absolute; left:0px; top:0px;width:360px; height:200px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Datos</p>
+</div>
+</div>
+</div>
+<div data-glv="lang=en" class="el element-group" data-glid="38" style="position: absolute; left:1000px; top:300px;width:380px; height:240px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
 <div style="position:absolute; left:0; top:0; width:380px; height:240px; transform:scale(1, 1); transform-origin:0 0;">
 <div class="el element-shape" data-glid="34" data-gl-name="Model" style="position: absolute; left:0px; top:0px;width:380px; height:240px;background-color:#fef3c7;border: 3px solid #f59e0b;box-sizing: border-box;background-color:transparent; border:none;">
 <div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#fef3c7;border:3px solid #f59e0b;border-radius:50%;">
@@ -518,19 +1053,69 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 </div>
-<div class="el element-path" data-glid="35" style="position: absolute; left:560px; top:420px;width:440px; height:60px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
+<div data-glv="lang=fr" class="el element-group" data-glid="38" style="position: absolute; left:1000px; top:300px;width:380px; height:240px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div style="position:absolute; left:0; top:0; width:380px; height:240px; transform:scale(1, 1); transform-origin:0 0;">
+<div class="el element-shape" data-glid="34" data-gl-name="Model" style="position: absolute; left:0px; top:0px;width:380px; height:240px;background-color:#fef3c7;border: 3px solid #f59e0b;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#fef3c7;border:3px solid #f59e0b;border-radius:50%;">
+</div>
+</div>
+<div class="el element-text align-center" data-glid="39" style="position: absolute; left:0px; top:0px;width:380px; height:240px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Modèle</p>
+</div>
+</div>
+</div>
+<div data-glv="lang=es" class="el element-group" data-glid="38" style="position: absolute; left:1000px; top:300px;width:380px; height:240px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
+<div style="position:absolute; left:0; top:0; width:380px; height:240px; transform:scale(1, 1); transform-origin:0 0;">
+<div class="el element-shape" data-glid="34" data-gl-name="Model" style="position: absolute; left:0px; top:0px;width:380px; height:240px;background-color:#fef3c7;border: 3px solid #f59e0b;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#fef3c7;border:3px solid #f59e0b;border-radius:50%;">
+</div>
+</div>
+<div class="el element-text align-center" data-glid="39" style="position: absolute; left:0px; top:0px;width:380px; height:240px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Modelo</p>
+</div>
+</div>
+</div>
+<div data-glv="lang=en" class="el element-path" data-glid="35" style="position: absolute; left:560px; top:420px;width:440px; height:60px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
 <svg class="path-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 440 60" preserveAspectRatio="none" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;">
 <defs>
-<marker id="gl-m3-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+<marker id="gl-m7-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
 <path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
 </marker>
 </defs>
-<path d="M0,60 C177.63,60 262.37,0 440,0" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m3-end)"/>
+<path d="M0,60 C177.63,60 262.37,0 440,0" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m7-end)"/>
 </svg>
 </div>
-<div class="el element-text align-left" data-glid="36" style="position: absolute; left:200px; top:680px;width:1500px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-path" data-glid="35" style="position: absolute; left:560px; top:420px;width:440px; height:60px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
+<svg class="path-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 440 60" preserveAspectRatio="none" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;">
+<defs>
+<marker id="gl-m9-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+<path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
+</marker>
+</defs>
+<path d="M0,60 C177.63,60 262.37,0 440,0" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m9-end)"/>
+</svg>
+</div>
+<div data-glv="lang=es" class="el element-path" data-glid="35" style="position: absolute; left:560px; top:420px;width:440px; height:60px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
+<svg class="path-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 440 60" preserveAspectRatio="none" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;">
+<defs>
+<marker id="gl-m11-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+<path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
+</marker>
+</defs>
+<path d="M0,60 C177.63,60 262.37,0 440,0" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m11-end)"/>
+</svg>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="36" style="position: absolute; left:200px; top:680px;width:1500px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
 <strong>Drag the shapes</strong>: the arrow follows them. The round handle above a selected object turns it.<br>Draw lines and arrows from <strong>Lines &amp; curves</strong>: start or end one on a shape and it attaches.<br>Select several (drag a box around them), then <strong>Ctrl+G</strong> groups them; the panel on the right aligns them.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="36" style="position: absolute; left:200px; top:680px;width:1500px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Faites glisser les formes</strong> : la flèche les suit. La poignée ronde au-dessus d'un objet sélectionné le fait pivoter.<br>Tracez des lignes et des flèches depuis <strong>Lines &amp; curves</strong> : commencez-en ou terminez-en une sur une forme et elle s'y attache.<br>Sélectionnez-en plusieurs (tracez un cadre autour), puis <strong>Ctrl+G</strong> les groupe ; le panneau de droite les aligne.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="36" style="position: absolute; left:200px; top:680px;width:1500px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Arrastra las formas</strong>: la flecha las sigue. El tirador redondo sobre un objeto seleccionado lo gira.<br>Dibuja líneas y flechas desde <strong>Lines &amp; curves</strong>: empieza o termina una en una forma y se engancha a ella.<br>Selecciona varias (arrastra un recuadro a su alrededor) y <strong>Ctrl+G</strong> las agrupa; el panel de la derecha las alinea.</p>
 </div>
 </div>
 <div class="slide " id="slide-3" data-source="3" data-steps="3" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -539,29 +1124,73 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>4 / 17</p>
+<p>4 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Builds</p>
 </div>
-<div class="el element-text align-left" data-glid="41" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Étape par étape</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Paso a paso</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="41" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Builds: one thing at a time</p>
 </div>
-<div class="el element-text align-left" data-glid="42" style="position: absolute; left:100px; top:240px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="41" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Étape par étape : une chose à la fois</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="41" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Paso a paso: una cosa a la vez</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="42" style="position: absolute; left:100px; top:240px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>First this,</p>
 </div>
-<div data-step="2" class="el element-text align-left" data-glid="43" style="position: absolute; left:100px; top:340px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="42" style="position: absolute; left:100px; top:240px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>D'abord ceci,</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="42" style="position: absolute; left:100px; top:240px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Primero esto,</p>
+</div>
+<div data-glv="lang=en" data-step="2" class="el element-text align-left" data-glid="43" style="position: absolute; left:100px; top:340px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>then this, on the first click,</p>
 </div>
-<div data-step="3" class="el element-text align-left" data-glid="44" style="position: absolute; left:100px; top:440px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" data-step="2" class="el element-text align-left" data-glid="43" style="position: absolute; left:100px; top:340px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>puis ceci, au premier clic,</p>
+</div>
+<div data-glv="lang=es" data-step="2" class="el element-text align-left" data-glid="43" style="position: absolute; left:100px; top:340px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>luego esto, con el primer clic,</p>
+</div>
+<div data-glv="lang=en" data-step="3" class="el element-text align-left" data-glid="44" style="position: absolute; left:100px; top:440px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>and this on the second.</p>
 </div>
-<div data-step="2" data-until="2" class="el element-text align-center" data-glid="45" style="position: absolute; left:1300px; top:300px;width:500px; height:200px;background-color:#fee2e2;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<div data-glv="lang=fr" data-step="3" class="el element-text align-left" data-glid="44" style="position: absolute; left:100px; top:440px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>et ceci au second.</p>
+</div>
+<div data-glv="lang=es" data-step="3" class="el element-text align-left" data-glid="44" style="position: absolute; left:100px; top:440px;width:1100px; height:90px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:40px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>y esto con el segundo.</p>
+</div>
+<div data-glv="lang=en" data-step="2" data-until="2" class="el element-text align-center" data-glid="45" style="position: absolute; left:1300px; top:300px;width:500px; height:200px;background-color:#fee2e2;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
 <p>Only at step 2</p>
 </div>
-<div class="el element-text align-left" data-glid="46" style="position: absolute; left:100px; top:640px;width:1700px; height:360px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" data-step="2" data-until="2" class="el element-text align-center" data-glid="45" style="position: absolute; left:1300px; top:300px;width:500px; height:200px;background-color:#fee2e2;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Seulement à l'étape 2</p>
+</div>
+<div data-glv="lang=es" data-step="2" data-until="2" class="el element-text align-center" data-glid="45" style="position: absolute; left:1300px; top:300px;width:500px; height:200px;background-color:#fee2e2;border: 0px solid transparent;box-sizing: border-box; font-size:36px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:center;text-align:center;">
+<p>Solo en el paso 2</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="46" style="position: absolute; left:100px; top:640px;width:1700px; height:360px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>Select a text: <strong>Appears at step</strong> in the panel sets its click; <strong>Disappears after step</strong> removes it again (the red box).<br>
 <strong>Steps</strong> in the toolbar shows the slide at one step. Press <strong>▶ Present</strong> (top right) and click through; Esc comes back.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="46" style="position: absolute; left:100px; top:640px;width:1700px; height:360px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Sélectionnez un texte : <strong>Appears at step</strong> dans le panneau fixe son clic ; <strong>Disappears after step</strong> le retire ensuite (la boîte rouge).<br>
+<strong>Steps</strong> dans la barre d'outils montre la diapositive à une étape donnée. Appuyez sur <strong>▶ Present</strong> (en haut à droite) et cliquez pour avancer ; Esc vous ramène.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="46" style="position: absolute; left:100px; top:640px;width:1700px; height:360px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Selecciona un texto: <strong>Appears at step</strong> en el panel fija su clic; <strong>Disappears after step</strong> lo vuelve a quitar (el recuadro rojo).<br>
+<strong>Steps</strong> en la barra de herramientas muestra la diapositiva en un paso. Pulsa <strong>▶ Present</strong> (arriba a la derecha) y avanza con clics; Esc te devuelve.</p>
 </div>
 </div>
 <div class="slide " id="slide-4" data-source="4" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -570,15 +1199,27 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>5 / 17</p>
+<p>5 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Columns and tables</p>
 </div>
-<div class="el element-text align-left" data-glid="51" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Colonnes et tableaux</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Columnas y tablas</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="51" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Columns and tables</p>
 </div>
-<div class="el element-columns" data-glid="52" style="position: absolute; left:100px; top:220px;width:1720px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:32px;font-family:sans-serif;color:#0f172a;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="51" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Colonnes et tableaux</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="51" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Columnas y tablas</p>
+</div>
+<div data-glv="lang=en" class="el element-columns" data-glid="52" style="position: absolute; left:100px; top:220px;width:1720px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:32px;font-family:sans-serif;color:#0f172a;">
 <div class="gl-columns" style="grid-template-columns: 500fr 500fr; column-gap: 60px;">
 <div class="gl-column" data-column="0" style="justify-content: flex-start; text-align: left;">
 <div class="gl-column-text">
@@ -592,7 +1233,35 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 </div>
-<div class="el element-table" data-glid="53" style="position: absolute; left:100px; top:580px;width:1100px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:30px;font-family:sans-serif;color:#0f172a;">
+<div data-glv="lang=fr" class="el element-columns" data-glid="52" style="position: absolute; left:100px; top:220px;width:1720px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:32px;font-family:sans-serif;color:#0f172a;">
+<div class="gl-columns" style="grid-template-columns: 500fr 500fr; column-gap: 60px;">
+<div class="gl-column" data-column="0" style="justify-content: flex-start; text-align: left;">
+<div class="gl-column-text">
+<p>Du texte en <strong>colonnes</strong> : double-cliquez sur l'une pour la modifier, <strong>Tab</strong> passe à la suivante. Faites glisser le séparateur pour changer les largeurs.</p>
+</div>
+</div>
+<div class="gl-column" data-column="1" style="justify-content: flex-start; text-align: left; border-left: 2px solid rgb(15, 23, 42); padding-left: 30px; margin-left: -30px;">
+<div class="gl-column-text">
+<p>Elles viennent du <strong>▾</strong> à côté de <strong>Text</strong> dans la barre d'outils, avec les tableaux (dessinés, depuis un fichier CSV, ou collés depuis un tableur).</p>
+</div>
+</div>
+</div>
+</div>
+<div data-glv="lang=es" class="el element-columns" data-glid="52" style="position: absolute; left:100px; top:220px;width:1720px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:32px;font-family:sans-serif;color:#0f172a;">
+<div class="gl-columns" style="grid-template-columns: 500fr 500fr; column-gap: 60px;">
+<div class="gl-column" data-column="0" style="justify-content: flex-start; text-align: left;">
+<div class="gl-column-text">
+<p>Texto en <strong>columnas</strong>: haz doble clic en una para editarla, <strong>Tab</strong> pasa a la siguiente. Arrastra el divisor para cambiar los anchos.</p>
+</div>
+</div>
+<div class="gl-column" data-column="1" style="justify-content: flex-start; text-align: left; border-left: 2px solid rgb(15, 23, 42); padding-left: 30px; margin-left: -30px;">
+<div class="gl-column-text">
+<p>Vienen del <strong>▾</strong> junto a <strong>Text</strong> en la barra de herramientas, con las tablas (dibujadas, desde un archivo CSV o pegadas desde una hoja de cálculo).</p>
+</div>
+</div>
+</div>
+</div>
+<div data-glv="lang=en" class="el element-table" data-glid="53" style="position: absolute; left:100px; top:580px;width:1100px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:30px;font-family:sans-serif;color:#0f172a;">
 <table class="gl-table borders-horizontal stripes" style="--rule: #0f172a; --header-bg: transparent;">
 <colgroup>
 <col style="width: 33.33%;">
@@ -636,8 +1305,102 @@ img.md-image { max-width: 100%; height: auto; }
 </tbody>
 </table>
 </div>
-<div class="el element-text align-left" data-glid="54" style="position: absolute; left:1260px; top:580px;width:560px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-table" data-glid="53" style="position: absolute; left:100px; top:580px;width:1100px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:30px;font-family:sans-serif;color:#0f172a;">
+<table class="gl-table borders-horizontal stripes" style="--rule: #0f172a; --header-bg: transparent;">
+<colgroup>
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+</colgroup>
+<tbody>
+<tr class="gl-table-header">
+<th data-r="1" data-c="1">
+<p>Méthode</p>
+</th>
+<th data-r="1" data-c="2">
+<p>Étapes</p>
+</th>
+<th data-r="1" data-c="3">
+<p>Erreur</p>
+</th>
+</tr>
+<tr>
+<td data-r="2" data-c="1">
+<p>Gradient</p>
+</td>
+<td data-r="2" data-c="2">
+<p>120</p>
+</td>
+<td data-r="2" data-c="3">
+<p>0,012</p>
+</td>
+</tr>
+<tr>
+<td data-r="3" data-c="1">
+<p>Gradient naturel</p>
+</td>
+<td data-r="3" data-c="2">
+<p>35</p>
+</td>
+<td data-r="3" data-c="3">
+<p>0,004</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div data-glv="lang=es" class="el element-table" data-glid="53" style="position: absolute; left:100px; top:580px;width:1100px; height:300px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box;font-size:30px;font-family:sans-serif;color:#0f172a;">
+<table class="gl-table borders-horizontal stripes" style="--rule: #0f172a; --header-bg: transparent;">
+<colgroup>
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+<col style="width: 33.33%;">
+</colgroup>
+<tbody>
+<tr class="gl-table-header">
+<th data-r="1" data-c="1">
+<p>Método</p>
+</th>
+<th data-r="1" data-c="2">
+<p>Pasos</p>
+</th>
+<th data-r="1" data-c="3">
+<p>Error</p>
+</th>
+</tr>
+<tr>
+<td data-r="2" data-c="1">
+<p>Gradiente</p>
+</td>
+<td data-r="2" data-c="2">
+<p>120</p>
+</td>
+<td data-r="2" data-c="3">
+<p>0,012</p>
+</td>
+</tr>
+<tr>
+<td data-r="3" data-c="1">
+<p>Gradiente natural</p>
+</td>
+<td data-r="3" data-c="2">
+<p>35</p>
+</td>
+<td data-r="3" data-c="3">
+<p>0,004</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="54" style="position: absolute; left:1260px; top:580px;width:560px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>Click a cell, then style its row or column in the panel. Double-click to edit. <strong>Drop a CSV</strong> on the window: it asks for a table, a plot or a choice, linked to the file.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="54" style="position: absolute; left:1260px; top:580px;width:560px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Cliquez sur une cellule, puis mettez en forme sa ligne ou sa colonne dans le panneau. Double-cliquez pour modifier. <strong>Déposez un CSV</strong> sur la fenêtre : il propose un tableau, un graphique ou un choix, liés au fichier.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="54" style="position: absolute; left:1260px; top:580px;width:560px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Haz clic en una celda y da estilo a su fila o columna en el panel. Doble clic para editar. <strong>Suelta un CSV</strong> en la ventana: te ofrece una tabla, un gráfico o una selección, vinculados al archivo.</p>
 </div>
 </div>
 <div class="slide " id="slide-5" data-source="5" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -646,13 +1409,163 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>6 / 17</p>
+<p>6 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Interactive</p>
 </div>
-<div class="el element-text align-left" data-glid="101" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Interactif</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Interactivo</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="101" style="position: absolute; left:100px; top:60px;width:1700px; height:130px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Plots that move: <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi>μ</mi>
+<mo>=</mo>
+<mn>0.0</mn>
+</mrow>
+<annotation encoding="application/x-tex">\mu = \htmlData{glvar=mu, glfmt=.1f}{0.0}</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.625em; vertical-align: -0.1944em;">
+</span>
+<span class="mord mathnormal">μ</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="enclosing" data-glvar="mu" data-glfmt=".1f">
+<span class="mord">0.0</span>
+</span>
+</span>
+</span>
+</span>
+</span>, <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi>σ</mi>
+<mo>=</mo>
+<mn>1.0</mn>
+</mrow>
+<annotation encoding="application/x-tex">\sigma = \htmlData{glvar=sigma, glfmt=.1f}{1.0}</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.4306em;">
+</span>
+<span class="mord mathnormal" style="margin-right: 0.0359em;">σ</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="enclosing" data-glvar="sigma" data-glfmt=".1f">
+<span class="mord">1.0</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="101" style="position: absolute; left:100px; top:60px;width:1700px; height:130px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Des graphiques qui bougent : <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi>μ</mi>
+<mo>=</mo>
+<mn>0.0</mn>
+</mrow>
+<annotation encoding="application/x-tex">\mu = \htmlData{glvar=mu, glfmt=.1f}{0.0}</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.625em; vertical-align: -0.1944em;">
+</span>
+<span class="mord mathnormal">μ</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="enclosing" data-glvar="mu" data-glfmt=".1f">
+<span class="mord">0.0</span>
+</span>
+</span>
+</span>
+</span>
+</span>, <span>
+<span class="katex">
+<span class="katex-mathml">
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics>
+<mrow>
+<mi>σ</mi>
+<mo>=</mo>
+<mn>1.0</mn>
+</mrow>
+<annotation encoding="application/x-tex">\sigma = \htmlData{glvar=sigma, glfmt=.1f}{1.0}</annotation>
+</semantics>
+</math>
+</span>
+<span class="katex-html" aria-hidden="true">
+<span class="base">
+<span class="strut" style="height: 0.4306em;">
+</span>
+<span class="mord mathnormal" style="margin-right: 0.0359em;">σ</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+<span class="mrel">=</span>
+<span class="mspace" style="margin-right: 0.2778em;">
+</span>
+</span>
+<span class="base">
+<span class="strut" style="height: 0.6444em;">
+</span>
+<span class="enclosing" data-glvar="sigma" data-glfmt=".1f">
+<span class="mord">1.0</span>
+</span>
+</span>
+</span>
+</span>
+</span>
+</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="101" style="position: absolute; left:100px; top:60px;width:1700px; height:130px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Gráficos que se mueven: <span>
 <span class="katex">
 <span class="katex-mathml">
 <math xmlns="http://www.w3.org/1998/Math/MathML">
@@ -988,13 +1901,29 @@ img.md-image { max-width: 100%; height: auto; }
         <span class="gl-var gl-slider-value" data-glvar="sigma" data-glfmt="%.1f">1.0</span>
     </div>
 </div>
-<div class="el element-text align-left" data-glid="105" style="position: absolute; left:1260px; top:200px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="105" style="position: absolute; left:1260px; top:200px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
 <strong>Click a slider, then drag it</strong>: the curve and the numbers in the title follow, here, while presenting and in the exported HTML. (A first click selects it; <strong>Shift</strong>+drag moves it.)</p>
 <p>Select the plot: its layers (a histogram of samples, curves, a line at μ) are in the panel, in <strong>Python</strong> or <strong>LaTeX</strong>; <strong>＋ Layer</strong> adds areas, data, bars, heatmaps… <code>.name</code> shows a variable in any text (typing a dot after a space lists them).</p>
 <p>Values can also come from your results: <em>Project settings → Variables</em> links a JSON or CSV file your script writes.</p>
 <p>
 <strong>Plots ▾</strong> in the toolbar adds plots; <strong>Interactive ▾</strong> sliders, checkboxes, number and text boxes, choices and animations. A CSV of results dropped on the slide becomes a plot, with a choice to pick the column or the run while presenting.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="105" style="position: absolute; left:1260px; top:200px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Cliquez sur un curseur, puis faites-le glisser</strong> : la courbe et les nombres du titre suivent, ici, pendant la présentation et dans le HTML exporté. (Un premier clic le sélectionne ; <strong>Shift</strong>+glisser le déplace.)</p>
+<p>Sélectionnez le graphique : ses couches (un histogramme d'échantillons, des courbes, une ligne en μ) sont dans le panneau, en <strong>Python</strong> ou <strong>LaTeX</strong> ; <strong>＋ Layer</strong> ajoute des aires, des données, des barres, des cartes de chaleur… <code>.name</code> affiche une variable dans n'importe quel texte (taper un point après une espace les liste).</p>
+<p>Les valeurs peuvent aussi venir de vos résultats : <em>Project settings → Variables</em> relie un fichier JSON ou CSV écrit par votre script.</p>
+<p>
+<strong>Plots ▾</strong> dans la barre d'outils ajoute des graphiques ; <strong>Interactive ▾</strong> des curseurs, cases à cocher, champs numériques et de texte, choix et animations. Un CSV de résultats déposé sur la diapositive devient un graphique, avec un choix pour sélectionner la colonne ou l'essai pendant la présentation.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="105" style="position: absolute; left:1260px; top:200px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Haz clic en un deslizador y luego arrástralo</strong>: la curva y los números del título lo siguen, aquí, al presentar y en el HTML exportado. (Un primer clic lo selecciona; <strong>Shift</strong>+arrastrar lo mueve.)</p>
+<p>Selecciona el gráfico: sus capas (un histograma de muestras, curvas, una línea en μ) están en el panel, en <strong>Python</strong> o <strong>LaTeX</strong>; <strong>＋ Layer</strong> añade áreas, datos, barras, mapas de calor… <code>.name</code> muestra una variable en cualquier texto (al escribir un punto después de un espacio se listan).</p>
+<p>Los valores también pueden venir de tus resultados: <em>Project settings → Variables</em> vincula un archivo JSON o CSV que escribe tu script.</p>
+<p>
+<strong>Plots ▾</strong> en la barra de herramientas añade gráficos; <strong>Interactive ▾</strong>, deslizadores, casillas, cuadros de número y de texto, selecciones y animaciones. Un CSV de resultados soltado en la diapositiva se convierte en un gráfico, con una selección para elegir la columna o la ejecución al presentar.</p>
 </div>
 </div>
 <div class="slide " id="slide-6" data-source="6" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1003,13 +1932,25 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>7 / 17</p>
+<p>7 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Your data</p>
 </div>
-<div class="el element-text align-left" data-glid="111" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Vos données</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Tus datos</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="111" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Your data, straight in</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="111" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Vos données, directement</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="111" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Tus datos, directamente</p>
 </div>
 <div class="el element-plot" data-glid="112" style="position: absolute; left:80px; top:190px;width:1080px; height:660px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-size:26px;font-family:sans-serif;color:inherit;">
 <div class="gl-plot" data-gl-plot="{&quot;width&quot;:1080,&quot;height&quot;:660,&quot;xscale&quot;:&quot;&quot;,&quot;yscale&quot;:&quot;&quot;,&quot;xticks&quot;:&quot;&quot;,&quot;yticks&quot;:&quot;&quot;,&quot;aspect&quot;:&quot;&quot;,&quot;axes&quot;:&quot;&quot;,&quot;grid&quot;:&quot;yes&quot;,&quot;lang&quot;:&quot;python&quot;,&quot;layers&quot;:[{&quot;lang&quot;:&quot;python&quot;,&quot;group&quot;:&quot;run&quot;,&quot;colors&quot;:&quot;runcol&quot;,&quot;show&quot;:&quot;=runcol.shown&quot;,&quot;width&quot;:&quot;4&quot;,&quot;kind&quot;:&quot;line&quot;,&quot;code&quot;:&quot;run, step, loss\nadam, 1, 0.755\nadam, 2, 0.547\nadam, 3, 0.400\nadam, 4, 0.297\nadam, 5, 0.224\nadam, 6, 0.172\nadam, 7, 0.136\nadam, 8, 0.111\nadam, 9, 0.093\nadam, 10, 0.080\nsgd, 1, 1.083\nsgd, 2, 0.939\nsgd, 3, 0.815\nsgd, 4, 0.709\nsgd, 5, 0.617\nsgd, 6, 0.538\nsgd, 7, 0.470\nsgd, 8, 0.411\nsgd, 9, 0.361\nsgd, 10, 0.318\nngd, 1, 0.596\nngd, 2, 0.381\nngd, 3, 0.251\nngd, 4, 0.172\nngd, 5, 0.124\nngd, 6, 0.095\nngd, 7, 0.077\nngd, 8, 0.066\nngd, 9, 0.060\nngd, 10, 0.056&quot;,&quot;line&quot;:1}],&quot;fontSize&quot;:26,&quot;fontFamily&quot;:&quot;sans-serif&quot;,&quot;color&quot;:&quot;#0f172a&quot;,&quot;xlabel&quot;:&quot;step&quot;,&quot;ylabel&quot;:&quot;loss&quot;,&quot;auto&quot;:{&quot;x&quot;:[0.45999999999999996,10.54],&quot;y&quot;:[-0.005619999999999993,1.14462],&quot;z&quot;:{}}}" style="position:absolute; inset:0;">
@@ -1049,7 +1990,7 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 </div>
-<div class="el element-colorkey" data-glid="113" style="position: absolute; left:1200px; top:200px;width:300px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
+<div data-glv="lang=en" class="el element-colorkey" data-glid="113" style="position: absolute; left:1200px; top:200px;width:300px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
 <div class="gl-input gl-colorkey" data-glinput="runcol.shown" data-gltype="keys" data-glclickable="yes"
         style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-start; font-size:30px; overflow:hidden;">
 <div class="gl-colorkey-title" style="font-weight:600; margin-bottom:6px;">
@@ -1075,12 +2016,78 @@ img.md-image { max-width: 100%; height: auto; }
 </button>
 </div>
 </div>
-<div class="el element-text align-left" data-glid="114" style="position: absolute; left:1200px; top:430px;width:640px; height:580px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-colorkey" data-glid="113" style="position: absolute; left:1200px; top:200px;width:300px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
+<div class="gl-input gl-colorkey" data-glinput="runcol.shown" data-gltype="keys" data-glclickable="yes"
+        style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-start; font-size:30px; overflow:hidden;">
+<div class="gl-colorkey-title" style="font-weight:600; margin-bottom:6px;">
+<p>Essais</p>
+</div>
+<button type="button" class="gl-key" data-glkey="adam"
+        style="display:flex; align-items:center; gap:12px; font:inherit; color:inherit; background:transparent; border:0; padding:2.4px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:33px; height:21px; border-radius:4.5px; background:#1d4ed8;">
+</span>
+        <span>adam</span>
+</button>
+<button type="button" class="gl-key" data-glkey="sgd"
+        style="display:flex; align-items:center; gap:12px; font:inherit; color:inherit; background:transparent; border:0; padding:2.4px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:33px; height:21px; border-radius:4.5px; background:#0f766e;">
+</span>
+        <span>sgd</span>
+</button>
+<button type="button" class="gl-key" data-glkey="ngd"
+        style="display:flex; align-items:center; gap:12px; font:inherit; color:inherit; background:transparent; border:0; padding:2.4px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:33px; height:21px; border-radius:4.5px; background:#f59e0b;">
+</span>
+        <span>ngd</span>
+</button>
+</div>
+</div>
+<div data-glv="lang=es" class="el element-colorkey" data-glid="113" style="position: absolute; left:1200px; top:200px;width:300px; height:200px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
+<div class="gl-input gl-colorkey" data-glinput="runcol.shown" data-gltype="keys" data-glclickable="yes"
+        style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-start; font-size:30px; overflow:hidden;">
+<div class="gl-colorkey-title" style="font-weight:600; margin-bottom:6px;">
+<p>Ejecuciones</p>
+</div>
+<button type="button" class="gl-key" data-glkey="adam"
+        style="display:flex; align-items:center; gap:12px; font:inherit; color:inherit; background:transparent; border:0; padding:2.4px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:33px; height:21px; border-radius:4.5px; background:#1d4ed8;">
+</span>
+        <span>adam</span>
+</button>
+<button type="button" class="gl-key" data-glkey="sgd"
+        style="display:flex; align-items:center; gap:12px; font:inherit; color:inherit; background:transparent; border:0; padding:2.4px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:33px; height:21px; border-radius:4.5px; background:#0f766e;">
+</span>
+        <span>sgd</span>
+</button>
+<button type="button" class="gl-key" data-glkey="ngd"
+        style="display:flex; align-items:center; gap:12px; font:inherit; color:inherit; background:transparent; border:0; padding:2.4px 0; cursor:pointer; text-align:left;">
+        <span class="gl-key-swatch" style="display:inline-block; width:33px; height:21px; border-radius:4.5px; background:#f59e0b;">
+</span>
+        <span>ngd</span>
+</button>
+</div>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="114" style="position: absolute; left:1200px; top:430px;width:640px; height:580px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
 <strong>Drop a CSV of results</strong> on a slide: it asks for a table, a plot (one line per column, or one per run, like here) or a choice. It stays linked: rerun your script and the slide follows.</p>
 <p>The legend is a <strong>colour key</strong>: click it, then click a run to hide it. Each run keeps its colour in every plot.</p>
 <p>
 <strong>Next slide:</strong> try it with a file.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="114" style="position: absolute; left:1200px; top:430px;width:640px; height:580px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Déposez un CSV de résultats</strong> sur une diapositive : il propose un tableau, un graphique (une ligne par colonne, ou une par essai, comme ici) ou un choix. Il reste lié : relancez votre script et la diapositive suit.</p>
+<p>La légende est une <strong>clé de couleurs</strong> : cliquez dessus, puis sur un essai pour le masquer. Chaque essai garde sa couleur dans tous les graphiques.</p>
+<p>
+<strong>Diapositive suivante :</strong> essayez avec un fichier.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="114" style="position: absolute; left:1200px; top:430px;width:640px; height:580px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Suelta un CSV de resultados</strong> en una diapositiva: te ofrece una tabla, un gráfico (una línea por columna, o una por ejecución, como aquí) o una selección. Queda vinculado: vuelve a ejecutar tu script y la diapositiva lo sigue.</p>
+<p>La leyenda es una <strong>clave de colores</strong>: haz clic en ella y luego en una ejecución para ocultarla. Cada ejecución conserva su color en todos los gráficos.</p>
+<p>
+<strong>Siguiente diapositiva:</strong> pruébalo con un archivo.</p>
 </div>
 </div>
 <div class="slide " id="slide-7" data-source="7" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1089,21 +2096,49 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>8 / 17</p>
+<p>8 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Try it: drop a file</p>
 </div>
-<div class="el element-text align-left" data-glid="116" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Essayez : déposez un fichier</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Pruébalo: suelta un archivo</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="116" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Try it: drop a CSV file here</p>
 </div>
-<div class="el element-text align-left" data-glid="117" style="position: absolute; left:100px; top:220px;width:1600px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="116" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Essayez : déposez un fichier CSV ici</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="116" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Pruébalo: suelta aquí un archivo CSV</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="117" style="position: absolute; left:100px; top:220px;width:1600px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>Drag a <strong>CSV</strong> file onto this slide and see what it can become: a table, a plot, a choice.</p>
 <p>No file at hand? The tutorial made one for you, <strong>runs.csv</strong> (the losses of three runs), in:</p>
 <p>
 <code>(the sample folder)</code>
 </p>
 <p>Open that folder in your file manager and drag the file here.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="117" style="position: absolute; left:100px; top:220px;width:1600px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Faites glisser un fichier <strong>CSV</strong> sur cette diapositive et voyez ce qu'il peut devenir : un tableau, un graphique, un choix.</p>
+<p>Pas de fichier sous la main ? Le tutoriel en a créé un pour vous, <strong>runs.csv</strong> (les pertes de trois essais), dans :</p>
+<p>
+<code>(the sample folder)</code>
+</p>
+<p>Ouvrez ce dossier dans votre gestionnaire de fichiers et faites glisser le fichier ici.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="117" style="position: absolute; left:100px; top:220px;width:1600px; height:400px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Arrastra un archivo <strong>CSV</strong> a esta diapositiva y mira en qué puede convertirse: una tabla, un gráfico, una selección.</p>
+<p>¿No tienes ningún archivo a mano? El tutorial ha creado uno para ti, <strong>runs.csv</strong> (las pérdidas de tres ejecuciones), en:</p>
+<p>
+<code>(the sample folder)</code>
+</p>
+<p>Abre esa carpeta en tu gestor de archivos y arrastra el archivo aquí.</p>
 </div>
 </div>
 <div class="slide " id="slide-8" data-source="8" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1112,13 +2147,25 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>9 / 17</p>
+<p>9 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Things that follow</p>
 </div>
-<div class="el element-text align-left" data-glid="121" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Ce qui suit une variable</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Lo que sigue a una variable</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="121" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Things that follow a variable</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="121" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Des objets qui suivent une variable</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="121" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Objetos que siguen a una variable</p>
 </div>
 <div class="el element-shape" data-glid="124" data-glbind="{&quot;visible&quot;:&quot;show_box&quot;,&quot;x&quot;:&quot;150 + 650*t&quot;,&quot;bg&quot;:&quot;cmap(t, 0, 1, 'viridis')&quot;}" data-gl-name="Mover" style="position: absolute; left:345px; top:260px;width:240px; height:160px;background-color:#355f8d;border: 2px solid #475569;box-sizing: border-box;background-color:transparent; border:none;">
 <div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#355f8d;border:2px solid #475569;border-radius:20px;">
@@ -1128,14 +2175,34 @@ img.md-image { max-width: 100%; height: auto; }
 <div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#f1f5f9;border:3px solid #1d4ed8;border-radius:20px;">
 </div>
 </div>
-<div class="el element-path" data-glid="126" data-glconnect="{&quot;from&quot;:{&quot;id&quot;:124,&quot;side&quot;:&quot;auto&quot;},&quot;to&quot;:{&quot;id&quot;:125,&quot;side&quot;:&quot;left&quot;},&quot;route&quot;:&quot;curved&quot;,&quot;free&quot;:[[585,340],[900,640]]}" style="position: absolute; left:585px; top:340px;width:315px; height:300px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
+<div data-glv="lang=en" class="el element-path" data-glid="126" data-glconnect="{&quot;from&quot;:{&quot;id&quot;:124,&quot;side&quot;:&quot;auto&quot;},&quot;to&quot;:{&quot;id&quot;:125,&quot;side&quot;:&quot;left&quot;},&quot;route&quot;:&quot;curved&quot;,&quot;free&quot;:[[585,340],[900,640]]}" style="position: absolute; left:585px; top:340px;width:315px; height:300px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
 <svg class="path-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 315 300" preserveAspectRatio="none" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;">
 <defs>
-<marker id="gl-m4-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+<marker id="gl-m8-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
 <path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
 </marker>
 </defs>
-<path d="M0,0 C174.01,0 140.99,300 315,300" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m4-end)"/>
+<path d="M0,0 C174.01,0 140.99,300 315,300" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m8-end)"/>
+</svg>
+</div>
+<div data-glv="lang=fr" class="el element-path" data-glid="126" data-glconnect="{&quot;from&quot;:{&quot;id&quot;:124,&quot;side&quot;:&quot;auto&quot;},&quot;to&quot;:{&quot;id&quot;:125,&quot;side&quot;:&quot;left&quot;},&quot;route&quot;:&quot;curved&quot;,&quot;free&quot;:[[585,340],[900,640]]}" style="position: absolute; left:585px; top:340px;width:315px; height:300px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
+<svg class="path-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 315 300" preserveAspectRatio="none" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;">
+<defs>
+<marker id="gl-m10-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+<path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
+</marker>
+</defs>
+<path d="M0,0 C174.01,0 140.99,300 315,300" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m10-end)"/>
+</svg>
+</div>
+<div data-glv="lang=es" class="el element-path" data-glid="126" data-glconnect="{&quot;from&quot;:{&quot;id&quot;:124,&quot;side&quot;:&quot;auto&quot;},&quot;to&quot;:{&quot;id&quot;:125,&quot;side&quot;:&quot;left&quot;},&quot;route&quot;:&quot;curved&quot;,&quot;free&quot;:[[585,340],[900,640]]}" style="position: absolute; left:585px; top:340px;width:315px; height:300px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;background-color:transparent; border:none; overflow:visible;">
+<svg class="path-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 315 300" preserveAspectRatio="none" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;">
+<defs>
+<marker id="gl-m12-end" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+<path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/>
+</marker>
+</defs>
+<path d="M0,0 C174.01,0 140.99,300 315,300" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gl-m12-end)"/>
 </svg>
 </div>
 <div class="el element-slider" data-glid="122" style="position: absolute; left:120px; top:880px;width:620px; height:70px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
@@ -1170,7 +2237,7 @@ img.md-image { max-width: 100%; height: auto; }
         <span class="gl-var gl-slider-value" data-glvar="t" data-glfmt="%.2f">0.30</span>
     </div>
 </div>
-<div class="el element-checkbox" data-glid="123" style="position: absolute; left:800px; top:880px;width:420px; height:70px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
+<div data-glv="lang=en" class="el element-checkbox" data-glid="123" style="position: absolute; left:800px; top:880px;width:420px; height:70px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
 <label class="gl-input gl-checkbox" style="position:absolute; inset:0; display:flex; align-items:center; gap:12px; font-size:30px; cursor:pointer;">
         <input type="checkbox" data-glinput="show_box" data-gltype="bool" checked style="width:27px; height:27px; margin:0; accent-color:#2563eb;">
         <span class="gl-input-label">
@@ -1178,12 +2245,42 @@ img.md-image { max-width: 100%; height: auto; }
 </span>
 </label>
 </div>
-<div class="el element-text align-left" data-glid="127" style="position: absolute; left:1300px; top:200px;width:540px; height:800px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-checkbox" data-glid="123" style="position: absolute; left:800px; top:880px;width:420px; height:70px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
+<label class="gl-input gl-checkbox" style="position:absolute; inset:0; display:flex; align-items:center; gap:12px; font-size:30px; cursor:pointer;">
+        <input type="checkbox" data-glinput="show_box" data-gltype="bool" checked style="width:27px; height:27px; margin:0; accent-color:#2563eb;">
+        <span class="gl-input-label">
+<p>Afficher la boîte</p>
+</span>
+</label>
+</div>
+<div data-glv="lang=es" class="el element-checkbox" data-glid="123" style="position: absolute; left:800px; top:880px;width:420px; height:70px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-family:sans-serif; color:undefined;font-size:30px;font-family:sans-serif;color:inherit;">
+<label class="gl-input gl-checkbox" style="position:absolute; inset:0; display:flex; align-items:center; gap:12px; font-size:30px; cursor:pointer;">
+        <input type="checkbox" data-glinput="show_box" data-gltype="bool" checked style="width:27px; height:27px; margin:0; accent-color:#2563eb;">
+        <span class="gl-input-label">
+<p>Mostrar el recuadro</p>
+</span>
+</label>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="127" style="position: absolute; left:1300px; top:200px;width:540px; height:800px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
 <strong>Click the slider, then drag it</strong>: the box moves and changes colour (<code>x:"=150 + 650*t"</code>, <code>bg:"=cmap(t, 0, 1)"</code>), and the arrow follows it. Untick the checkbox: the box hides, and its arrow.</p>
 <p>
 <strong>Right-click any object → Follow a variable…</strong> to make one of its settings follow a variable: position, size, opacity, colour, visibility.</p>
 <p>An <strong>animation</strong> (<em>Interactive ▾</em>) moves variables by itself while presenting.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="127" style="position: absolute; left:1300px; top:200px;width:540px; height:800px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Cliquez sur le curseur, puis faites-le glisser</strong> : la boîte se déplace et change de couleur (<code>x:"=150 + 650*t"</code>, <code>bg:"=cmap(t, 0, 1)"</code>), et la flèche la suit. Décochez la case : la boîte se cache, et sa flèche aussi.</p>
+<p>
+<strong>Clic droit sur un objet → Follow a variable…</strong> pour qu'un de ses réglages suive une variable : position, taille, opacité, couleur, visibilité.</p>
+<p>Une <strong>animation</strong> (<em>Interactive ▾</em>) fait varier des variables toute seule pendant la présentation.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="127" style="position: absolute; left:1300px; top:200px;width:540px; height:800px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Haz clic en el deslizador y luego arrástralo</strong>: el recuadro se mueve y cambia de color (<code>x:"=150 + 650*t"</code>, <code>bg:"=cmap(t, 0, 1)"</code>), y la flecha lo sigue. Desmarca la casilla: el recuadro se oculta, y su flecha también.</p>
+<p>
+<strong>Clic derecho en cualquier objeto → Follow a variable…</strong> para que uno de sus ajustes siga a una variable: posición, tamaño, opacidad, color, visibilidad.</p>
+<p>Una <strong>animación</strong> (<em>Interactive ▾</em>) mueve variables por sí sola al presentar.</p>
 </div>
 </div>
 <div class="slide " id="slide-9" data-source="9" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1192,23 +2289,49 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>10 / 17</p>
+<p>10 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Pictures</p>
 </div>
-<div class="el element-text align-left" data-glid="61" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Images</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Imágenes</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="61" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Pictures</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="61" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Images</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="61" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Imágenes</p>
 </div>
 <div class="el element-shape" data-glid="62" style="position: absolute; left:100px; top:220px;width:900px; height:600px;background-color:#f1f5f9;border: 2px dashed #64748b;box-sizing: border-box;">
 <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-family:sans-serif;">[Figure Placeholder]</div>
 </div>
-<div class="el element-text align-left" data-glid="63" style="position: absolute; left:1080px; top:220px;width:740px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="63" style="position: absolute; left:1080px; top:220px;width:740px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
 <strong>Drop an image</strong> (or a PDF figure) from your files onto the dashed box, or click it to choose one.</p>
 <p>A screenshot? <strong>Ctrl+V</strong> pastes it as a picture.</p>
 <p>Pictures are copied into the project's figures/ folder and follow the original file: rerun the script that made a plot and the slide updates.</p>
 <p>A picture of an equation: right-click → <em>Convert to LaTeX</em>.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="63" style="position: absolute; left:1080px; top:220px;width:740px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Déposez une image</strong> (ou une figure PDF) depuis vos fichiers sur le cadre en pointillés, ou cliquez dessus pour en choisir une.</p>
+<p>Une capture d'écran ? <strong>Ctrl+V</strong> la colle comme image.</p>
+<p>Les images sont copiées dans le dossier figures/ du projet et suivent le fichier d'origine : relancez le script qui a produit un graphique et la diapositive se met à jour.</p>
+<p>L'image d'une équation : clic droit → <em>Convert to LaTeX</em>.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="63" style="position: absolute; left:1080px; top:220px;width:740px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>Suelta una imagen</strong> (o una figura PDF) desde tus archivos en el recuadro discontinuo, o haz clic en él para elegir una.</p>
+<p>¿Una captura de pantalla? <strong>Ctrl+V</strong> la pega como imagen.</p>
+<p>Las imágenes se copian en la carpeta figures/ del proyecto y siguen al archivo original: vuelve a ejecutar el script que generó un gráfico y la diapositiva se actualiza.</p>
+<p>¿Una imagen de una ecuación? Clic derecho → <em>Convert to LaTeX</em>.</p>
 </div>
 </div>
 <div class="slide " id="slide-10" data-source="10" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1217,18 +2340,40 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>11 / 17</p>
+<p>11 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Every slide</p>
 </div>
-<div class="el element-text align-left" data-glid="71" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Toutes les diapositives</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Todas las diapositivas</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="71" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Master slides and fields</p>
 </div>
-<div class="el element-text align-left" data-glid="72" style="position: absolute; left:100px; top:240px;width:1700px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="71" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Diapositives maîtres et champs</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="71" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Diapositivas maestras y campos</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="72" style="position: absolute; left:100px; top:240px;width:1700px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>The bar at the bottom, with the slide number, is on a <strong>master slide</strong>: every slide shows it. With nothing selected, the panel on the right has <strong>Master slide → ✎ Edit</strong>.</p>
-<p>The number is a <strong>field</strong>: a command replaced by its value, here 11 of 17 (<strong>double-click this paragraph</strong> to see the commands). Others give the slide's title, its section, the presentation's title, the author, the date, a table of contents. <strong>Fields</strong> in the toolbar adds them where they usually go; typing \ in a text lists them.</p>
+<p>The number is a <strong>field</strong>: a command replaced by its value, here 11 of 18 (<strong>double-click this paragraph</strong> to see the commands). Others give the slide's title, its section, the presentation's title, the author, the date, a table of contents. <strong>Fields</strong> in the toolbar adds them where they usually go; typing \ in a text lists them.</p>
 <p>The slides here are grouped in a <strong>section</strong>: see the slide's panel.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="72" style="position: absolute; left:100px; top:240px;width:1700px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>La barre du bas, avec le numéro de diapositive, est sur une <strong>diapositive maître</strong> : toutes les diapositives l'affichent. Sans rien de sélectionné, le panneau de droite propose <strong>Master slide → ✎ Edit</strong>.</p>
+<p>Le numéro est un <strong>champ</strong> : une commande remplacée par sa valeur, ici 11 sur 18 (<strong>double-cliquez sur ce paragraphe</strong> pour voir les commandes). D'autres donnent le titre de la diapositive, sa section, le titre de la présentation, l'auteur, la date, une table des matières. <strong>Fields</strong> dans la barre d'outils les ajoute là où ils vont d'habitude ; taper \ dans un texte les liste.</p>
+<p>Les diapositives d'ici sont regroupées dans une <strong>section</strong> : voyez le panneau de la diapositive.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="72" style="position: absolute; left:100px; top:240px;width:1700px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>La barra de abajo, con el número de diapositiva, está en una <strong>diapositiva maestra</strong>: todas las diapositivas la muestran. Sin nada seleccionado, el panel de la derecha tiene <strong>Master slide → ✎ Edit</strong>.</p>
+<p>El número es un <strong>campo</strong>: un comando reemplazado por su valor, aquí 11 de 18 (<strong>haz doble clic en este párrafo</strong> para ver los comandos). Otros dan el título de la diapositiva, su sección, el título de la presentación, el autor, la fecha, un índice. <strong>Fields</strong> en la barra de herramientas los añade donde suelen ir; al escribir \ en un texto se listan.</p>
+<p>Las diapositivas de aquí están agrupadas en una <strong>sección</strong>: mira el panel de la diapositiva.</p>
 </div>
 </div>
 <div class="slide " id="slide-11" data-source="11" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1237,24 +2382,60 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>12 / 17</p>
+<p>12 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Layouts</p>
 </div>
-<div class="el element-text align-left" data-glid="131" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Mises en page</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Diseños</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="131" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Layouts: objects that place themselves</p>
 </div>
-<div class="el element-text align-left" data-glid="132" style="position: absolute; left:96px; top:227px;width:864px; height:138px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:32px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="131" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Mises en page : des objets qui se placent tout seuls</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="131" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Diseños: objetos que se colocan solos</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="132" style="position: absolute; left:96px; top:227px;width:864px; height:138px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:32px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>This slide uses a <strong>layout</strong>, <em>Text, figure on the right</em>: two <strong>glues</strong> (the faint dashed boxes) place what hangs from them, so nothing here has a position of its own.</p>
 </div>
-<div class="el element-text align-left" data-glid="133" style="position: absolute; left:96px; top:389px;width:864px; height:189px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:28px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="132" style="position: absolute; left:96px; top:227px;width:864px; height:138px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:32px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Cette diapositive utilise une <strong>mise en page</strong>, <em>Text, figure on the right</em> : deux <strong>glues</strong> (les cadres en pointillés pâles) placent ce qui y est accroché, si bien que rien ici n'a de position propre.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="132" style="position: absolute; left:96px; top:227px;width:864px; height:138px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:32px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Esta diapositiva usa un <strong>diseño</strong>, <em>Text, figure on the right</em>: dos <strong>glues</strong> (los recuadros discontinuos tenues) colocan lo que cuelga de ellos, así que nada aquí tiene posición propia.</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="133" style="position: absolute; left:96px; top:389px;width:864px; height:189px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:28px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <ul>
 <li>
 <strong>Drag this text</strong> under the plot: it hangs there. Dropped outside both glues it is free again (the note brings it back).</li>
 <li>With nothing selected, the panel on the right shows the <strong>layouts</strong>: pick another, or change <em>split</em> to widen the text.</li>
 <li>
 <strong>＋ Text</strong> in the toolbar adds a text just under the selected one.</li>
+</ul>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="133" style="position: absolute; left:96px; top:389px;width:864px; height:189px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:28px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<ul>
+<li>
+<strong>Faites glisser ce texte</strong> sous le graphique : il s'y accroche. Déposé hors des deux glues, il redevient libre (la note le ramène).</li>
+<li>Sans rien de sélectionné, le panneau de droite montre les <strong>mises en page</strong> : choisissez-en une autre, ou modifiez <em>split</em> pour élargir le texte.</li>
+<li>
+<strong>＋ Text</strong> dans la barre d'outils ajoute un texte juste sous celui sélectionné.</li>
+</ul>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="133" style="position: absolute; left:96px; top:389px;width:864px; height:189px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:28px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<ul>
+<li>
+<strong>Arrastra este texto</strong> bajo el gráfico: se cuelga allí. Soltado fuera de ambos glues, vuelve a quedar libre (la nota lo devuelve).</li>
+<li>Sin nada seleccionado, el panel de la derecha muestra los <strong>diseños</strong>: elige otro, o cambia <em>split</em> para ensanchar el texto.</li>
+<li>
+<strong>＋ Text</strong> en la barra de herramientas añade un texto justo debajo del seleccionado.</li>
 </ul>
 </div>
 <div class="el element-plot" data-glid="134" style="position: absolute; left:1018px; top:305px;width:806px; height:620px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;font-size:24px;font-family:sans-serif;color:inherit;">
@@ -1298,13 +2479,25 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>13 / 17</p>
+<p>13 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Your own glue</p>
 </div>
-<div class="el element-text align-left" data-glid="141" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Votre propre glue</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Tu propio glue</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="141" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Glue: a box that arranges what hangs from it</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="141" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Glue : une boîte qui range ce qui y est accroché</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="141" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Glue: un recuadro que ordena lo que cuelga de él</p>
 </div>
 <div class="el element-glue" data-glid="142" data-gl-name="row" style="position: absolute; left:100px; top:240px;width:1720px; height:320px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;display:none;">
 </div>
@@ -1320,7 +2513,7 @@ img.md-image { max-width: 100%; height: auto; }
 <div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#dcfce7;border:3px solid #16a34a;border-radius:8px;">
 </div>
 </div>
-<div class="el element-text align-left" data-glid="146" style="position: absolute; left:100px; top:620px;width:1720px; height:380px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="146" style="position: absolute; left:100px; top:620px;width:1720px; height:380px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>The dashed box is a <strong>glue</strong> (it shows only while editing): its three shapes hang from it, side by side, spread out. Layouts are made of glues like this one.</p>
 <ul>
 <li>
@@ -1331,6 +2524,28 @@ img.md-image { max-width: 100%; height: auto; }
 <strong>Right-click a shape</strong>: <em>Hang from …</em> / <em>Free it</em>. Draw your own glues from <strong>Glue</strong> in the toolbar: a column or a row.</li>
 </ul>
 </div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="146" style="position: absolute; left:100px; top:620px;width:1720px; height:380px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Le cadre en pointillés est une <strong>glue</strong> (visible seulement en édition) : ses trois formes y sont accrochées, côte à côte, espacées. Les mises en page sont faites de glues comme celle-ci.</p>
+<ul>
+<li>
+<strong>Faites glisser une forme entre deux autres</strong> : l'ordre change. Sortez-la du cadre : elle est libre.</li>
+<li>
+<strong>Cliquez sur une partie vide du cadre</strong> pour sélectionner la glue : dans son panneau, <em>Along it</em> (spread, centred…), <em>Align across</em>, le <em>Gap</em> et <em>Objects' size</em> (leur propre taille, ou contrainte par la glue).</li>
+<li>
+<strong>Clic droit sur une forme</strong> : <em>Hang from …</em> / <em>Free it</em>. Tracez vos propres glues depuis <strong>Glue</strong> dans la barre d'outils : une colonne ou une ligne.</li>
+</ul>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="146" style="position: absolute; left:100px; top:620px;width:1720px; height:380px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>El recuadro discontinuo es un <strong>glue</strong> (solo se ve al editar): sus tres formas cuelgan de él, una al lado de otra, repartidas. Los diseños están hechos de glues como este.</p>
+<ul>
+<li>
+<strong>Arrastra una forma entre otras dos</strong>: el orden cambia. Sácala del recuadro: queda libre.</li>
+<li>
+<strong>Haz clic en una parte vacía del recuadro</strong> para seleccionar el glue: en su panel, <em>Along it</em> (spread, centred…), <em>Align across</em>, el <em>Gap</em> y <em>Objects' size</em> (su propio tamaño, o ajustado al glue).</li>
+<li>
+<strong>Clic derecho en una forma</strong>: <em>Hang from …</em> / <em>Free it</em>. Dibuja tus propios glues desde <strong>Glue</strong> en la barra de herramientas: una columna o una fila.</li>
+</ul>
+</div>
 </div>
 <div class="slide " id="slide-13" data-source="13" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
 <div class="el element-shape" data-glid="2" style="position: absolute; left:0px; top:1040px;width:1920px; height:40px;background-color:#f1f5f9;border: 2px solid #475569;box-sizing: border-box;background-color:transparent; border:none;">
@@ -1338,16 +2553,34 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>14 / 17</p>
+<p>14 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · References</p>
 </div>
-<div class="el element-text align-left" data-glid="151" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Références</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Referencias</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="151" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>References: citations and a bibliography</p>
 </div>
-<div class="el element-text align-left" data-glid="152" style="position: absolute; left:100px; top:230px;width:1100px; height:230px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="151" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Références : citations et bibliographie</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="151" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Referencias: citas y bibliografía</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="152" style="position: absolute; left:100px; top:230px;width:1100px; height:230px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>Gradient descent goes back to Cauchy <strong>[1]</strong>; natural gradients to Amari <strong>[2]</strong>, and the Adam optimiser to Kingma &amp; Ba <strong>[3]</strong>.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="152" style="position: absolute; left:100px; top:230px;width:1100px; height:230px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>La descente de gradient remonte à Cauchy <strong>[1]</strong> ; les gradients naturels à Amari <strong>[2]</strong>, et l'optimiseur Adam à Kingma &amp; Ba <strong>[3]</strong>.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="152" style="position: absolute; left:100px; top:230px;width:1100px; height:230px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>El descenso de gradiente se remonta a Cauchy <strong>[1]</strong>; los gradientes naturales, a Amari <strong>[2]</strong>, y el optimizador Adam, a Kingma &amp; Ba <strong>[3]</strong>.</p>
 </div>
 <div class="el element-text align-left" data-glid="153" style="position: absolute; left:100px; top:500px;width:1100px; height:460px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:24px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
@@ -1359,11 +2592,23 @@ img.md-image { max-width: 100%; height: auto; }
 <li>Kingma, D. P. &amp; Ba, J. (2015). <em>Adam: A Method for Stochastic Optimization</em>. International Conference on Learning Representations.</li>
 </ol>
 </div>
-<div class="el element-text align-left" data-glid="154" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="154" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>
 <strong>📚 Bibliography (<span title="No variable named bib" class="gl-var-unknown">.bib</span>)</strong> (bottom left) holds the BibTeX entries: paste them from Zotero, Google Scholar, a journal… In a project they are saved as bibliography.bib, next to the <span title="No variable named gl" class="gl-var-unknown">.gl</span> file.</p>
 <p>In a text, typing <code>\cite{</code> lists the entries. The grey box holds the command that lists what the slides cite (double-click it to see it); a long list continues on the next slides by itself.</p>
 <p>Numbered or author–year: the selector next to the Bibliography button.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="154" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>📚 Bibliography (<span title="No variable named bib" class="gl-var-unknown">.bib</span>)</strong> (en bas à gauche) contient les entrées BibTeX : collez-les depuis Zotero, Google Scholar, une revue… Dans un projet, elles sont enregistrées dans bibliography.bib, à côté du fichier <span title="No variable named gl" class="gl-var-unknown">.gl</span>.</p>
+<p>Dans un texte, taper <code>\cite{</code> liste les entrées. La boîte grise contient la commande qui liste ce que citent les diapositives (double-cliquez dessus pour la voir) ; une longue liste continue d'elle-même sur les diapositives suivantes.</p>
+<p>Numérotée ou auteur–année : le sélecteur à côté du bouton Bibliography.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="154" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>
+<strong>📚 Bibliography (<span title="No variable named bib" class="gl-var-unknown">.bib</span>)</strong> (abajo a la izquierda) guarda las entradas BibTeX: pégalas desde Zotero, Google Scholar, una revista… En un proyecto se guardan como bibliography.bib, junto al archivo <span title="No variable named gl" class="gl-var-unknown">.gl</span>.</p>
+<p>En un texto, al escribir <code>\cite{</code> se listan las entradas. El recuadro gris contiene el comando que lista lo que citan las diapositivas (haz doble clic para verlo); una lista larga continúa sola en las diapositivas siguientes.</p>
+<p>Numérica o autor–año: el selector junto al botón Bibliography.</p>
 </div>
 </div>
 <div class="slide " id="slide-14" data-source="14" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1372,13 +2617,25 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>15 / 17</p>
+<p>15 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Reusable pieces</p>
 </div>
-<div class="el element-text align-left" data-glid="161" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Éléments réutilisables</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Piezas reutilizables</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="161" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>Reusable pieces and libraries</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="161" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Éléments réutilisables et bibliothèques</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="161" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Piezas reutilizables y bibliotecas</p>
 </div>
 <div class="el element-macro" data-glid="162" style="position: absolute; left:100px; top:230px;width:400px; height:160px;background-color:undefined;border: undefinedpx undefined undefined;box-sizing: border-box;">
 <div style="position:absolute; left:0; top:0; width:400px; height:160px; transform:scale(1, 1); transform-origin:0 0;">
@@ -1402,7 +2659,7 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 </div>
-<div class="el element-text align-left" data-glid="164" style="position: absolute; left:100px; top:440px;width:1720px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="164" style="position: absolute; left:100px; top:440px;width:1720px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>The two badges are <strong>instances of a macro</strong>: select one, and <em>Edit definition (all instances)</em> in its panel changes both; <strong>double-click</strong> one to change it alone (the yellow one has its own colour and text). <strong>Make Macro</strong> in the panel turns any selection into a macro, and <strong>Macros ▾</strong> in the toolbar inserts more.</p>
 <p>Macros, drawings and layouts live in <strong>libraries</strong>: <span title="No variable named gl" class="gl-var-unknown">.gl</span> files that the project imports, shared by its slides.</p>
 <ul>
@@ -1416,6 +2673,34 @@ img.md-image { max-width: 100%; height: auto; }
 <p>
 <strong>🗂 Project files → Libraries</strong> (bottom left) opens them, as text.</p>
 </div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="164" style="position: absolute; left:100px; top:440px;width:1720px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Les deux badges sont des <strong>instances d'une macro</strong> : sélectionnez-en un, et <em>Edit definition (all instances)</em> dans son panneau modifie les deux ; <strong>double-cliquez</strong> sur l'un pour le modifier seul (le jaune a sa propre couleur et son propre texte). <strong>Make Macro</strong> dans le panneau transforme n'importe quelle sélection en macro, et <strong>Macros ▾</strong> dans la barre d'outils en insère d'autres.</p>
+<p>Macros, dessins et mises en page vivent dans des <strong>bibliothèques</strong> : des fichiers <span title="No variable named gl" class="gl-var-unknown">.gl</span> que le projet importe, partagés par ses diapositives.</p>
+<ul>
+<li>
+<strong>macros.gl</strong> : les macros que vous créez.</li>
+<li>
+<strong>drawings.gl</strong> : les grands dessins (longs tracés à main levée, logos et contours importés) : chaque diapositive garde une instance d'une ligne, pour que les diapositives restent courtes à lire.</li>
+<li>
+<strong>layouts.gl</strong> : les mises en page propres au projet ; <em>My layouts</em> contient les vôtres pour tous les projets.</li>
+</ul>
+<p>
+<strong>🗂 Project files → Libraries</strong> (en bas à gauche) les ouvre, en texte.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="164" style="position: absolute; left:100px; top:440px;width:1720px; height:560px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Las dos insignias son <strong>instancias de una macro</strong>: selecciona una, y <em>Edit definition (all instances)</em> en su panel cambia ambas; <strong>haz doble clic</strong> en una para cambiarla solo a ella (la amarilla tiene su propio color y texto). <strong>Make Macro</strong> en el panel convierte cualquier selección en una macro, y <strong>Macros ▾</strong> en la barra de herramientas inserta más.</p>
+<p>Las macros, los dibujos y los diseños viven en <strong>bibliotecas</strong>: archivos <span title="No variable named gl" class="gl-var-unknown">.gl</span> que el proyecto importa, compartidos por sus diapositivas.</p>
+<ul>
+<li>
+<strong>macros.gl</strong>: las macros que creas.</li>
+<li>
+<strong>drawings.gl</strong>: los dibujos grandes (trazos largos a mano alzada, logotipos y contornos importados): cada diapositiva guarda una instancia de una línea, para que las diapositivas sigan siendo cortas de leer.</li>
+<li>
+<strong>layouts.gl</strong>: los diseños propios del proyecto; <em>My layouts</em> guarda los tuyos para todos los proyectos.</li>
+</ul>
+<p>
+<strong>🗂 Project files → Libraries</strong> (abajo a la izquierda) las abre, como texto.</p>
+</div>
 </div>
 <div class="slide " id="slide-15" data-source="15" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
 <div class="el element-shape" data-glid="2" style="position: absolute; left:0px; top:1040px;width:1920px; height:40px;background-color:#f1f5f9;border: 2px solid #475569;box-sizing: border-box;background-color:transparent; border:none;">
@@ -1423,20 +2708,70 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>16 / 17</p>
+<p>16 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
-<p>GluonSlides tutorial · The <span title="No variable named gl" class="gl-var-unknown">.gl</span> file</p>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Languages</p>
 </div>
-<div class="el element-text align-left" data-glid="81" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
-<p>Everything is text: the <span title="No variable named gl" class="gl-var-unknown">.gl</span> file</p>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Langues</p>
 </div>
-<div class="el element-text align-left" data-glid="82" style="position: absolute; left:100px; top:240px;width:1700px; height:440px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
-<p>A project is one readable text file, saved as you work. Press <strong>Ctrl+E</strong> (or right-click an object → <em>Go to Gluon file</em>) to see it next to the slide: change a number there and the slide follows; move the object and the text follows.</p>
-<p>It works well with git, can be written by a script, and is described in Help → <em>Gluon format reference</em>.</p>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Idiomas</p>
 </div>
-<div class="el element-text align-left" data-glid="83" style="position: absolute; left:100px; top:720px;width:1700px; height:200px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:28px; font-family:monospace; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
-<p>.element.text id:22 x:100 y:220 width:1100 height:560 fontSize:36<br>&nbsp;&nbsp;&nbsp;&nbsp;**Double-click this text** to write in it.</p>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="171" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>One file, several languages</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="171" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Un fichier, plusieurs langues</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="171" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Un archivo, varios idiomas</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="172" style="position: absolute; left:100px; top:230px;width:1100px; height:330px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>This tutorial is written in <strong>English</strong>, <strong>French</strong> and <strong>Spanish</strong>, in one file. Change <strong>Language</strong> in the toolbar (at the top): every slide follows.</p>
+<p>
+<a href="gluon:show/versions" data-gl-target="gluon:show/versions" class="gl-app-link">▶ Show me where languages are added</a>
+</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="172" style="position: absolute; left:100px; top:230px;width:1100px; height:330px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Ce tutoriel est écrit en <strong>anglais</strong>, <strong>français</strong> et <strong>espagnol</strong>, dans un seul fichier. Changez <strong>Language</strong> dans la barre d'outils (en haut) : toutes les diapositives suivent.</p>
+<p>
+<a href="gluon:show/versions" data-gl-target="gluon:show/versions" class="gl-app-link">▶ Montrez-moi où ajouter des langues</a>
+</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="172" style="position: absolute; left:100px; top:230px;width:1100px; height:330px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Este tutorial está escrito en <strong>inglés</strong>, <strong>francés</strong> y <strong>español</strong>, en un solo archivo. Cambia <strong>Language</strong> en la barra de herramientas (arriba): todas las diapositivas lo siguen.</p>
+<p>
+<a href="gluon:show/versions" data-gl-target="gluon:show/versions" class="gl-app-link">▶ Muéstrame dónde se añaden los idiomas</a>
+</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="173" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Each object keeps its words in each language under its own (Ctrl+E shows them). What you type goes to the language shown; what isn't translated yet shows the default's words.</p>
+<p>
+<strong>🌐 Translations</strong> (bottom left) lists every text in each language: what is missing, <strong>Translate</strong> (offline, on your computer) for a whole column, ✓ to accept a machine translation, a CSV for a translator.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="173" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Chaque objet garde ses mots dans chaque langue sous les siens (Ctrl+E les montre). Ce que vous tapez va dans la langue affichée ; ce qui n'est pas encore traduit montre les mots de la langue par défaut.</p>
+<p>
+<strong>🌐 Translations</strong> (en bas à gauche) liste chaque texte dans chaque langue : ce qui manque, <strong>Translate</strong> (hors ligne, sur votre ordinateur) pour une colonne entière, ✓ pour accepter une traduction automatique, un CSV pour un traducteur.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="173" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Cada objeto guarda sus palabras en cada idioma bajo las suyas (Ctrl+E las muestra). Lo que escribes va al idioma mostrado; lo que aún no está traducido muestra las palabras del idioma por defecto.</p>
+<p>
+<strong>🌐 Translations</strong> (abajo a la izquierda) lista cada texto en cada idioma: lo que falta, <strong>Translate</strong> (sin conexión, en tu ordenador) para una columna entera, ✓ para aceptar una traducción automática, un CSV para un traductor.</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="174" style="position: absolute; left:100px; top:620px;width:1100px; height:380px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Versions are not only languages: an <em>audience</em> (general, expert) can change words, sizes, or hide objects, in <em>Project settings → Versions</em>.</p>
+<p>Exported, the HTML keeps a selector (in the reader's language when it has it), or each version can be a file of its own.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="174" style="position: absolute; left:100px; top:620px;width:1100px; height:380px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Les versions ne sont pas que des langues : un <em>public</em> (général, expert) peut changer des mots, des tailles, ou masquer des objets, dans <em>Project settings → Versions</em>.</p>
+<p>Exporté, le HTML garde un sélecteur (dans la langue du lecteur quand il l'a), ou chaque version peut être un fichier à part.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="174" style="position: absolute; left:100px; top:620px;width:1100px; height:380px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Las versiones no son solo idiomas: un <em>público</em> (general, experto) puede cambiar palabras, tamaños u ocultar objetos, en <em>Project settings → Versions</em>.</p>
+<p>Al exportar, el HTML conserva un selector (en el idioma del lector cuando lo tiene), o cada versión puede ser un archivo propio.</p>
 </div>
 </div>
 <div class="slide " id="slide-16" data-source="16" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
@@ -1445,15 +2780,73 @@ img.md-image { max-width: 100%; height: auto; }
 </div>
 </div>
 <div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
-<p>17 / 17</p>
+<p>17 / 18</p>
 </div>
-<div class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · The <span title="No variable named gl" class="gl-var-unknown">.gl</span> file</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Le fichier <span title="No variable named gl" class="gl-var-unknown">.gl</span>
+</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · El archivo <span title="No variable named gl" class="gl-var-unknown">.gl</span>
+</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="81" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Everything is text: the <span title="No variable named gl" class="gl-var-unknown">.gl</span> file</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="81" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Tout est texte : le fichier <span title="No variable named gl" class="gl-var-unknown">.gl</span>
+</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="81" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Todo es texto: el archivo <span title="No variable named gl" class="gl-var-unknown">.gl</span>
+</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="82" style="position: absolute; left:100px; top:240px;width:1700px; height:440px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>A project is one readable text file, saved as you work. Press <strong>Ctrl+E</strong> (or right-click an object → <em>Go to Gluon file</em>) to see it next to the slide: change a number there and the slide follows; move the object and the text follows.</p>
+<p>It works well with git, can be written by a script, and is described in Help → <em>Gluon format reference</em>.</p>
+</div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="82" style="position: absolute; left:100px; top:240px;width:1700px; height:440px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Un projet est un seul fichier texte lisible, enregistré au fil de votre travail. Appuyez sur <strong>Ctrl+E</strong> (ou clic droit sur un objet → <em>Go to Gluon file</em>) pour le voir à côté de la diapositive : changez-y un nombre et la diapositive suit ; déplacez l'objet et le texte suit.</p>
+<p>Il fonctionne bien avec git, peut être écrit par un script, et est décrit dans Help → <em>Gluon format reference</em>.</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="82" style="position: absolute; left:100px; top:240px;width:1700px; height:440px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>Un proyecto es un único archivo de texto legible, que se guarda mientras trabajas. Pulsa <strong>Ctrl+E</strong> (o clic derecho en un objeto → <em>Go to Gluon file</em>) para verlo junto a la diapositiva: cambia allí un número y la diapositiva lo sigue; mueve el objeto y el texto lo sigue.</p>
+<p>Funciona bien con git, puede escribirlo un script y está descrito en Help → <em>Gluon format reference</em>.</p>
+</div>
+<div class="el element-text align-left" data-glid="83" style="position: absolute; left:100px; top:720px;width:1700px; height:200px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:28px; font-family:monospace; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<p>.element.text id:22 x:100 y:220 width:1100 height:560 fontSize:36<br>&nbsp;&nbsp;&nbsp;&nbsp;**Double-click this text** to write in it.</p>
+</div>
+</div>
+<div class="slide " id="slide-17" data-source="17" data-steps="1" style="width: 1920px; height: 1080px;background: #ffffff; position: absolute;box-shadow: 0 25px 50px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;">
+<div class="el element-shape" data-glid="2" style="position: absolute; left:0px; top:1040px;width:1920px; height:40px;background-color:#f1f5f9;border: 2px solid #475569;box-sizing: border-box;background-color:transparent; border:none;">
+<div class="shape-fill" style="position:absolute; inset:0; box-sizing:border-box; pointer-events:none;background-color:#f1f5f9;border:2px solid #475569;">
+</div>
+</div>
+<div class="el element-text align-right" data-glid="3" style="position: absolute; left:1500px; top:1040px;width:380px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:right;">
+<p>18 / 18</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>GluonSlides tutorial · Next steps</p>
 </div>
-<div class="el element-text align-left" data-glid="91" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Et ensuite</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="4" style="position: absolute; left:40px; top:1040px;width:1000px; height:40px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:22px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>GluonSlides tutorial · Próximos pasos</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="91" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
 <p>What next</p>
 </div>
-<div class="el element-text align-left" data-glid="92" style="position: absolute; left:100px; top:240px;width:1700px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="91" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Et ensuite</p>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="91" style="position: absolute; left:100px; top:60px;width:1700px; height:120px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:64px; font-family:sans-serif; color:#1d4ed8;display:flex; flex-direction:column;justify-content:center;text-align:left;">
+<p>Y ahora, ¿qué?</p>
+</div>
+<div data-glv="lang=en" class="el element-text align-left" data-glid="92" style="position: absolute; left:100px; top:240px;width:1700px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <ul>
 <li>
 <strong>Start a project</strong>: Back to Home (bottom left) → <em>Create New Project</em>, or <strong>📊 Example: results that update</strong> for a project whose slides follow a script's results.</li>
@@ -1469,10 +2862,120 @@ img.md-image { max-width: 100%; height: auto; }
 <strong>Help (?)</strong>, top right: the quick tour again, and the keyboard shortcuts (Ctrl+/), which you can change.</li>
 </ul>
 </div>
+<div data-glv="lang=fr" class="el element-text align-left" data-glid="92" style="position: absolute; left:100px; top:240px;width:1700px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<ul>
+<li>
+<strong>Commencez un projet</strong> : Back to Home (en bas à gauche) → <em>Create New Project</em>, ou <strong>📊 Example: results that update</strong> pour un projet dont les diapositives suivent les résultats d'un script.</li>
+<li>
+<strong>Vos fichiers</strong> : 🗂 <em>Project files</em> (en bas à gauche) montre les figures et les données d'un projet, ce qui utilise chacune, et nettoie le reste.</li>
+<li>
+<strong>Apportez une présentation existante</strong> : <em>Import Talk</em> accepte Beamer, Slidev, PowerPoint et PDF, au mieux avec le PDF compilé à côté.</li>
+<li>
+<strong>Partagez-la</strong> : export HTML et PDF, en bas à gauche.</li>
+<li>
+<strong>Personnalisez-la</strong> : <em>Project settings</em> pour les polices, les couleurs du thème et les styles.</li>
+<li>
+<strong>Help (?)</strong>, en haut à droite : la visite guidée à nouveau, et les raccourcis clavier (Ctrl+/), que vous pouvez modifier.</li>
+</ul>
+</div>
+<div data-glv="lang=es" class="el element-text align-left" data-glid="92" style="position: absolute; left:100px; top:240px;width:1700px; height:700px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
+<ul>
+<li>
+<strong>Empieza un proyecto</strong>: Back to Home (abajo a la izquierda) → <em>Create New Project</em>, o <strong>📊 Example: results that update</strong> para un proyecto cuyas diapositivas siguen los resultados de un script.</li>
+<li>
+<strong>Tus archivos</strong>: 🗂 <em>Project files</em> (abajo a la izquierda) muestra las figuras y los datos de un proyecto, qué usa cada uno, y limpia el resto.</li>
+<li>
+<strong>Trae una charla que ya tengas</strong>: <em>Import Talk</em> admite Beamer, Slidev, PowerPoint y PDF, mejor con el PDF compilado al lado.</li>
+<li>
+<strong>Compártela</strong>: exportación a HTML y PDF, abajo a la izquierda.</li>
+<li>
+<strong>Hazla tuya</strong>: <em>Project settings</em> para fuentes, colores del tema y estilos.</li>
+<li>
+<strong>Help (?)</strong>, arriba a la derecha: el recorrido rápido de nuevo y los atajos de teclado (Ctrl+/), que puedes cambiar.</li>
+</ul>
 </div>
 </div>
-        <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide</div>
-        <script type="application/json" id="gluon-notes">["","","","Speaker notes go here: with nothing selected, the panel on the right shows them.\nThe presenter view (🗒 in the toolbar) shows them with the next slide and a timer.","","","","","","","","","","","","",""]</script>
+</div>
+<div class="gl-versions">
+<select data-glversion-pick="lang" aria-label="Language" title="Language">
+<option value="en">English</option>
+<option value="fr">Français</option>
+<option value="es">Español</option>
+</select>
+</div>
+<script>(function () {
+var V = [{"name":"lang","label":"Language","values":["en","fr","es"]}];
+var START = {};
+var html = document.documentElement;
+document.body.classList.add('gl-has-versions');
+var search = location.search;
+try { if (!search && window.parent !== window) search = window.parent.location.search; } catch (e) { /* another origin */ }
+var asked = new URLSearchParams(search || '');
+// the choice made on another page of the same file (export/bundle.js: pages in frames of one page), then the browser's memory
+function shared() { try { return window.parent !== window ? window.parent.__gluonVersion || null : null; } catch (e) { return null; } }
+function kept(name) { var sh = shared(); if (sh && sh[name]) return sh[name]; try { return localStorage.getItem('gluon-version:' + name); } catch (e) { return null; } }
+function keep(name, value) {
+    try { if (window.parent !== window) { var sh = window.parent.__gluonVersion || (window.parent.__gluonVersion = {}); sh[name] = value; } } catch (e) { /* another origin */ }
+    try { localStorage.setItem('gluon-version:' + name, value); } catch (e) { /* not kept */ }
+}
+var cur = {};
+V.forEach(function (v) {
+    var has = function (x) { return v.values.indexOf(x) >= 0; };
+    var pick = asked.get(v.name);
+    if (!has(pick)) pick = (shared() || {})[v.name]; // chosen on another page of this file
+    if (!has(pick)) pick = START[v.name];
+    if (!has(pick)) pick = kept(v.name);
+    if (!has(pick) && v.name === 'lang') {
+        (navigator.languages || [navigator.language]).some(function (l) {
+            l = String(l || '').toLowerCase();
+            var hit = v.values.filter(function (x) { return x.toLowerCase() === l; })[0]
+                || v.values.filter(function (x) { return x.toLowerCase().split('-')[0] === l.split('-')[0]; })[0];
+            if (hit) pick = hit;
+            return Boolean(hit);
+        });
+    }
+    cur[v.name] = has(pick) ? pick : v.values[0];
+});
+function key() { return V.map(function (v) { return v.name + '=' + cur[v.name]; }).join('&'); }
+function apply(from) {
+    var k = key();
+    html.setAttribute('data-glversion', k);
+    if (cur.lang) html.setAttribute('lang', cur.lang);
+    [].forEach.call(document.querySelectorAll('[data-glv]'), function (n) {
+        n.classList.toggle('gl-von', n.getAttribute('data-glv').split(' ').indexOf(k) >= 0);
+    });
+    [].forEach.call(document.querySelectorAll('[data-glversion-pick]'), function (s) { s.value = cur[s.getAttribute('data-glversion-pick')]; });
+    (function (lang) {
+    [].forEach.call(document.querySelectorAll('[data-gl-tr]'), function (n) {
+        if (!n.hasAttribute('data-gl-tr0')) n.setAttribute('data-gl-tr0', n.textContent);
+        var t = {}; try { t = JSON.parse(n.getAttribute('data-gl-tr')); } catch (e) { /* as written */ }
+        n.textContent = (lang && t[lang]) || n.getAttribute('data-gl-tr0');
+    });
+})(cur.lang || '');
+    window.GLUON_VERSION = Object.assign({}, cur);
+    window.dispatchEvent(new CustomEvent('gluon-version', { detail: Object.assign({ __from: from || '' }, cur) }));
+}
+window.GluonVersions = {
+    info: V,
+    get: function () { return Object.assign({}, cur); },
+    key: key,
+    // choice: { name: value }; from: who changed it ('' here, 'message' from the other window)
+    set: function (choice, from) {
+        V.forEach(function (v) { if (choice && v.values.indexOf(choice[v.name]) >= 0) cur[v.name] = choice[v.name]; });
+        apply(from);
+    },
+};
+document.addEventListener('change', function (e) {
+    var s = e.target.closest && e.target.closest('[data-glversion-pick]');
+    if (!s) return;
+    cur[s.getAttribute('data-glversion-pick')] = s.value;
+    keep(s.getAttribute('data-glversion-pick'), s.value);
+    apply();
+});
+apply();
+})();</script>
+        <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide · L: language</div>
+        <script type="application/json" id="gluon-notes">{"lang=en":["","","","Speaker notes go here: with nothing selected, the panel on the right shows them.\nThe presenter view (🗒 in the toolbar) shows them with the next slide and a timer.","","","","","","","","","","","","","",""],"lang=fr":["","","","Les notes de l'orateur vont ici : sans rien de sélectionné, le panneau de droite les affiche.\nLa vue présentateur (🗒 dans la barre d'outils) les montre avec la diapositive suivante et un chronomètre.","","","","","","","","","","","","","",""],"lang=es":["","","","Las notas del orador van aquí: sin nada seleccionado, el panel de la derecha las muestra.\nLa vista del presentador (🗒 en la barra de herramientas) las muestra con la siguiente diapositiva y un cronómetro.","","","","","","","","","","","","","",""]}</script>
         <script>window.GLUON_START = { slide: 0, step: 1 };</script>
         <script>/* inlined: not compared */</script>
 <script>(function () {

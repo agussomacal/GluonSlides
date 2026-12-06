@@ -1,7 +1,9 @@
 // The page and site tutorials (ui/tutorialPage.js, ui/tutorialSite.js;
 // opened by ui/project.js openPageTutorial / openSiteTutorial from Help
 // and the start screen): each a valid file of its kind, its links going
-// somewhere, laid out within a phone's width, exported without warnings.
+// somewhere, laid out within a phone's width, exported without warnings;
+// the tutorials in English, French and Spanish (texts fit their boxes in
+// each), opened in the computer's language.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
 const browser = await launchBrowser();
@@ -67,13 +69,13 @@ const st = await app(async () => {
     return { type: state.docType, path: state.projectPath, items: state.site.items.map(i => i.kind === 'section' ? `[${i.name}]` : `${i.kind === 'home' ? '⌂' : ''}${i.file}`).join(' '),
         cards: document.querySelectorAll('.site-overview .site-entry:not(.missing)').length, said: document.getElementById('save-indicator').textContent };
 });
-check('the site tutorial: written in a temporary folder, its site.gl opened', st.type === 'site' && st.path === '/tmp/gluon-tutorial-t/site.gl' && st.items === '⌂index.gl [Pages] menu.gl preview.gl talk.gl', JSON.stringify(st));
-check('…its cards, and what to do first', st.cards === 4 && /Start here/.test(st.said), JSON.stringify(st));
+check('the site tutorial: written in a temporary folder, its site.gl opened', st.type === 'site' && st.path === '/tmp/gluon-tutorial-t/site.gl' && st.items === '⌂index.gl [Pages] menu.gl preview.gl languages.gl talk.gl', JSON.stringify(st));
+check('…its cards, and what to do first', st.cards === 5 && /Start here/.test(st.said), JSON.stringify(st));
 const files = await app(async () => {
     const { parseProjectContent } = await import('/tests/e2e/page-api.js');
     return Object.entries(window.__files).filter(([f]) => f.endsWith('.gl')).map(([f, t]) => { try { const p = parseProjectContent(t); return [f, p.docType || 'slides']; } catch (e) { return [f, 'error: ' + e.message]; } });
 });
-check('…every file valid: pages, a talk', JSON.stringify(Object.fromEntries(files)) === JSON.stringify({ '/tmp/gluon-tutorial-t/site.gl': 'site', '/tmp/gluon-tutorial-t/index.gl': 'page', '/tmp/gluon-tutorial-t/menu.gl': 'page', '/tmp/gluon-tutorial-t/preview.gl': 'page', '/tmp/gluon-tutorial-t/talk.gl': 'slides' }), JSON.stringify(files));
+check('…every file valid: pages, a talk', JSON.stringify(Object.fromEntries(files)) === JSON.stringify({ '/tmp/gluon-tutorial-t/site.gl': 'site', '/tmp/gluon-tutorial-t/index.gl': 'page', '/tmp/gluon-tutorial-t/menu.gl': 'page', '/tmp/gluon-tutorial-t/preview.gl': 'page', '/tmp/gluon-tutorial-t/languages.gl': 'page', '/tmp/gluon-tutorial-t/talk.gl': 'slides' }), JSON.stringify(files));
 await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/tmp/gluon-tutorial-t/menu.gl'); });
 await page.waitForTimeout(400);
 const recents = await app(() => window.__recents);
@@ -81,25 +83,51 @@ check('…not a recent: neither the site nor its pages opened', recents.length =
 await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/tmp/gluon-tutorial-t/site.gl'); });
 await page.waitForTimeout(400);
 const bundle = await app(async () => { const r = await (await import('/export/index.js')).bundleOpenProject(); return { files: r.files.map(f => f.file), warnings: r.warnings }; });
-check('…exported as one file: every page and the talk, no link going nowhere', JSON.stringify(bundle.files) === '["index.gl","menu.gl","preview.gl","talk.gl"]' && bundle.warnings.length === 0, JSON.stringify(bundle));
+check('…exported as one file: every page and the talk, no link going nowhere', JSON.stringify(bundle.files) === '["index.gl","menu.gl","preview.gl","languages.gl","talk.gl"]' && bundle.warnings.length === 0, JSON.stringify(bundle));
 
 // ---------- their texts fit their boxes ----------
 const over = await app(async () => {
     const { PAGE_TUTORIAL_GL } = await import('/ui/tutorialPage.js');
     const { SITE_TUTORIAL_FILES } = await import('/ui/tutorialSite.js');
     const { parseProjectContent } = await import('/tests/e2e/page-api.js');
+    const { TUTORIAL_GL } = await import('/ui/tutorial.js');
     const { textHeight } = await import('/core/layouts.js');
+    const { inVersion } = await import('/core/gl/versions.js');
     const found = [];
-    Object.entries({ page: PAGE_TUTORIAL_GL, ...SITE_TUTORIAL_FILES }).filter(([n]) => n !== 'site.gl').forEach(([name, text]) => {
+    Object.entries({ slides: TUTORIAL_GL, page: PAGE_TUTORIAL_GL, ...SITE_TUTORIAL_FILES }).filter(([n]) => n !== 'site.gl').forEach(([name, text]) => {
         const p = parseProjectContent(text);
-        p.slides.forEach(sl => sl.elements.filter(e => e.type === 'text').forEach(e => {
-            const h = textHeight(e, e.width, p);
-            if (h > e.height + 4) found.push(`${name}#${e.id}: ${h} > ${e.height}`);
-        }));
+        ['en', 'fr', 'es'].forEach(lang => p.slides.forEach(sl => sl.elements.filter(e => e.type === 'text' && e.height && !e.on).forEach(e => {
+            const v = lang === 'en' ? e : inVersion(e, { lang });
+            const h = textHeight(v, v.width, p);
+            if (h > v.height + 4) found.push(`${name}#${e.id} ${lang}: ${h} > ${v.height}`);
+        })));
     });
     return found;
 });
 check('the tutorials\' texts fit their boxes (measured as drawn)', over.length === 0, JSON.stringify(over));
+
+// ---------- in three languages, opened in the reader's ----------
+const es = await browser.newPage({ viewport: { width: 1400, height: 900 }, locale: 'es-ES' });
+es.on('pageerror', e => errors.push('es: ' + e.message));
+await es.goto(`${BASE_URL}/index.html`);
+await es.waitForTimeout(400);
+const inEs = await es.evaluate(async () => {
+    await (await import('/ui/project.js')).openTutorialProject();
+    await new Promise(r => setTimeout(r, 400));
+    const { state } = await import('/tests/e2e/page-api.js');
+    const picker = document.querySelector('.version-picker[data-version="lang"]');
+    return { choice: state._versionChoice, picker: picker && picker.value, options: picker && [...picker.options].map(o => o.value).filter(v => v !== '__add'), canvas: document.getElementById('slide-canvas').textContent.slice(0, 200) };
+});
+check('the slides tutorial in English, French and Spanish: opened in the computer\'s language (es)', inEs.choice.lang === 'es' && inEs.picker === 'es' && JSON.stringify(inEs.options) === '["en","fr","es"]' && /Bienvenido|Te damos la bienvenida/.test(inEs.canvas), JSON.stringify(inEs));
+await es.evaluate(async () => {
+    const sel = document.querySelector('.version-picker[data-version="lang"]');
+    sel.value = 'fr';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+});
+await es.waitForTimeout(300);
+const inFr = await es.evaluate(() => document.getElementById('slide-canvas').textContent.slice(0, 200));
+check('…French chosen in the toolbar: in French', /Bienvenue/.test(inFr), inFr);
+await es.close();
 
 // ---------- Help: the three ----------
 const helpItems = await app(() => [...document.querySelectorAll('#help-menu [data-help^="tutorial"]')].map(b => b.dataset.help));

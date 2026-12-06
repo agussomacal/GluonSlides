@@ -39,7 +39,7 @@ const tut = await app(async () => {
     };
 });
 check('the tutorial opens in the editor', tut.editor && tut.name === 'GluonSlides tutorial', JSON.stringify(tut.name));
-check('…its slides', tut.slides.length === 17 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Try it: drop a file') && tut.slides.includes('Things that follow') && ['Layouts', 'Your own glue', 'References', 'Reusable pieces'].every(t => tut.slides.includes(t)) && tut.slides[16] === 'Next steps', JSON.stringify(tut.slides));
+check('…its slides', tut.slides.length === 18 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Try it: drop a file') && tut.slides.includes('Things that follow') && ['Layouts', 'Your own glue', 'References', 'Reusable pieces'].every(t => tut.slides.includes(t)) && tut.slides.includes('Languages') && tut.slides[17] === 'Next steps', JSON.stringify(tut.slides));
 check('…not saved anywhere', !tut.path);
 check('…a master, notes, and every kind of object', tut.masters === 1 && tut.notes.includes('Speaker notes') && tut.types === 'checkbox,colorkey,columns,figure,glue,group,macro,path,plot,shape,slider,table,text', tut.types);
 check('…the connector attached by name', tut.connector && tut.connector.from === '{Data}@right' && tut.connector.to === '{Model}@left' && tut.connector.width > 300, JSON.stringify(tut.connector));

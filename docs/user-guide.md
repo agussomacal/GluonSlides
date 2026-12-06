@@ -531,9 +531,12 @@ Opening, creating or importing a project while one is open puts it in a **tab** 
 The **?** button at the right end of the toolbar opens **Help**:
 
 - **Quick tour**: spotlights the parts of the window one after the other (the toolbar, the slides, the canvas, the properties, the source). It starts by itself the first time the editor opens.
+- **Show me: languages**: a guided show: the app opens Project settings → Versions and lights up where a language is added, the toolbar's language selector and 🌐 Translations, one step at a time (Next / Back, Esc stops). A link `gluon:show/versions` in a text runs it too.
 - **Tutorial presentation**: a short presentation that teaches by doing: each slide explains something and has objects to try it on. It opens in a new tab and is not saved (it's a scratch project). In the app it comes with a sample CSV, `runs.csv`, in a temporary folder that its *Try it* slide names: drop the file on that slide to see what it can become. The start screen's **🎓 Tutorial** button offers it too, with the two below.
 - **Tutorial: a page**: a page that teaches pages by doing (the minimap and outline, objects where you are, appearing on scroll, a plot with a slider, a glue that becomes a column on a phone, links and buttons, Preview and export). Not saved, like the presentation.
-- **Tutorial: a site**: a small site (a home page, a group of two pages, a talk) written in a temporary folder and opened: its pages explain the cards, the menu, links between files, Preview and the exports.
+- **Tutorial: a site**: a small site (a home page, a group of pages, a talk) written in a temporary folder and opened: its pages explain the cards, the menu, links between files, Preview and the exports, and the site in several languages (its menu's titles translated).
+
+The three tutorials are written in English, French and Spanish, one file each: they open in the computer's language when it is one of them, and **Language** in the toolbar switches. Each is also an example of a file in several languages (Ctrl+E shows the `::lang:fr` blocks).
 - **Keyboard shortcuts** (**Ctrl+/** or **F1**): every shortcut, and the keys of every command can be changed there: click a shortcut, press the new keys; ↺ goes back to the default. Your choices are kept between runs. A combination already used by another command is pointed out.
 - **The .gl file of this project** (**Ctrl+E**): the source view.
 - **Gluon format reference**: opens [the reference of the `.gl` format](gluon-format.md) on GitHub.
