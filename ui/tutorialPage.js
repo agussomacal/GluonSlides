@@ -12,7 +12,7 @@
 // ============================================================
 
 export const PAGE_TUTORIAL_GL = String.raw`# GluonSlides page tutorial
-.project {Page tutorial} type:page version:2 width:1200 height:600 grid:20 nextid:300
+.project {Page tutorial} type:page glversion:2 width:1200 height:600 grid:20 nextid:300
 .style.text {hint} fontSize:24 fontColor:@dark textAlign:left verticalAlign:top
 .style.text {h2} fontSize:24 fontColor:@primary textAlign:left verticalAlign:top
 

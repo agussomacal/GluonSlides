@@ -69,7 +69,7 @@ print(f"{steps} steps written to data/runs.csv and data/summary.json")
 `;
 
 export const EXAMPLE_GL = String.raw`# Results that update — a GluonSlides example
-.project {Results that update} version:2 width:1920 height:1080 grid:20 nextid:100
+.project {Results that update} glversion:2 width:1920 height:1080 grid:20 nextid:100
 .vars {data/summary.json} sync:yes
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left verticalAlign:center
 .style.text {hint} fontSize:30 fontColor:@muted textAlign:left verticalAlign:top

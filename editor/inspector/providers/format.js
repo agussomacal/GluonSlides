@@ -13,7 +13,7 @@ import { docTypes } from '../../../core/gl/doctypes.js';
 import { COLOR_PARAMS } from '../../../core/gl/elements.js';
 import { paramCompletions } from '../../../code-editor/params.js';
 
-const PROJECT_PARAMS = ['type', 'version', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid', 'author', 'date'];
+const PROJECT_PARAMS = ['type', 'glversion', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid', 'author', 'date'];
 
 // Known values for enumerated parameters.
 const VALUES = {
@@ -71,6 +71,7 @@ function lineParams(text) {
     if ((m = text.match(/^\.(?:defaults|style)\.([\w-]+)/))) return { params: STYLE_KEYS[m[1]] || [] };
     if (text.startsWith('.palette')) return { params: [] };
     if (text.startsWith('.markdown')) return { params: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'color'] };
+    if (text.startsWith('.version')) return { params: ['label', 'values'] };
     if (text.startsWith('.vars {')) return { params: ['sync', 'original'] };
     if (text.startsWith('.vars')) return { params: [] };
     return null;
@@ -86,6 +87,7 @@ export const formatProvider = {
         ...Object.keys(STYLE_KEYS).map(t => ({ text: `.style.${t} {`, displayText: `.style.${t} {name}  (named style)` })),
         { text: '.palette ', displayText: '.palette name:#hex ...  (theme colors)' },
         { text: '.markdown ', displayText: '.markdown h1:1.6 h2:1.3 color:@primary  (headings in texts)' },
+        { text: '.version {', displayText: '.version {lang} label:Language values:en,fr  (versions: a language, an audience…)' },
         { text: '.vars {', displayText: '.vars {data/file.json} sync:yes  (variables from a file)' },
         { text: '.vars ', displayText: '.vars name:value ...  (variables)' },
         ...ElementRegistry.types().filter(def => def.type !== 'macro')

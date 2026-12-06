@@ -10,7 +10,7 @@
 // ============================================================
 
 export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
-.project {GluonSlides tutorial} version:2 width:1920 height:1080 grid:20 nextid:200
+.project {GluonSlides tutorial} glversion:2 width:1920 height:1080 grid:20 nextid:200
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left verticalAlign:center
 .style.text {hint} fontSize:30 fontColor:@muted textAlign:left verticalAlign:top
 

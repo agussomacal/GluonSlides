@@ -8,7 +8,7 @@
 // (ui/project.js openSiteTutorial); nothing else is kept.
 // ============================================================
 
-const page = (title, nextid, body) => String.raw`.project {${title}} type:page version:2 width:1200 height:600 nextid:${nextid}
+const page = (title, nextid, body) => String.raw`.project {${title}} type:page glversion:2 width:1200 height:600 nextid:${nextid}
 .style.text {hint} fontSize:24 fontColor:@dark textAlign:left verticalAlign:top
 .page {${title}} id:1
 .element.text id:2 x:60 y:40 width:1080 height:90 fontSize:28 fontColor:@primary textAlign:left verticalAlign:top
@@ -66,7 +66,7 @@ export const SITE_TUTORIAL_FILES = {
 	A talk →
 `),
 
-    'talk.gl': String.raw`.project {A talk} version:2 width:1920 height:1080 nextid:20
+    'talk.gl': String.raw`.project {A talk} glversion:2 width:1920 height:1080 nextid:20
 .slide {A talk in a site} id:1
 .element.text id:2 x:160 y:200 width:1600 height:160 fontSize:80 fontColor:@primary textAlign:center verticalAlign:center
 	A talk in a site

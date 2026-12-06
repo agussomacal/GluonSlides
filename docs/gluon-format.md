@@ -6,7 +6,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 - [The project folder](#the-project-folder)
 - [Lexical rules](#lexical-rules)
 - [Directives](#directives)
-  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [Variables: `.name = …`, `.vars`](#variables)
+  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [Variables: `.name = …`, `.vars`](#variables)
   - [`.master`](#master) · [`.section`](#section) · [`.slide`](#slide) · [`.notes`](#notes)
   - [`.element.<type>`](#elementtype) · [`.define` and `.macro.<name>`](#define-and-macroname)
 - [Parameters every element has](#parameters-every-element-has)
@@ -20,7 +20,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 ```gl
 # Gluon slide project — saved by GluonSlides
 .import {macros.gl}
-.project {My Talk} type:slides version:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
+.project {My Talk} type:slides glversion:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
 .palette primary:#1d4ed8 accent:#f59e0b dark:#0f172a light:#f1f5f9
 .defaults.text fontFamily:"EB Garamond" fontSize:36 fontColor:@dark
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left
@@ -90,7 +90,7 @@ Paths in the `.gl` file (`filePath`, `.data`, `.import`, `![](…)`) are relativ
 The header. One per file.
 
 ```gl
-.project {My Talk} type:slides version:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
+.project {My Talk} type:slides glversion:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
 
 .slide {One} id:1
 ```
@@ -99,7 +99,7 @@ The header. One per file.
 |---|---|---|---|
 | `{…}` | text | `Untitled Project` | the project's name (`\presentationtitle`) |
 | `type` | `slides` (also `slide`), `page`, `site` | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes); for a page: [`.page`](#page); a site holds none: [`.home`, `.entry`](#site)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
-| `version` | `2` | `2` | format version |
+| `glversion` | `2` | `2` | the edition of the Gluon format the file is written in (so a later GluonSlides can recognise older files); older files write it `version:2`, still read |
 | `width`, `height` | pixels | `1920`, `1080` | slide size |
 | `grid` | pixels, `0` = off | `20` | the editor's snapping grid |
 | `darkmode` | `yes` / `no` | `no` | the editor's dark mode |
@@ -152,6 +152,45 @@ Headings in a text's Markdown (`#`, `##` …): their size, times the text's font
 .project {Deck}
 .markdown h1:1.6 h2:1.3 color:@primary
 ```
+
+### `.version`
+
+Versions of the file: kinds of alternative it comes in (a language, an audience…), each with its values, the first one the default. Declared after `.project`; an element says what differs in a version in its body (below). The name is also a variable, whose value is the version shown (`visible:"=audience == 'expert'"`).
+
+```gl
+.project {Talk}
+.version {lang} label:Language values:en,fr,de
+.version {audience} label:Audience values:general,expert
+```
+
+| Key | Value |
+|---|---|
+| `{…}` | its name: a variable's (`lang`, `audience`) |
+| `label` | what the app calls it (`Language`); the name if not given |
+| `values` | its values, separated by commas, the first the default (letters, digits, `-`, `_`) |
+
+**In an element's body**, under its own text: `::name:value` and the settings that differ in that version, then, one level further in, its text in that version (if it differs). Settings and text not given are the element's own. Blocks nest: a block inside another applies when both do, and wins over it. `hidden:yes` hides the element in that version.
+
+```gl
+.project {Talk}
+.version {lang} label:Language values:en,fr
+.version {audience} label:Audience values:general,expert
+.slide {Results} id:1
+.element.text id:3 x:100 y:80 width:1200 height:120
+	The model converges
+	::lang:fr
+		Le modèle converge
+	::audience:expert width:1400
+		The loss is convex, so gradient descent converges
+		::lang:fr
+			La perte est convexe, donc la descente de gradient converge
+.element.figure id:4 x:100 y:300 width:800 height:500 filePath:figures/chart-en.png
+	::lang:fr filePath:figures/chart-fr.png
+.element.shape id:5 x:100 y:900 width:300 height:80
+	::audience:general hidden:yes
+```
+
+A block naming a version the project doesn't declare, or a value it doesn't have, is an error. A line of the element's own text that starts with `::name:` is written `\::name:`.
 
 ### Variables
 

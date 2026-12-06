@@ -11,11 +11,12 @@ const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'a
 import { parseLayouts, serializeLayout, sizedByGlue } from './glue.js';
 import { elementLang, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, DEFAULT_DOC_TYPE } from './doctypes.js';
+import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, readVersionLine, versionLines, checkVersions } from './versions.js';
 
 export const GL_FORMAT_VERSION = 2;
 
 const BODY_INDENT = '\t';
-const PROJECT_PARAMS = ['type', 'version', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid'];
+const PROJECT_PARAMS = ['type', 'glversion', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid'];
 /** Header values written only when set: shown by the \author and \date fields. */
 export const PROJECT_TEXT_PARAMS = ['author', 'date'];
 /** Display equations follow the text's alignment (written only then; centred otherwise). */
@@ -23,7 +24,7 @@ const EQUATIONS_PARAM = 'equations';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
 // the language's own directives; each document type adds its own (core/gl/doctypes.js)
-const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'vars', 'layout'];
+const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'vars', 'layout', 'version'];
 let directiveRe = null;
 let directiveWords = '';
 function DIRECTIVE_RE() {
@@ -231,7 +232,7 @@ export function serializeGl(project) {
     if (!docType) throw new Error('No document type is registered (types/index.js)');
     const headerParams = {
         type: docType.name,
-        version: GL_FORMAT_VERSION,
+        glversion: GL_FORMAT_VERSION, // the Gluon format's edition (older files: version:)
         width: project.slideWidth,
         height: project.slideHeight,
         grid: project.gridSize,
@@ -248,6 +249,7 @@ export function serializeGl(project) {
     const extra = PROJECT_TEXT_PARAMS.filter(k => project[k]).map(k => ` ${k}:${encodeParamValue(project[k])}`).join('')
         + (project.equations === 'text' ? ` ${EQUATIONS_PARAM}:text` : '');
     lines.push(`.project${headerArgs} ${header}${extra}`);
+    lines.push(...versionLines(project, encodeParamValue)); // its versions (a language, an audience…: core/gl/versions.js)
 
     lines.push(...themeLines(project, { rest: false })); // theme colors
     // Variables (core/variables.js): files, then values written here
@@ -299,8 +301,13 @@ export function serializeGlElements(elements) {
     const lines = [];
     (elements || []).forEach(el => {
         lines.push(serializeElementDirective(el));
-        const body = serializeElementBody(el);
+        let body = serializeElementBody(el);
+        // its own text's lines that would read as a version block: \::…
+        if (body !== null) body = body.split('\n').map(l => (l.startsWith(BODY_INDENT) ? BODY_INDENT + escapeBlockLike(l.slice(BODY_INDENT.length)) : l)).join('\n');
         if (body !== null) lines.push(body);
+        // what differs in each version (core/gl/versions.js), under its own text
+        const blocks = versionBlockLines(el.versions, encodeParamValue);
+        if (blocks.length) lines.push(blocks.map(l => (l === '' ? '' : BODY_INDENT + l)).join('\n'));
     });
     return lines;
 }
@@ -456,6 +463,15 @@ export function parseGl(text) {
             ctx.container = null;
             return null;
         }
+        if (kind === 'version') {
+            // a kind of alternative and its values (core/gl/versions.js)
+            const v = readVersionLine(braceArg.value, params, lineNo);
+            project.versions = project.versions || [];
+            if (project.versions.some(o => o.name === v.name)) throw new Error(`Line ${lineNo}: .version {${v.name}} is declared twice`);
+            project.versions.push(v);
+            ctx.container = null;
+            return null;
+        }
         if (kind === 'vars') {
             if (braceArg.value) {
                 project.varFiles = project.varFiles || [];
@@ -505,6 +521,9 @@ export function parseGl(text) {
     if (project.markdown === undefined) project.markdown = null; // headings as browsers draw them (2 and 1.5 times)
 
     docType.finish(project, rawLines);
+    project.versions = project.versions || [];
+    // a block naming a version (or a value) the project doesn't declare
+    checkVersions(project, [...(project.slides || []), ...(project.masters || [])]);
 
     normalizeUniqueIds(project);
     return project;
@@ -789,6 +808,22 @@ function flushBody(element, bodyLines, bodyStartLine = 0) {
     if (!element || !bodyLines) return;
     if (element.type === LAYOUT_TYPE) { element.body = bodyLines.join('\n'); return; }
     if (element.type === BODY_TEXT) { element.set(bodyLines.join('\n')); return; }
+    // what differs in each version: ::name:value blocks under its own text (core/gl/versions.js)
+    if (bodyLines.some(l => BLOCK_RE.test(l) || /^\\::/.test(l))) {
+        const spec0 = getElementGlSpec(element.type);
+        const typed = (rest) => {
+            const raw = parseParams(rest);
+            const out = {};
+            for (const [k, v] of Object.entries(raw)) {
+                const n = Number(v);
+                out[k] = spec0.numericProps.has(k) && v !== '' && Number.isFinite(n) ? n : v;
+            }
+            return out;
+        };
+        const { base, versions } = splitVersionBlocks(bodyLines, bodyStartLine + 1, typed);
+        bodyLines = base;
+        if (versions.length) element.versions = versions;
+    }
     let leading = 0;
     while (bodyLines.length && bodyLines[0] === '') {
         bodyLines.shift();
@@ -829,7 +864,9 @@ function extractBraceArg(rest) {
 
 function applyProjectParams(project, name, params) {
     if (name) project.name = name;
-    if (params.version) project.version = Number(params.version) || GL_FORMAT_VERSION;
+    // the Gluon format's edition: glversion (version: in older files)
+    const edition = params.glversion !== undefined ? params.glversion : params.version;
+    if (edition) project.version = Number(edition) || GL_FORMAT_VERSION;
     if (params.width) project.slideWidth = Number(params.width) || 1920;
     if (params.height) project.slideHeight = Number(params.height) || 1080;
     if (params.grid !== undefined) project.gridSize = Number(params.grid) || 0;

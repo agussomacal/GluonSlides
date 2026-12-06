@@ -1,0 +1,180 @@
+// ============================================================
+// core/gl/versions.js — Versions of a file: kinds of alternative the
+// project declares (a language, an audience…), each with its values,
+// the first one the default:
+//
+//   .version {lang} label:Language values:en,fr,de
+//   .version {audience} label:Audience values:general,expert
+//
+// An object says what differs in a version in blocks of its body, under
+// its own text: "::name:value" and the settings that change, then (one
+// level in) the text in that version; blocks nest (French inside expert:
+// the deeper wins). hidden:yes hides it in that version.
+//
+//   .element.text id:3 x:100 y:80 width:1200 height:120
+//   	The model converges
+//   	::lang:fr
+//   		Le modèle converge
+//   	::audience:expert width:1400
+//   		The loss is convex, so gradient descent converges
+//   		::lang:fr
+//   			La perte est convexe, donc la descente de gradient converge
+//
+// An object's blocks: el.versions = [{ name, value, params, body?, versions?, lineNo? }]
+// (body: the text as written, read by the element's own body reader when
+// the version is drawn). No DOM, no state: core/gl/glformat.js reads and
+// writes them, the editor and the exports choose a version (later steps).
+//
+//   splitVersionBlocks(lines, lineNo)   { base: lines, versions } from a body
+//   versionBlockLines(versions)          the blocks as body lines
+//   checkVersions(project)               an undeclared name or value: an error
+//   inVersion(el, choice, spec)          the object as it is in a version
+//   declaredVersions(project)            [{ name, label, values }]
+//   defaultChoice(project)               { name: its first value }
+// ============================================================
+
+/** A block's first line: ::name:value and its settings. */
+export const BLOCK_RE = /^::([A-Za-z_]\w*):(\S+)(.*)$/;
+/** A version's name (a variable's) and a value. */
+export const VERSION_NAME_RE = /^[A-Za-z_]\w*$/;
+export const VERSION_VALUE_RE = /^[A-Za-z0-9_-]+$/;
+
+/** The project's versions, as declared: [{ name, label, values }]. */
+export function declaredVersions(project) {
+    return Array.isArray(project && project.versions) ? project.versions : [];
+}
+
+/** Each version at its first value (what the file shows when nothing is chosen). */
+export function defaultChoice(project) {
+    return Object.fromEntries(declaredVersions(project).filter(v => v.values.length).map(v => [v.name, v.values[0]]));
+}
+
+/** A .version line read: { name, label, values } (or an error saying what is wrong). */
+export function readVersionLine(name, params, lineNo) {
+    if (!VERSION_NAME_RE.test(name || '')) throw new Error(`Line ${lineNo}: .version needs a name, a variable's, e.g. .version {lang} label:Language values:en,fr`);
+    const values = String(params.values || '').split(',').map(v => v.trim()).filter(Boolean);
+    if (!values.length) throw new Error(`Line ${lineNo}: .version {${name}} needs its values, the first the default (values:en,fr)`);
+    const bad = values.find(v => !VERSION_VALUE_RE.test(v));
+    if (bad) throw new Error(`Line ${lineNo}: .version {${name}}: “${bad}” is not a value (letters, digits, - and _)`);
+    if (new Set(values).size !== values.length) throw new Error(`Line ${lineNo}: .version {${name}} has a value twice`);
+    const unknown = Object.keys(params).find(k => k !== 'values' && k !== 'label');
+    if (unknown) throw new Error(`Line ${lineNo}: .version takes label and values, not ${unknown}`);
+    return { name, label: params.label ? String(params.label) : name, values };
+}
+
+/** The .version lines of a project. */
+export function versionLines(project, param) {
+    return declaredVersions(project).map(v => `.version {${v.name}}${v.label && v.label !== v.name ? ` label:${param(v.label)}` : ''} values:${v.values.join(',')}`);
+}
+
+/**
+ * A body (its lines, unindented once) split into the object's own lines
+ * and its version blocks. `lineNo`: the file's line of lines[0]; a line
+ * \::… is text starting with ::.
+ */
+export function splitVersionBlocks(lines, lineNo = 0, parseParams = () => ({})) {
+    const base = [];
+    const versions = [];
+    let block = null;
+    let blockLines = null;
+    const close = () => {
+        if (!block) return;
+        while (blockLines.length && blockLines[blockLines.length - 1] === '') blockLines.pop();
+        const inner = splitVersionBlocks(blockLines.map(l => (l.startsWith('\t') ? l.slice(1) : l)), block.lineNo + 1, parseParams);
+        if (inner.versions.length) block.versions = inner.versions;
+        if (inner.base.some(l => l !== '')) block.body = inner.base.join('\n').replace(/^\n+|\n+$/g, '');
+        versions.push(block);
+        block = null;
+    };
+    lines.forEach((line, i) => {
+        const m = line.match(BLOCK_RE);
+        if (m) {
+            close();
+            block = { name: m[1], value: m[2], params: parseParams(m[3]), lineNo: lineNo + i };
+            blockLines = [];
+            return;
+        }
+        if (block) {
+            if (line === '' || line.startsWith('\t') || line.startsWith(' ')) { blockLines.push(line); return; }
+            throw new Error(`Line ${lineNo + i}: the object's own text goes before its versions (::${block.name}:${block.value}); this line is not inside it (indent it one more)`);
+        }
+        base.push(/^\\::/.test(line) ? line.slice(1) : line);
+    });
+    close();
+    return { base, versions };
+}
+
+/** A body line of the object's own that would read as a block: escaped (\::). */
+export function escapeBlockLike(line) {
+    return /^\\*::[A-Za-z_]\w*:\S/.test(line) ? `\\${line}` : line;
+}
+
+/** Its blocks as body lines (unindented: the caller indents them with the body). */
+export function versionBlockLines(versions, param) {
+    const out = [];
+    (versions || []).forEach(v => {
+        const params = Object.entries(v.params || {}).filter(([, x]) => x !== undefined && x !== null && x !== '')
+            .map(([k, x]) => ` ${k}:${param(x)}`).join('');
+        out.push(`::${v.name}:${v.value}${params}`);
+        if (v.body !== undefined && v.body !== '') String(v.body).split('\n').forEach(l => out.push(l === '' ? '' : `\t${escapeBlockLike(l)}`));
+        versionBlockLines(v.versions, param).forEach(l => out.push(l === '' ? '' : `\t${l}`));
+    });
+    return out;
+}
+
+/** Every block of every object (and of a group's children), with its object: [{ el, block }]. */
+function allBlocks(elements, out = []) {
+    (elements || []).forEach(el => {
+        const walk = (blocks) => (blocks || []).forEach(b => { out.push({ el, block: b }); walk(b.versions); });
+        walk(el.versions);
+        if (Array.isArray(el.children)) allBlocks(el.children, out);
+    });
+    return out;
+}
+
+/** A block naming a version the project doesn't declare, or a value it doesn't have: an error saying so. */
+export function checkVersions(project, containers) {
+    const declared = new Map(declaredVersions(project).map(v => [v.name, v]));
+    containers.forEach(c => allBlocks(c.elements).forEach(({ block }) => {
+        const at = block.lineNo ? `Line ${block.lineNo}: ` : '';
+        const v = declared.get(block.name);
+        if (!v) {
+            const known = [...declared.keys()];
+            throw new Error(`${at}::${block.name}:${block.value} — the project has no version “${block.name}”${known.length ? ` (it has: ${known.join(', ')})` : ' (declare it: .version {' + block.name + '} values:…)'}`);
+        }
+        if (!v.values.includes(block.value)) {
+            throw new Error(`${at}::${block.name}:${block.value} — “${block.value}” is not one of the project's ${v.label || v.name}: ${v.values.join(', ')}`);
+        }
+    }));
+}
+
+/**
+ * The object as it is in version `choice` ({ name: value }): its blocks
+ * that apply, in order, a nested one after the block holding it (the
+ * deeper wins). `spec`: its type's format ({ body, parseBody }), to read
+ * a block's text. A block hiding it: _versionHidden. Without blocks that
+ * apply: the object itself.
+ */
+export function inVersion(el, choice, spec = {}) {
+    if (!el || !Array.isArray(el.versions) || !el.versions.length) return el;
+    const applying = [];
+    const walk = (blocks) => (blocks || []).forEach(b => {
+        if (choice[b.name] !== b.value) return;
+        applying.push(b);
+        walk(b.versions);
+    });
+    walk(el.versions);
+    if (!applying.length) return el;
+    const out = { ...el };
+    applying.forEach(b => {
+        Object.entries(b.params || {}).forEach(([k, v]) => {
+            if (k === 'hidden') out._versionHidden = v === 'yes';
+            else out[k] = v;
+        });
+        if (b.body !== undefined) {
+            if (spec.parseBody) spec.parseBody(b.body, out, { lineOffset: b.lineNo || 0 });
+            else if (spec.body) out[spec.body] = b.body;
+        }
+    });
+    return out;
+}

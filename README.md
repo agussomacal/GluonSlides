@@ -47,7 +47,7 @@ Instead of an opaque JSON blob, a GluonSlides project is a text file heavily ins
 
 ```
 # Gluon slide project — saved by GluonSlides
-.project {My Deck} version:2 width:1920 height:1080 grid:20 darkmode:no nextid:3
+.project {My Deck} glversion:2 width:1920 height:1080 grid:20 darkmode:no nextid:3
 
 .slide {Introduction} id:1
 .element.text id:1 x:200 y:200 width:800 height:160 fontSize:42 fontFamily:sans-serif fontColor:#0f172a textAlign:center verticalAlign:center bg:transparent borderCol:transparent borderWidth:0 borderStyle:solid
