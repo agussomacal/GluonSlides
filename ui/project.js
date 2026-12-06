@@ -20,13 +20,12 @@ import { loadImportedLibraries } from '../core/macros.js';
 import { undeclaredInMacros } from '../core/gl/versions.js';
 import { loadProjectFonts } from '../core/fonts.js';
 import { tourOnFirstUse } from './tour.js';
-import { TUTORIAL_GL, TUTORIAL_SAMPLE, TUTORIAL_BIB } from './tutorial.js';
-import { PAGE_TUTORIAL_GL } from './tutorialPage.js';
-import { SITE_TUTORIAL_FILES } from './tutorialSite.js';
 import { markDirty, markSaved, flushPendingSave, flashSaveIndicator } from '../editor-core/saving.js';
 import { resetHistory } from '../editor-core/history.js';
 import { syncProjectChrome, syncThemeToggle } from '../editor/projectChrome.js';
 import { resetSelection } from '../editor-core/session.js';
+import { editorOf, docEditors } from '../editor/docEditor.js';
+import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
 
 /** Macro definitions shaped like slides, so their figures load too. */
 function macroSlides() {
@@ -47,10 +46,9 @@ export function showView(viewId) {
 
 /** The recent projects (app-wide, shared by every tab): [{ name, path, type }]. */
 let recentProjects = [];
-/** Which recents are shown: 'all', or a document type ('slides', 'page'). */
+/** Which recents are shown: 'all', or a document type's name. */
 let recentFilter = 'all';
-const TYPE_ICONS = { slides: '▭', page: '▯', site: '⧉' };
-const TYPE_LABELS = { slides: 'Slides', page: 'Page', site: 'Site' };
+const typeOf = (name) => getDocType(name) || { name, label: name };
 
 document.getElementById('recent-filters')?.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-filter]');
@@ -70,19 +68,19 @@ function renderRecents(message = null) {
     }
 
     const all = recentProjects.filter(r => r && r.path);
-    const recents = all.filter(r => recentFilter === 'all' || (r.type || 'slides') === recentFilter);
+    const recents = all.filter(r => recentFilter === 'all' || (r.type || DEFAULT_DOC_TYPE) === recentFilter);
     recents.forEach(r => {
-        const type = r.type || 'slides';
+        const type = r.type || DEFAULT_DOC_TYPE;
         const li = document.createElement('li');
         li.className = 'project-item';
         li.dataset.type = type;
-        li.innerHTML = `<span><span class="doc-type-icon" title="${escapeHtml(TYPE_LABELS[type] || type)}">${TYPE_ICONS[type] || '◇'}</span> <span class="project-item-name">${escapeHtml(r.name || 'Untitled')}</span></span>`
+        li.innerHTML = `<span><span class="doc-type-icon" title="${escapeHtml(typeOf(type).kind || type)}">${escapeHtml(typeOf(type).icon || '◇')}</span> <span class="project-item-name">${escapeHtml(r.name || 'Untitled')}</span></span>`
             + `<span class="project-item-path">${escapeHtml(r.path)}</span>`;
         li.addEventListener('click', () => openProjectByPath(r.path));
         ul.appendChild(li);
     });
     if (recents.length === 0) {
-        const none = all.length && recentFilter !== 'all' ? `No recent ${{ page: 'pages', site: 'sites' }[recentFilter] || 'slides'}` : 'No recent projects found';
+        const none = all.length && recentFilter !== 'all' ? `No recent ${typeOf(recentFilter).kind || recentFilter}s` : 'No recent projects found';
         ul.innerHTML = `<li class="project-item" style="cursor: default;">${none}</li>`;
     }
 }
@@ -126,7 +124,7 @@ export async function initRecents() {
 /** A file of a tutorial (in its temporary folder, backend/api.py scratch_folder): not a recent. */
 const isTutorialFile = (path) => /[/\\]gluon-tutorial-[^/\\]*[/\\]/.test(path);
 
-function addRecent(name, path, type = 'slides') {
+function addRecent(name, path, type = DEFAULT_DOC_TYPE) {
     if (!path || isTutorialFile(path)) return;
     recentProjects = [{ name: name || 'Untitled', path, type }, ...recentProjects.filter(r => r && r.path !== path)]
         .slice(0, 10);
@@ -229,7 +227,7 @@ setTabHooks({
  * creates `<folder>/<name>/<name>.gl` plus macros.tex and an empty
  * bibliography. Returns { success, error? }.
  */
-export async function createProject(name, parent = null, docType = 'slides') {
+export async function createProject(name, parent = null, docType = DEFAULT_DOC_TYPE) {
     await prepareTabFor();
     clearFigureCache();
     const api = await whenApiReady(RECENTS_QUICK_WAIT_MS);
@@ -346,25 +344,45 @@ export async function openExampleProject(parent = null) {
     return { success: true, path: res.path };
 }
 
-/** The tutorial presentation (ui/tutorial.js), in a tab of its own; not saved anywhere. */
-export async function openTutorialProject() {
+/**
+ * Type `type`'s tutorial (its editor's `tutorial` part: editor/docEditor.js;
+ * types/<name>/tutorial.js), in a tab of its own, not saved anywhere: a
+ * project in a temporary folder (in the app, so Export works and files
+ * can be dropped), or files written in one and opened from there (a site).
+ */
+export async function openTutorial(type = DEFAULT_DOC_TYPE) {
+    const t = editorOf(type).tutorial;
+    if (!t) return;
+    const api = pyApi();
+    const canWrite = api && typeof api.scratch_folder === 'function';
+    if (t.files) {
+        if (!canWrite) { alert(`This tutorial needs the desktop app: it is made of files, written in a temporary folder.`); return; }
+        const res = await api.scratch_folder(t.files);
+        if (!res || !res.success) { alert(`Could not make the tutorial: ${res ? res.error : 'no folder'}`); return; }
+        await openProjectByPath(`${res.folder}/${t.open}`, t.files[t.open]);
+        if (t.opened) flashSaveIndicator(t.opened);
+        return;
+    }
     await prepareTabFor();
     clearFigureCache();
-    // in the app: a temporary folder with a sample CSV, named on the "Try it" slide; still not saved (no project file)
     let folder = null;
-    const api = pyApi();
-    if (api && typeof api.scratch_folder === 'function') {
-        const res = await api.scratch_folder({ 'runs.csv': TUTORIAL_SAMPLE });
+    if (canWrite && t.folderFiles) {
+        const res = await api.scratch_folder(t.folderFiles);
         if (res && res.success) folder = res.folder;
     }
-    resetProjectState({ name: 'GluonSlides tutorial', folder });
-    const where = folder
-        ? `\`${folder}\``
-        : '*(in the app: the tutorial opened in the desktop app makes this folder)*';
-    applyProjectData(parseProjectContent(TUTORIAL_GL.replace('SAMPLE_FOLDER', () => where)));
-    setBibSource(TUTORIAL_BIB);
+    resetProjectState({ name: t.name, folder });
+    applyProjectData(parseProjectContent(t.text(folder)));
+    if (t.bib) setBibSource(t.bib);
     inReadersLanguage();
     enterEditor();
+}
+
+/** The tutorial presentation (Help → Tutorial, the tests' example project). */
+export const openTutorialProject = () => openTutorial(DEFAULT_DOC_TYPE);
+
+/** The types that have a tutorial: [{ type, label, icon }], in the order they registered. */
+export function tutorials() {
+    return docEditors().filter(([, e]) => e.tutorial).map(([type, e]) => ({ type, label: e.tutorial.label, icon: e.tutorial.icon }));
 }
 
 /**
@@ -385,38 +403,6 @@ function inReadersLanguage() {
     const want = String(navigator.language || '').slice(0, 2).toLowerCase();
     const lang = (state.versions || []).find(v => v.name === 'lang');
     if (lang && lang.values.includes(want)) state._versionChoice = { ...(state._versionChoice || {}), lang: want };
-}
-
-/** The page tutorial (ui/tutorialPage.js), in a tab of its own; not saved (a temporary folder, so Export works). */
-export async function openPageTutorial() {
-    await prepareTabFor();
-    clearFigureCache();
-    let folder = null;
-    const api = pyApi();
-    if (api && typeof api.scratch_folder === 'function') {
-        const res = await api.scratch_folder({});
-        if (res && res.success) folder = res.folder;
-    }
-    resetProjectState({ name: 'Page tutorial', folder });
-    applyProjectData(parseProjectContent(PAGE_TUTORIAL_GL));
-    inReadersLanguage();
-    enterEditor();
-}
-
-/**
- * The site tutorial (ui/tutorialSite.js): a small site written in a
- * temporary folder, its site.gl opened (a site is made of files).
- */
-export async function openSiteTutorial() {
-    const api = pyApi();
-    if (!api || typeof api.scratch_folder !== 'function') {
-        alert('The site tutorial needs the desktop app: a site is made of files, written in a temporary folder.');
-        return;
-    }
-    const res = await api.scratch_folder(SITE_TUTORIAL_FILES);
-    if (!res || !res.success) { alert(`Could not make the site tutorial: ${res ? res.error : 'no folder'}`); return; }
-    await openProjectByPath(`${res.folder}/site.gl`, SITE_TUTORIAL_FILES['site.gl']);
-    flashSaveIndicator('Site tutorial: double-click "Start here" to open it');
 }
 
 export async function goToHome() {

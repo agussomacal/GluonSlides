@@ -219,7 +219,7 @@ await src.waitForTimeout(400);
 {
 const page = src;
 const app = (fn, arg) => src.evaluate(fn, arg);
-await app(async () => { await (await import('/ui/project.js')).openPageTutorial(); });
+await app(async () => { await (await import('/ui/project.js')).openTutorial('page'); });
 await page.waitForTimeout(500);
 await app(async () => (await import('/editor/inspector/index.js')).openGlInspector());
 await page.waitForTimeout(400);

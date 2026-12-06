@@ -14,11 +14,12 @@
 //     start: a site's file (as it lists it) to open on instead of the home
 //     -> { html, files: [{ key, file, title }], warnings }
 //
-// A site (types/site/): its pages in its order (home first), each with
-// the site's menu; anything they link to as well.
+// A type made of other files (a site, export/doctypes.js files / nav):
+// the files it lists, in its order, each with its menu; anything they
+// link to as well.
 // ============================================================
 
-import { siteFiles, siteNav, langTitles } from '../core/site.js';
+import { docExport, menuTitle, menuTitles } from './doctypes.js';
 import { projectLinks, parseLink, resolveLinkPath } from '../core/links.js';
 import { getExportHtmlString } from './html.js';
 import { escapeHtml } from '../core/render.js';
@@ -52,9 +53,10 @@ async function collect(entry, load) {
             warnings.push(`${from}: ${file} is not there (its link leads nowhere)`);
         }
     };
-    const site = entry.docType === 'site' ? entry : null;
+    // a type made of other files (a site): the files it lists, each with its menu (export/doctypes.js)
+    const site = docExport(entry.docType).files ? entry : null;
     if (site) {
-        const entries = siteFiles(site.site);
+        const entries = docExport(site.docType).files(site);
         if (!entries.length) warnings.push('the site lists no pages (.home, .entry)');
         for (const e of entries) {
             if (!/\.gl$/i.test(e.file)) { warnings.push(`${e.file}: not a .gl file, left out`); continue; }
@@ -112,16 +114,14 @@ const json = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
 export async function buildBundle(entry, { load, prepare = async () => {}, exportOptions = {}, start = null }) {
     const { docs, warnings, site } = await collect(entry, load);
     if (!docs.length) return { html: null, files: [], warnings };
-    const titleOf = (file) => {
-        const d = docs.find(x => x.siteFile === file);
-        const p = d && d.p;
-        return p ? (p.docType === 'page' && p.slides[0] && p.slides[0].title) || p.projectName || null : null;
-    };
-    const titlesOf = (file) => { const d = docs.find(x => x.siteFile === file); return d && d.p.docType === 'page' && d.p.slides[0] ? langTitles(d.p.slides[0]) : {}; };
+    // in the menu: each file's title (its type's: a page's own title), in each language
+    const listed = (file) => docs.find(x => x.siteFile === file);
+    const titleOf = (file) => (listed(file) ? menuTitle(listed(file).p) : null);
+    const titlesOf = (file) => (listed(file) ? menuTitles(listed(file).p) : {});
     const exported = [];
     for (const d of docs) {
         await prepare(d.p);
-        const nav = site && d.siteFile ? siteNav(site, d.siteFile, titleOf, titlesOf) : null;
+        const nav = site && d.siteFile ? docExport(site.docType).nav(site, d.siteFile, titleOf, titlesOf) : null;
         exported.push(await getExportHtmlString({ ...exportOptions, site: nav }, d.p));
     }
     const keys = keysFor(docs);
@@ -129,8 +129,8 @@ export async function buildBundle(entry, { load, prepare = async () => {}, expor
     const files = docs.map((d, i) => ({
         key: keys[i],
         file: root ? d.abs.slice(root.length + 1) : d.abs.replace(/^\//, ''),
-        title: (d.p.docType === 'page' && d.p.slides[0] && d.p.slides[0].title) || d.p.projectName || keys[i],
-        kind: d.p.docType || 'slides',
+        title: menuTitle(d.p) || keys[i],
+        deck: Boolean(docExport(d.p.docType).deck), // shown full screen, ← Back when reached by a link
         inSite: Boolean(site && d.siteFile), // a deck of the site has its own link to it (no ← Back)
     }));
     // one file alone: its own export, no frame around it
@@ -192,7 +192,7 @@ function say(text) {
 function show(d, anchor) {
     current = d;
     document.title = d.title;
-    back.hidden = !(d.kind === 'slides' && depth > 0 && !d.inSite);
+    back.hidden = !(d.deck && depth > 0 && !d.inSite);
     pending = anchor || null;
     frame.srcdoc = markup(d);
 }
@@ -241,7 +241,7 @@ function follow(target) {
     go(d, anchor);
 }
 // Esc: a deck opened from a link goes back (as leaving a talk); else the frame around this file is told (the app's preview closes)
-function exit() { if (!(current && current.kind === 'slides' && goBack())) toParent({ type: 'gluon-exit' }); }
+function exit() { if (!(current && current.deck && goBack())) toParent({ type: 'gluon-exit' }); }
 window.addEventListener('message', function (e) {
     if (e.source !== frame.contentWindow || !e.data) return;
     var m = e.data;

@@ -1,5 +1,5 @@
 // ============================================================
-// ui/tutorialPage.js — The page tutorial (Help → Tutorial: a page, or
+// types/page/tutorial.js — The page tutorial (Help → Tutorial: a page, or
 // 🎓 on the start screen): a page (types/page/) that teaches pages by
 // doing: each part says what to try on itself (moving around with the
 // minimap and the outline, objects where you are, appearing on scroll
@@ -7,7 +7,7 @@
 // a plot with a slider, a glue that becomes a column on a phone, links
 // and buttons, Preview and export). Written in the .gl format, so it is
 // also an example of a page (Ctrl+E shows it). Opened in a tab of its
-// own, not saved (ui/project.js openPageTutorial: a temporary folder,
+// own, not saved (ui/project.js openTutorial: a temporary folder,
 // so Export works).
 // ============================================================
 

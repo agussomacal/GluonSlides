@@ -8,7 +8,7 @@
 
 import { ElementRegistry } from './registry.js';
 import {serializeGl, parseGl, looksLikeGl, GL_FORMAT_VERSION} from './gl/glformat.js';
-import { getDocType } from './gl/doctypes.js';
+import { getDocType, docTypes, DEFAULT_DOC_TYPE } from './gl/doctypes.js';
 
 export const PROJECT_SCHEMA_VERSION = GL_FORMAT_VERSION;
 
@@ -55,7 +55,7 @@ export const state = {
     rawBib: '',
     bibEntries: {},
     citestyle: 'numeric',
-    docType: 'slides', // what kind of document (core/gl/doctypes.js): .project … type:slides
+    docType: DEFAULT_DOC_TYPE, // what kind of document (core/gl/doctypes.js): .project … type:slides
     _citationOrder: [],
 
     projectPath: null,
@@ -298,7 +298,6 @@ export function serializeProjectJson() {
 const DEFAULT_SLIDE_WIDTH = 1920;
 const DEFAULT_SLIDE_HEIGHT = 1080;
 const DEFAULT_GRID_SIZE = 20;
-const DEFAULT_PAGE_WIDTH = 1200;
 
 /**
  * A document whose size follows its content (a page: as tall as what is
@@ -312,20 +311,20 @@ export function applyDocumentSize(p = state) {
     if (size && Number.isFinite(size.width)) p.slideWidth = size.width;
 }
 
-/** A new document's data, of type `docType` (slides, page, site), for applyProjectData. */
-export function newProjectData(docType = 'slides', name = 'Untitled Project') {
-    const page = docType === 'page'; // a long page (types/page/): one page, 1200 wide
+/** A new document's data, of type `docType` (core/gl/doctypes.js: its newFile), for applyProjectData. */
+export function newProjectData(docType = DEFAULT_DOC_TYPE, name = 'Untitled Project') {
+    const type = getDocType(docType);
     return {
         docType,
         name,
-        // a site (types/site/) draws nothing: its list of pages only
-        slides: docType === 'site' ? [] : [page ? { id: 1, title: name, elements: [] } : { title: 'Title Slide', elements: [] }],
-        slideWidth: page ? DEFAULT_PAGE_WIDTH : DEFAULT_SLIDE_WIDTH,
+        slides: [],
+        slideWidth: DEFAULT_SLIDE_WIDTH,
         slideHeight: DEFAULT_SLIDE_HEIGHT,
         gridSize: DEFAULT_GRID_SIZE,
         isDarkMode: false,
         citestyle: 'numeric',
         nextId: 1,
+        ...(type && type.newFile ? type.newFile(name) : { slides: [{ title: 'Page 1', elements: [] }] }),
     };
 }
 
@@ -334,7 +333,7 @@ export function newProjectData(docType = 'slides', name = 'Untitled Project') {
  * Use before starting a new project (or the sample) so nothing leaks
  * over from a previously opened one.
  */
-export function resetProjectState({ name = 'Untitled Project', path = null, folder = null, docType = 'slides' } = {}) {
+export function resetProjectState({ name = 'Untitled Project', path = null, folder = null, docType = DEFAULT_DOC_TYPE } = {}) {
     state.projectName = name;
     state.projectPath = path;
     state.projectFolder = folder;
@@ -380,11 +379,14 @@ export function applyProjectData(data, p = state) {
     p.gridSize = num(data.gridSize, DEFAULT_GRID_SIZE);
     p.isDarkMode = !!data.isDarkMode;
     p.citestyle = data.citestyle === 'authoryear' ? 'authoryear' : 'numeric';
-    p.docType = data.docType || 'slides';
-    // a site's list of pages (types/site/)
-    if (data.site) p.site = structuredClone(data.site);
-    else if (p.docType === 'site') p.site = { items: [] };
-    else delete p.site;
+    p.docType = data.docType || DEFAULT_DOC_TYPE;
+    // what the type holds besides the format's (a site: its list of files): kept, or a new file's; another type's dropped
+    const type = getDocType(p.docType);
+    const keeps = (type && type.keeps) || [];
+    docTypes().flatMap(t => t.keeps || []).forEach(key => {
+        if (!keeps.includes(key)) delete p[key];
+        else p[key] = data[key] ? structuredClone(data[key]) : (type.newFile ? type.newFile(p.projectName || '')[key] : undefined);
+    });
     p.nextId = Math.max(1, num(data.nextId, 1));
     p.author = data.author || '';
     p.date = data.date || '';

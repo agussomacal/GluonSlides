@@ -1,6 +1,6 @@
 // ============================================================
 // ui/tours.js — "Show me how": short tours, one task each (adding a
-// language, styles, macros, builds…), run in the spotlight (ui/tour.js)
+// language, styles, macros…), run in the spotlight (ui/tour.js)
 // and found by typing in the Ctrl+K box (ui/palette.js). The quick
 // tour is one of them ('overview').
 //
@@ -19,7 +19,9 @@
 //               translations / translations:close
 //               deselect / select                 the slide's panel / the object's
 // An element can bring its own tour: `tour` on what it registers
-// (core/registry.js), with `needs` its type.
+// (core/registry.js), with `needs` its type; a document type its
+// tours: its editor's `tours` part (editor/docEditor.js; types/<name>/
+// editor/tours.js), docTypes [its name].
 //
 //   allTours()            every tour, for the current kind of file first
 //   startTourById(id)     runs it (false: no such tour)
@@ -30,11 +32,12 @@ import { state } from '../core/state.js';
 import { keysFor, display } from '../core/shortcuts.js';
 import { session, setSelectedElementIndices } from '../editor-core/session.js';
 import { renderEditor, insertElement } from '../editor/editor.js';
-import { pageHook } from '../editor/docEditor.js';
+import { pageHook, docEditors, editorOf } from '../editor/docEditor.js';
+import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
 import { runTour } from './tour.js';
 
 const key = (id) => (keysFor(id)[0] ? display(keysFor(id)[0]) : 'no shortcut');
-const docType = () => state.docType || 'slides';
+const docType = () => state.docType || DEFAULT_DOC_TYPE;
 const editorOpen = () => document.getElementById('editor-view')?.classList.contains('active');
 
 // ---------- the tours ----------
@@ -83,23 +86,6 @@ const TOURS = [
         ],
     },
     {
-        id: 'builds', title: 'Builds: showing things one click at a time', keywords: ['build', 'step', 'animation', 'appear', 'reveal', 'click', 'disappear', 'fragment'], docTypes: ['slides'], needs: '*',
-        steps: () => [
-            { target: '.properties-sidebar [data-prop="step"]', around: '.prop-group', title: 'Appears at step', text: 'The click at which the selected object appears when presenting: 2 is the first click, 3 the second…' },
-            { target: ['.properties-sidebar [data-prop="until"]', '.properties-sidebar [data-prop="step"]'], around: '.prop-group', title: 'Disappears after step', text: 'And when it goes away again: an object shown only at step 2, say.' },
-            { target: ['#step-preview:not([hidden])', '#editor-toolbar'], title: 'Seeing a step', text: 'Steps in the toolbar shows the slide as it is at one step, while editing.' },
-            { target: '.present-btn', title: 'Trying it', text: `▶ Present (${key('presentStart')}) and click through: Esc comes back.` },
-        ],
-    },
-    {
-        id: 'masters', title: 'Master slides and fields', keywords: ['master', 'footer', 'slide number', 'page number', 'header', 'background', 'field', 'logo', 'date'], docTypes: ['slides'],
-        steps: () => [
-            { do: 'deselect', target: '.properties-sidebar [data-action="edit-master"]', title: 'The master slide', text: 'What every slide shows (a footer, a logo, the slide number) is on a master slide: with nothing selected, Master slide → ✎ Edit in the slide\'s panel.' },
-            { do: 'menu:fields', target: '.toolbar-dropdown[data-category="fields"].open .toolbar-menu', title: 'Fields', text: 'Fields are commands replaced by their value: the slide number, the total, the title, the section, the date, a table of contents. Fields ▾ adds them where they usually go; typing \\ in a text lists them.' },
-            { do: 'menu:close', target: '#slides-thumb-list', title: 'One master per kind of slide', text: 'A project can have several masters (a title slide, a section slide): each slide picks its own in its panel, or none.' },
-        ],
-    },
-    {
         id: 'follow', title: 'Making something follow a variable', keywords: ['variable', 'slider', 'interactive', 'follow', 'formula', 'bind', 'animate', 'checkbox', 'dynamic'], needs: '*',
         steps: () => [
             { do: 'menu:interactive', target: '.toolbar-dropdown[data-category="interactive"].open .toolbar-menu', title: 'Inputs set variables', text: 'Sliders, checkboxes, number and text boxes, choices and animations each set a variable, here, while presenting and in the exported HTML.' },
@@ -132,21 +118,6 @@ const TOURS = [
         ],
     },
     {
-        id: 'presenting', title: 'Presenting and the presenter view', keywords: ['present', 'presenter', 'notes', 'speaker', 'slideshow', 'fullscreen', 'timer', 'show'], docTypes: ['slides'],
-        steps: () => [
-            { target: '.present-btn', title: '▶ Present', text: `Full screen from the slide shown (${key('presentHere')}) or from the start (${key('presentStart')}). → or Space next, ← back, Esc stops.` },
-            { target: '[data-action="present-presenter"]', title: 'The presenter view', text: 'Your notes, the next slide and a timer on your screen, the slides on the projector.' },
-            { do: 'deselect', target: '#slide-notes', title: 'Speaker notes', text: 'With nothing selected, the slide\'s panel has its notes: only you see them, in the presenter view.' },
-        ],
-    },
-    {
-        id: 'page', title: 'A page: moving around, phone width, Preview', keywords: ['page', 'scroll', 'minimap', 'outline', 'phone', 'mobile', 'preview', 'responsive'], docTypes: ['page'],
-        steps: () => [
-            { target: '.page-minimap', title: 'The minimap', text: 'The whole page small, with a frame on the part you see: click or drag on it to go anywhere. Under it, the outline lists the headings.' },
-            { target: '[data-action="preview"]', title: '▶ Preview', text: 'The page as exported, without writing anything, at full, tablet or phone width: on a phone, objects side by side go one under the other.' },
-        ],
-    },
-    {
         id: 'source', title: 'The .gl file underneath', keywords: ['source', 'text', 'code', 'gl file', 'git', 'edit text', 'format', 'raw'],
         steps: () => [
             { target: '#help-menu', title: 'Everything is text', text: `A project is one readable text file, saved as you work: ${key('glFile')} shows it next to the slide. Change a number there and the slide follows; move the object and the text follows.` },
@@ -158,7 +129,8 @@ const TOURS = [
 /** Every tour: the built-in ones and those elements bring; for the kind of file open first. */
 export function allTours() {
     const fromElements = ElementRegistry.types().filter(def => def.tour).map(def => ({ ...def.tour, id: def.tour.id || def.type, needs: def.tour.needs || def.type, element: def.type }));
-    const all = [...TOURS, ...fromElements];
+    const fromTypes = docEditors().flatMap(([type, e]) => (e.tours || []).map(t => ({ docTypes: [type], ...t })));
+    const all = [...TOURS, ...fromTypes, ...fromElements];
     const here = docType();
     return [...all.filter(t => !t.docTypes || t.docTypes.includes(here)), ...all.filter(t => t.docTypes && !t.docTypes.includes(here))];
 }
@@ -244,7 +216,9 @@ export async function startTourById(id) {
     // a tour shows the editor: without a file open (or one of another kind than it is about), a scratch one
     const project = await import('./project.js');
     if (tour.docTypes && !tour.docTypes.includes(editorOpen() ? docType() : 'none')) {
-        if (tour.docTypes[0] === 'page') await project.openPageTutorial();
+        // a file of that kind to show it on: its tutorial (a project, not files), else an empty one
+        const t = editorOf(tour.docTypes[0]).tutorial;
+        if (t && !t.files) await project.openTutorial(tour.docTypes[0]);
         else await project.openScratchProject(`Show me how: ${tour.title}`);
     } else if (!editorOpen()) {
         await project.openScratchProject(`Show me how: ${tour.title}`);

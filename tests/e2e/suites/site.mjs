@@ -1,6 +1,6 @@
 // The site document type (types/site/): a list tying pages and talks
 // together. Its .gl (.home, .section, .entry), the menu's rules
-// (core/site.js: addresses from each page, previous / next), the editor
+// (types/site/site.js: addresses from each page, previous / next), the editor
 // (New site, its pages listed and opened, Add a page…, ×), the app's
 // Export HTML of the whole site (a folder next to it, site_html/, with
 // every page side by side and the links rewired; the menu, a deck without), and `app.py build site.gl` (the real build).
@@ -78,7 +78,7 @@ await page.waitForTimeout(400);
 
 // ---------- the rules ----------
 const rules = await app(async () => {
-    const S = await import('/core/site.js');
+    const S = await import('/types/site/site.js');
     const { parseProjectContent } = await import('/tests/e2e/page-api.js');
     const site = parseProjectContent(window.__files['/p/S/site.gl']);
     const titleOf = (f) => ({ 'results.gl': 'Results' })[f] || null;
@@ -106,7 +106,7 @@ const rules = await app(async () => {
 });
 check('.gl: its lines in order (home, sections, entries); the menu on top by default', JSON.stringify(rules.site) === JSON.stringify({ menu: { place: 'top' }, items: [{ kind: 'home', file: 'index.gl' }, { kind: 'section', name: 'Results' }, { kind: 'entry', file: 'method.gl', title: 'How we measured' }, { kind: 'entry', file: 'results.gl' }, { kind: 'section', name: 'Talks' }, { kind: 'entry', file: 'talks/talk.gl' }] }), JSON.stringify(rules.site));
 const ops = await app(async () => {
-    const S = await import('/core/site.js');
+    const S = await import('/types/site/site.js');
     const fresh = () => ({ items: [{ kind: 'home', file: 'i.gl' }, { kind: 'section', name: 'A' }, { kind: 'entry', file: 'a.gl' }, { kind: 'section', name: 'B' }, { kind: 'entry', file: 'b.gl' }] });
     const files = (s) => s.items.map(i => i.file || `[${i.name}]`).join(' ');
     const a = fresh(); S.moveItem(a, 3, 1);           // section B (with b.gl) before A

@@ -4,7 +4,7 @@
 // change that alters what a deck exports fails here.
 //
 // Decks: tests/golden/decks/<name>/ (a folder each), and the tutorial and
-// the example project, written out from ui/tutorial.js and ui/example.js.
+// the example project, written out from types/slides/tutorial.js and ui/example.js.
 // The comparison leaves out the inlined libraries (KaTeX's fonts, the
 // viewer, the plot engine): code changes there are not output changes.
 //
@@ -32,7 +32,7 @@ for (const name of readdirSync(join(GOLDEN, 'decks'))) {
     cpSync(join(GOLDEN, 'decks', name), join(WORK, name), { recursive: true });
     decks[name] = join(WORK, name, `${name}.gl`);
 }
-const { TUTORIAL_GL, TUTORIAL_BIB, TUTORIAL_SAMPLE } = await import(join(REPO_DIR, 'ui', 'tutorial.js'));
+const { TUTORIAL_GL, TUTORIAL_BIB, TUTORIAL_SAMPLE } = await import(join(REPO_DIR, 'types', 'slides', 'tutorial.js'));
 mkdirSync(join(WORK, 'tutorial'), { recursive: true });
 writeFileSync(join(WORK, 'tutorial', 'tutorial.gl'), TUTORIAL_GL.replaceAll('SAMPLE_FOLDER', '`(the sample folder)`'));
 writeFileSync(join(WORK, 'tutorial', 'bibliography.bib'), TUTORIAL_BIB);

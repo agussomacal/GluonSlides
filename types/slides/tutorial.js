@@ -1,11 +1,11 @@
 // ============================================================
-// ui/tutorial.js — The tutorial presentation (Help → Tutorial
+// types/slides/tutorial.js — The tutorial presentation (Help → Tutorial
 // presentation, or 🎓 on the start screen): a project of a few slides
 // that teaches by doing — each slide says what to try on itself. It is
 // written in the .gl format, so it is also an example of it (Ctrl+E
 // shows it). It opens in a tab of its own and is not saved anywhere; in
 // the app it gets a temporary folder with a sample CSV (runs.csv), which
-// the "Try it" slide names (SAMPLE_FOLDER, filled in by ui/project.js) so
+// the "Try it" slide names (SAMPLE_FOLDER, filled in by its editor's tutorial part: editor/index.js) so
 // it can be dropped on the slide.
 // ============================================================
 

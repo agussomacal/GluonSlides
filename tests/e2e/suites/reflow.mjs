@@ -1,4 +1,4 @@
-// A page laid out again for a phone (core/reflow.js, export/page.js):
+// A page laid out again for a phone (core/reflow.js, types/page/export.js):
 // objects side by side one under the other, a glue going across a column
 // (narrow:row keeps it, scaled), what a shape holds kept inside it, texts
 // across the whole width; the exported page switching to it under 700 px

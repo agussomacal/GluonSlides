@@ -1,7 +1,7 @@
 // ============================================================
 // ui/help.js — The ? menu at the right of the toolbar: the quick tour
-// and Show me how (ui/tours.js, found in the Ctrl+K box: ui/palette.js), the tutorials (slides: ui/tutorial.js, a page:
-// ui/tutorialPage.js, a site: ui/tutorialSite.js), the
+// and Show me how (ui/tours.js, found in the Ctrl+K box: ui/palette.js), the tutorials (each type's: types/<name>/tutorial.js,
+// opened by ui/project.js openTutorial; tutorial-<type>), the
 // keyboard shortcuts (a dialog where each can be changed:
 // core/shortcuts.js), the project's .gl file, and the documentation.
 // Also the keys of these: Ctrl+/ (or F1) for the shortcuts, Ctrl+E for
@@ -15,7 +15,7 @@ import {
 } from '../core/shortcuts.js';
 import { startTourById } from './tours.js';
 import { openPalette } from './palette.js';
-import { openTutorialProject, openPageTutorial, openSiteTutorial } from './project.js';
+import { openTutorial, tutorials } from './project.js';
 import { openMenu } from '../editor/inspector/contextMenu.js';
 import { toggleGlInspector } from '../editor/inspector/index.js';
 
@@ -31,9 +31,7 @@ const ACTIONS = {
     tour: () => startTourById('overview'),
     palette: () => openPalette(),
     howto: () => openPalette('how '),
-    tutorial: () => openTutorialProject(),
-    'tutorial-page': () => openPageTutorial(),
-    'tutorial-site': () => openSiteTutorial(),
+    tutorial: () => openTutorial(), // the default type's (tutorial-<type>: that type's, below)
     'tutorial-menu': () => tutorialMenu(),
     shortcuts: () => openShortcuts(),
     glfile: () => toggleGlInspector(),
@@ -46,16 +44,14 @@ function tutorialMenu() {
     const btn = document.querySelector('[data-action="help"][data-arg="tutorial-menu"]');
     const r = btn ? btn.getBoundingClientRect() : { left: 40, bottom: 120 };
     // after this click is done (a click elsewhere closes the menu)
-    setTimeout(() => openMenu({ x: r.left, y: r.bottom + 4 }, [
-        { icon: '▭', label: 'Slides: a presentation', run: () => openTutorialProject() },
-        { icon: '▯', label: 'A page', run: () => openPageTutorial() },
-        { icon: '⧉', label: 'A site', run: () => openSiteTutorial() },
-    ]), 0);
+    setTimeout(() => openMenu({ x: r.left, y: r.bottom + 4 },
+        tutorials().map(t => ({ icon: t.icon, label: t.label, run: () => openTutorial(t.type) }))), 0);
 }
 
 /** Runs a help entry by name (the menu, the welcome screen's Tutorial button). */
 export function runHelp(name) {
     if (ACTIONS[name]) ACTIONS[name]();
+    else if (/^tutorial-/.test(name)) openTutorial(name.slice('tutorial-'.length));
 }
 
 // ---------- the keyboard shortcuts dialog ----------

@@ -14,6 +14,7 @@
 
 import { elementTexts } from './citations.js';
 import { forEachElementDeep } from './state.js';
+import { placeName } from './gl/doctypes.js';
 
 /** What a target is: { kind: 'url' | 'file' | 'anchor', file, anchor } (null: empty). */
 export function parseLink(target) {
@@ -34,6 +35,15 @@ export function exportHref(target) {
     if (l.kind !== 'file') return String(target).trim();
     const file = l.file.replace(/\.gl$/i, '.html');
     return l.anchor ? `${file}#${encodeURIComponent(l.anchor)}` : file;
+}
+
+/** File `path` as named from folder `folder`: how a file there links to it (talks/talk.gl, ../other/x.gl). */
+export function relativePath(folder, path) {
+    const f = resolveLinkPath('', folder).split('/').filter(Boolean);
+    const p = resolveLinkPath('', path).split('/').filter(Boolean);
+    let i = 0;
+    while (i < f.length && i < p.length - 1 && f[i] === p[i]) i++;
+    return [...f.slice(i).map(() => '..'), ...p.slice(i)].join('/');
 }
 
 /** A file target's path from the folder of the file that links it (a/../b.gl -> b.gl). */
@@ -63,7 +73,7 @@ export function textLinks(text) {
 export function projectLinks(p) {
     const out = [];
     (p.slides || []).forEach((page, i) => {
-        const where = p.docType === 'page' ? 'the page' : `slide ${i + 1}${page.title ? ` (${page.title})` : ''}`;
+        const where = placeName(p.docType, i, page.title);
         forEachElementDeep(page.elements, el => { if (el.link) out.push({ target: el.link, page: i, where }); });
         (page.elements || []).forEach(el => elementTexts(el, new Set(), [], p).forEach(text => {
             textLinks(text).forEach(target => out.push({ target, page: i, where }));

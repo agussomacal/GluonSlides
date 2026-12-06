@@ -8,6 +8,7 @@ import { createProject, setMacros, setBibliography } from './project.js';
 import { missingCitationKeys } from '../core/citations.js';
 import { escapeHtml } from '../core/render.js';
 import { loadPrefs, defaultProjectFolder, rememberProjectFolder } from '../core/prefs.js';
+import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,14 +31,15 @@ function setNewProjectFolder(folder) {
     $('new-project-folder').textContent = folder || 'No folder selected';
 }
 
-/** The kind of document being created (core/gl/doctypes.js): 'slides', 'page' or 'site'. */
-let newProjectType = 'slides';
+/** The kind of document being created (a type's name: core/gl/doctypes.js). */
+let newProjectType = DEFAULT_DOC_TYPE;
 
-export function showNewProjectModal(type = 'slides') {
-    const kinds = { slides: ['New Slides', 'My Presentation'], page: ['New Page', 'My Page'], site: ['New Site', 'My Site'] };
-    newProjectType = kinds[type] ? type : 'slides';
-    $('new-project-title').textContent = kinds[newProjectType][0];
-    $('new-project-name').placeholder = kinds[newProjectType][1];
+export function showNewProjectModal(type = DEFAULT_DOC_TYPE) {
+    const t = getDocType(type) || getDocType(DEFAULT_DOC_TYPE);
+    newProjectType = t.name;
+    const kind = (t.kind || t.label).replace(/^./, c => c.toUpperCase());
+    $('new-project-title').textContent = `New ${kind}`;
+    $('new-project-name').placeholder = `My ${kind}`;
     $('new-project-name').value = '';
     $('new-project-error').textContent = '';
     $('new-project-create-btn').disabled = true;

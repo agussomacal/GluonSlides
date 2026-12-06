@@ -1,4 +1,4 @@
-// Help (ui/help.js, ui/tour.js, ui/tutorial.js, core/shortcuts.js): the
+// Help (ui/help.js, ui/tour.js, types/slides/tutorial.js, core/shortcuts.js): the
 // tutorial presentation opens (from the start screen's Tutorial menu)
 // and is a valid project; the ? menu (a tutorial per kind of file); the
 // keyboard shortcuts dialog changes a shortcut (and the key works, the

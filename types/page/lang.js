@@ -39,6 +39,11 @@ export function pageHeight(project) {
 export const PageType = {
     name: 'page',
     label: 'page',
+    noun: 'page',
+    kind: 'page', icon: '▯', words: ['document', 'post', 'scroll'],
+    onePage: true, // one page per file: its title is the file's
+    can: { preview: true, pdf: true, folder: true, reflow: true },
+    newFile: (name) => ({ slides: [{ id: 1, title: name, elements: [] }], slideWidth: 1200 }),
     container: 'page', // in messages: "appears before any .page"
     containers: ['page'],
     directives: ['page'],

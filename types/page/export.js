@@ -1,5 +1,5 @@
 // ============================================================
-// export/page.js — A page document (types/page/) as one HTML file: the
+// types/page/export.js — A page exported (export/doctypes.js): one HTML file, the
 // page as wide as the reader's window (scaled down when narrower than
 // it, never up), its objects as in the editor; narrower than a phone's
 // limit (core/reflow.js NARROW.below), laid out again for it (its rows
@@ -9,19 +9,22 @@
 // animations start then); in a scroll stepper (core/stepper.js) at its
 // steps, as the reader scrolls through it (hidden again going back), its
 // variables following the scrolling, what it holds pinned if it says so.
-// Called by export/html.js getExportHtmlString.
+// What every type shares (math, fonts, the versions' menu, the live
+// script) comes from export/html.js; a site's menu (nav) from the site.
 // ============================================================
 
-import { escapeHtml, exportElementMarkup } from '../core/render.js';
-import { elementStep, elementUntil } from '../core/steps.js';
-import { stepperOf } from '../core/stepper.js';
-import { withSlideContext, invalidateNumbering } from '../core/fields.js';
-import { applyFormulas, syncThemeColors } from '../core/bindings.js';
-import { startingVariables } from '../core/variables.js';
-import { state, applyDocumentSize } from '../core/state.js';
-import { linksScript } from './links.js';
-import { narrowLayout, NARROW } from '../core/reflow.js';
-import { withEachCombo, mergeVariants, comboKey } from './versions.js';
+import { escapeHtml, exportElementMarkup } from '../../core/render.js';
+import { elementStep, elementUntil } from '../../core/steps.js';
+import { stepperOf } from '../../core/stepper.js';
+import { withSlideContext, invalidateNumbering } from '../../core/fields.js';
+import { applyFormulas, syncThemeColors } from '../../core/bindings.js';
+import { startingVariables } from '../../core/variables.js';
+import { state, applyDocumentSize } from '../../core/state.js';
+import { linksScript } from '../../export/links.js';
+import { narrowLayout, NARROW } from '../../core/reflow.js';
+import { withEachCombo, mergeVariants, comboKey } from '../../export/versions.js';
+import { registerDocExport } from '../../export/doctypes.js';
+import { langTitles } from '../../core/gl/versions.js';
 
 /** The page's markup: its objects, those that appear on scrolling marked data-step. */
 export function pageMarkup(p) {
@@ -180,7 +183,7 @@ ${steppersScript}<\/script>`;
  * the sliders' and animations' engine (export/html.js).
  */
 /**
- * A site's menu (core/site.js siteNav) around the page: { top, side,
+ * A site's menu (types/site/site.js siteNav) around the page: { top, side,
  * bottom } markup.
  *   top    tabs, a group's pages in a dropdown (opened on hover or when
  *          focused: no script); ☰ on a narrow screen
@@ -255,7 +258,7 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
             .gl-off { display: none !important; } /* hidden by its condition (visible:"=…") */
             .gl-colorkey .gl-key.off { opacity: 0.35; text-decoration: line-through; }
             .gl-colorkey .gl-key.off .gl-key-swatch { filter: grayscale(1); }
-            /* a site's menu (core/site.js siteNav): tabs on top, or a list on the side */
+            /* a site's menu (types/site/site.js siteNav): tabs on top, or a list on the side */
             .gl-site-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 8px 20px; background: ${bar}; color: ${ink}; font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
             .gl-site-nav a, .gl-site-side a { color: inherit; text-decoration: none; padding: 4px 8px; border-radius: 4px; }
             .gl-site-nav a:hover, .gl-site-side a:hover, .gl-site-tab:hover { background: rgba(127, 127, 127, 0.15); }
@@ -303,3 +306,15 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
         </style></head><body class="gluon-page${nav.side ? ' gl-has-side' : ''}">${nav.top}${nav.side}<main class="gl-site-main"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>${nav.bottom}</main>
         ${menu.markup}${menu.script}${pageScript({ ...p, slideHeight: firstHeight }, narrow, layouts)}${linksScript()}${liveJs}</body></html>`;
 }
+
+registerDocExport('page', {
+    html: (p, shared, opts) => pageHtml(p, {
+        styles: shared.styles,
+        versions: { list: shared.list, menu: shared.menu },
+        liveScript: shared.liveScript,
+        site: opts.site, // part of a site: its menu
+    }),
+    // in a site's menu: the page's own title (in each language)
+    menuTitle: (p) => (p.slides[0] && p.slides[0].title) || null,
+    menuTitles: (p) => (p.slides[0] ? langTitles(p.slides[0]) : {}),
+});

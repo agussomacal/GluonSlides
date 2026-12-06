@@ -7,6 +7,20 @@
 // ============================================================
 
 import { registerDocEditor } from '../../../editor/docEditor.js';
+import { source } from './source.js';
+import { tours } from './tours.js';
+import { TUTORIAL_GL, TUTORIAL_SAMPLE, TUTORIAL_BIB } from '../tutorial.js';
+
+/** Help → Tutorial: slides (editor/docEditor.js tutorial). */
+const tutorial = {
+    label: 'Slides: a presentation', icon: '▭', name: 'GluonSlides tutorial',
+    folderFiles: { 'runs.csv': TUTORIAL_SAMPLE },
+    // the "Try it" slide names the folder its CSV is in
+    text: (folder) => TUTORIAL_GL.replace('SAMPLE_FOLDER', () => (folder
+        ? `\`${folder}\``
+        : '*(in the app: the tutorial opened in the desktop app makes this folder)*')),
+    bib: TUTORIAL_BIB,
+};
 import {
     renderSidebar, updateThumbnailLive, fitThumbnails, selectSlide, navigateSlideByArrow,
     extendSlideSelectionByArrow, deleteSelectedSlides, updateSlideThumbSelectionUI, addSlide,
@@ -23,6 +37,14 @@ import { state } from '../../../core/state.js';
 const notOnMaster = (fn) => (...args) => (session.editingMasterIndex !== null ? false : fn(...args));
 
 registerDocEditor('slides', {
+    source,
+    tours,
+    // the search box (ui/palette.js): each slide, Enter goes there
+    paletteEntries: () => state.slides.map((s, i) => ({
+        kind: 'Slide', icon: '▭', title: s.title || `Slide ${i + 1}`, hint: `slide ${i + 1}`, keywords: [String(i + 1)],
+        run: () => selectSlide(i),
+    })),
+    tutorial,
     renderSidebar(list) {
         const heading = document.querySelector('.sidebar-header h3');
         if (heading) heading.textContent = 'Slide Name';

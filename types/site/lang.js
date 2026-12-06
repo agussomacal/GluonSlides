@@ -12,7 +12,7 @@
 //
 // The pages stay complete files (each opens, edits and exports on its
 // own); the site adds what concerns them together: one build of all of
-// them, and a menu on each exported page (core/site.js, export/site.js,
+// them, and a menu on each exported page (types/site/site.js, types/site/export.js,
 // export/bundle.js). A section is a group of pages: a tab with a
 // dropdown in the top menu, a heading in the side menu. .menu says
 // where the menu goes: place:top (tabs, the default: not written),
@@ -35,6 +35,11 @@ import { readNameBlocks, nameBlockLines } from '../../core/gl/versions.js';
 export const SiteType = {
     name: 'site',
     label: 'site',
+    noun: 'file',
+    kind: 'site', icon: '⧉', words: ['website', 'pages', 'menu'],
+    can: { preview: true, folder: true }, // no PDF: its pages each have theirs
+    keeps: ['site'], // what it holds besides the format's (its list of files)
+    newFile: () => ({ slides: [], site: { menu: { place: 'top' }, items: [] } }),
     container: 'entry', // in messages
     containers: [],
     directives: ['menu', 'home', 'section', 'entry'],

@@ -1,18 +1,19 @@
 // ============================================================
-// export/site.js — A site (types/site/) exported: each of its files
+// types/site/export.js — A site exported (export/doctypes.js): each of its files
 // (home first, then its entries) exported as when exported alone, a page
-// with the site's menu (core/site.js siteNav), all in one folder next to
+// with the site's menu (types/site/site.js siteNav), all in one folder next to
 // the site's file (site.gl -> site_html/: index.html the home page, the
-// others by name, core/site.js siteFolderFiles), the addresses between
+// others by name, types/site/site.js siteFolderFiles), the addresses between
 // them rewritten to their places there (the menu, links, buttons), so the
 // folder goes online or to someone as it is. Used by the build
 // (compile.js: `gluonslides build site.gl --files`) and the app's Export
 // HTML (a folder of files).
 // ============================================================
 
-import { siteFiles, siteOutput, siteNav, siteFolderName, siteFolderFiles, langTitles } from '../core/site.js';
-import { resolveLinkPath, checkLinks } from '../core/links.js';
-import { getExportHtmlString } from './html.js';
+import { siteFiles, siteOutput, siteNav, siteFolderName, siteFolderFiles } from './site.js';
+import { registerDocExport, menuTitle, menuTitles } from '../../export/doctypes.js';
+import { resolveLinkPath, checkLinks } from '../../core/links.js';
+import { getExportHtmlString } from '../../export/html.js';
 
 /**
  * The site's files as HTML: { folder, files: [{ file, path, html }],
@@ -37,11 +38,9 @@ export async function buildSite(site, { load, prepare = async () => {}, readFile
             warnings.push(`${e.file}: ${err.message || err}`);
         }
     }
-    const titleOf = (file) => {
-        const p = projects.get(file);
-        return p ? (p.docType === 'page' && p.slides[0] && p.slides[0].title) || p.projectName || null : null;
-    };
-    const titlesOf = (file) => { const p = projects.get(file); return p && p.docType === 'page' && p.slides[0] ? langTitles(p.slides[0]) : {}; };
+    // in the menu: each file's title (its type's: a page's own title), in each language
+    const titleOf = (file) => (projects.has(file) ? menuTitle(projects.get(file)) : null);
+    const titlesOf = (file) => (projects.has(file) ? menuTitles(projects.get(file)) : {});
     const base = site.projectFolder || '/_/_/_/_/_/site';
     const folder = resolveLinkPath(base, siteFolderName(site));
     const names = siteFolderFiles(site.site);
@@ -71,3 +70,10 @@ export async function buildSite(site, { load, prepare = async () => {}, readFile
     }
     return { folder, files, warnings };
 }
+
+registerDocExport('site', {
+    // no HTML of its own: its files each have theirs, with its menu
+    files: (p) => siteFiles(p.site),
+    nav: (p, file, titleOf, titlesOf) => siteNav(p, file, titleOf, titlesOf),
+    folder: (p, ctx) => buildSite(p, ctx),
+});

@@ -36,6 +36,7 @@
 //   combos(values)                       every combination: [{ name: value }]
 //   comboKey(combo)                      'lang=fr&audience=expert'
 //   withChoice(project, choice, fn)      fn() with the project shown in a version
+//   langTitles(holder)                   a name's translations: { fr: … } (a page's title, a site's menu)
 //   toReview(block, piece) / setReview(block, piece, on)
 //                                        a machine translation not yet revised
 //
@@ -470,4 +471,11 @@ export function notesIn(notes, choice) {
 export function slideIn(slide, choice) {
     const v = inVersion(slide, choice);
     return { title: v.title, hidden: Boolean(v._versionHidden) };
+}
+
+/** A name's translations (its ::lang:… {Title} blocks): { fr: 'Comment…' }. */
+export function langTitles(holder) {
+    const out = {};
+    ((holder && holder.versions) || []).forEach(b => { if (b.name === 'lang' && b.params && b.params.title !== undefined) out[b.value] = b.params.title; });
+    return out;
 }

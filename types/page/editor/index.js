@@ -19,6 +19,9 @@ import { elementStep, elementUntil } from '../../../core/steps.js';
 import { stepperOf, stepperSteps } from '../../../core/stepper.js';
 import { setSelectedElementIndices, getSelectedElementIndices } from '../../../editor-core/session.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
+import { source } from './source.js';
+import { tours } from './tours.js';
+import { PAGE_TUTORIAL_GL } from '../tutorial.js';
 import { renderEditor, fitCanvas as refit } from '../../../editor/editor.js';
 import { getGridSvgDataUri } from '../../../editor/projectChrome.js';
 import { NARROW } from '../../../core/reflow.js';
@@ -251,6 +254,15 @@ function showElement(el) {
 }
 
 registerDocEditor('page', {
+    source,
+    tours,
+    // the search box (ui/palette.js): its headings (texts starting with #), as the outline lists them
+    paletteEntries: () => (state.slides[0] && state.slides[0].elements || []).flatMap((el, i) => {
+        const m = el.type === 'text' && /^\s*#{1,6}\s+(.+)/.exec(String(el.content || '').split('\n')[0]);
+        return m ? [{ kind: 'Object', icon: '§', title: m[1].replace(/[*_`]/g, '').trim(), hint: 'heading', keywords: ['heading', 'section'],
+            run: () => { setSelectedElementIndices([i], i); renderEditor(); showElement(el); } }] : [];
+    }),
+    tutorial: { label: 'A page', icon: '▯', name: 'Page tutorial', folderFiles: {}, text: () => PAGE_TUTORIAL_GL },
     showElement,
     renderSidebar,
     refreshCurrentPage: redrawMinimap,

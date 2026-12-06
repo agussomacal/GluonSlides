@@ -7,6 +7,7 @@
 
 import { ElementRegistry } from '../core/registry.js';
 import { escapeHtml } from '../core/render.js';
+import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
 
 // Toolbar order and labels for categories with several entries.
 // Unknown categories are appended after these, in registration order.
@@ -31,7 +32,7 @@ function entriesByCategory() {
     ElementRegistry.types()
         .filter(def => def.toolbar !== false)
         // a type for some kinds of document only (a page's scroll stepper)
-        .filter(def => !def.docTypes || def.docTypes.includes(document.body.dataset.docType || 'slides'))
+        .filter(def => !def.docTypes || def.docTypes.includes(document.body.dataset.docType || DEFAULT_DOC_TYPE))
         .forEach(def => {
             // A variant may sit in another category than its type
             // (e.g. closed paths under Shapes).

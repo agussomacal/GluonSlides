@@ -1,4 +1,4 @@
-// A page's scroll stepper (elements/stepper, core/stepper.js, export/page.js):
+// A page's scroll stepper (elements/stepper, core/stepper.js, types/page/export.js):
 // offered on pages only; a band with a mark per step on the canvas; the
 // objects in it shown at their steps (Appears at step / Until step), and
 // hidden again scrolling back, on the published page; its lines moving

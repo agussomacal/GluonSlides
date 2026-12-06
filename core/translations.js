@@ -27,6 +27,7 @@ import { declaredVersions, applyingBlocks, splitNotes, toReview, setReview, comb
 import { versionView, versionKeyOwner, bodySpec, WORDS_PARAMS, flushVersionEdits } from './versionView.js';
 import { slideTitle, setSlideTitle, sectionTitle, setSectionTitle, slideNotes, setSlideNotes, nameReview, setNameReview, notesReview, setNotesReview } from './versionTexts.js';
 import { elementLang } from './gl/elements.js';
+import { getDocType } from './gl/doctypes.js';
 
 /** The languages (the lang version's values; [] without one). */
 export function languages(p = state) {
@@ -86,7 +87,7 @@ export function translationEntries(p = state) {
     const base = langs[0];
     const ctxs = contexts(p);
     const entries = [];
-    const page = p.docType === 'page';
+    const page = Boolean((getDocType(p.docType) || {}).onePage); // one page: 'Page · Title', not 'Slide 3 · Name'
 
     // a row per context where the piece has words of its own (its source differs from the defaults')
     const add = (row, sourceIn) => {
@@ -109,7 +110,8 @@ export function translationEntries(p = state) {
     };
 
     (p.slides || []).forEach((slide, index) => {
-        const at = page ? 'Page' : `Slide ${index + 1}`;
+        const noun = ((getDocType(p.docType) || {}).noun || 'page').replace(/^./, c => c.toUpperCase());
+        const at = page ? noun : `${noun} ${index + 1}`;
         // its name
         add({
             key: `s:${slide.id}|title`, where: `${at} · ${page ? 'Title' : 'Name'}`, slideIndex: index, elementId: null,

@@ -28,6 +28,7 @@ import { attachFormulaInput } from './ui/formulaField.js';
 // Side-effectful import: each element module self-registers.
 import './elements/index.js';
 import './types/index.js'; // the document types (.project … type:slides)
+import './types/exports.js'; // how each is exported (export/doctypes.js)
 import { startFigureSync } from './elements/figure/figure.js';
 import { initFileDrop } from './editor/fileDrop.js';
 import { startTableSync } from './elements/table/table.js';

@@ -35,7 +35,7 @@ function glFiles(dir) {
 }
 const files = {};
 for (const p of [...glFiles(FIXTURES_DIR), ...glFiles(join(REPO_DIR, 'tests', 'golden', 'decks'))]) files[relative(REPO_DIR, p)] = readFileSync(p, 'utf-8');
-files['ui/tutorial.js'] = (await imp('ui/tutorial.js')).TUTORIAL_GL;
+files['types/slides/tutorial.js'] = (await imp('types/slides/tutorial.js')).TUTORIAL_GL;
 files['ui/example.js'] = (await imp('ui/example.js')).EXAMPLE_GL;
 
 function roundTrip(m, text) {

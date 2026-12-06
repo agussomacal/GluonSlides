@@ -50,9 +50,24 @@
 //   panelEvent(e, el)          a change or click in the panel not handled
 //                              by the editor (slides: its layout); true
 //                              to redraw
+//   tutorial                   Help → Tutorial (ui/project.js openTutorial):
+//                              { label, icon, name, text(folder), bib?,
+//                              folderFiles? (a temporary folder with them;
+//                              text gets its path) } — a project opened in
+//                              a tab, not saved; or { files, open, opened }:
+//                              files written in a temporary folder, `open`
+//                              opened (a site), `opened` then shown
+//   tours                      its "Show me how" tours (ui/tours.js)
+//   paletteEntries()           more of what the search box finds
+//                              (ui/palette.js entries: slides, headings)
+//   source                     its lines in the source view: a code-editor
+//                              provider without a name ({ directives,
+//                              complete, definition }: code-editor/
+//                              providers.js), asked in a file of the type
 // ============================================================
 
 import { state } from '../core/state.js';
+import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
 
 const editors = new Map();
 
@@ -62,9 +77,19 @@ export function registerDocEditor(type, parts) {
     editors.set(type, parts);
 }
 
+/** The editor parts of type `type` ({} for a type that has none). */
+export function editorOf(type) {
+    return editors.get(type) || {};
+}
+
+/** The types with editor parts, in the order they registered: [[type, parts]]. */
+export function docEditors() {
+    return [...editors.entries()];
+}
+
 /** The open document's editor parts ({} for a type that has none). */
 export function docEditor() {
-    return editors.get(state.docType || 'slides') || {};
+    return editors.get(state.docType || DEFAULT_DOC_TYPE) || {};
 }
 
 /** Calls part `name` of the open document's type if it has it (undefined otherwise). */

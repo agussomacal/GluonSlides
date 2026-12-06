@@ -14,16 +14,18 @@
 // folder: figures, bibliography, fonts) and add it; Add existing… picks
 // one. With nothing selected the pane sets the menu (tabs on top, a
 // list on the side, none). The site file keeps the lines
-// (types/site/lang.js); core/site.js edits them.
+// (types/site/lang.js); types/site/site.js edits them.
 // ============================================================
 
 import { state, pyApi } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/render.js';
 import { resolveLinkPath } from '../../../core/links.js';
-import { siteRelative, moveItem, setHome, sectionAt, moveToSection, sectionNames, menuPlace } from '../../../core/site.js';
+import { siteRelative, moveItem, setHome, sectionAt, moveToSection, sectionNames, menuPlace } from '../site.js';
 import { newProjectText } from '../../../core/project.js';
 import { markDirty, flashSaveIndicator } from '../../../editor-core/saving.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
+import { source } from './source.js';
+import { SITE_TUTORIAL_FILES } from '../tutorial.js';
 import { renderEditor } from '../../../editor/editor.js';
 import { openMenu } from '../../../editor/inspector/contextMenu.js';
 import { copyLinkTo } from '../../../editor/linkClipboard.js';
@@ -422,6 +424,12 @@ pane?.addEventListener('keydown', (e) => {
 });
 
 registerDocEditor('site', {
+    source,
+    // a site is made of files: written in a temporary folder, site.gl opened
+    tutorial: {
+        label: 'A site', icon: '⧉', files: SITE_TUTORIAL_FILES, open: 'site.gl',
+        opened: 'Site tutorial: double-click "Start here" to open it',
+    },
     renderSidebar,
     beforeCanvas,
     fitCanvas: () => true, // no canvas

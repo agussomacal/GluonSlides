@@ -1,5 +1,5 @@
-// A site in several languages (types/site/lang.js, core/site.js,
-// export/page.js, export/versions.js): its menu's titles translated in the
+// A site in several languages (types/site/lang.js, types/site/site.js,
+// types/page/export.js, export/versions.js): its menu's titles translated in the
 // site's file (::lang:fr {…} under .entry / .section), an entry without a
 // title of its own showing its page's translated title; built for real
 // (app.py build: one file), the menu shown in the reader's language, and

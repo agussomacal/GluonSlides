@@ -9,6 +9,7 @@
 // too: one PDF per version ticked (exportPdfChoice).
 // ============================================================
 
+import { docCan } from '../core/gl/doctypes.js';
 import { state } from '../core/state.js';
 import { projectExportHtml, projectExportPdf } from '../export/index.js';
 import { openMenu } from '../editor/inspector/contextMenu.js';
@@ -18,7 +19,7 @@ import { languageName } from '../core/languages.js';
 
 export function exportHtmlChoice() {
     if (declaredVersions(state).length) return askHtmlVersions();
-    if (!['page', 'site'].includes(state.docType)) return projectExportHtml();
+    if (!docCan(state.docType, 'folder')) return projectExportHtml();
     const btn = document.querySelector('[data-action="export-html"]');
     const r = btn ? btn.getBoundingClientRect() : { left: 20, top: window.innerHeight - 120 };
     // after this click is done (a click elsewhere closes the menu)
@@ -81,7 +82,7 @@ function askVersions({ title, intro, initial, buttons, onGo }) {
 
 /** HTML with versions: which values the file holds (all at first); a page or site: one file or a folder. */
 function askHtmlVersions() {
-    const folder = ['page', 'site'].includes(state.docType);
+    const folder = docCan(state.docType, 'folder');
     askVersions({
         title: 'Export HTML',
         intro: 'Which versions the file holds. With more than one, the reader chooses at the top right (in the language of their browser at first); with one, the file is in it.',

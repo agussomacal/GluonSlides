@@ -23,13 +23,16 @@ import { declaredVersions } from '../core/gl/versions.js';
 import { session, setSelectedElementIndices } from '../editor-core/session.js';
 import { toolbarEntries } from '../editor/toolbar.js';
 import { addElement, renderEditor } from '../editor/editor.js';
-import { pageHook } from '../editor/docEditor.js';
+import { pageHook, docEditor } from '../editor/docEditor.js';
+import { DEFAULT_DOC_TYPE, docCan, docTypes, getDocType } from '../core/gl/doctypes.js';
+import { tutorials } from './project.js';
 import { goToNamed } from '../editor/links.js';
 import { addPaletteSource } from './palette.js';
 import { allTours, startTourById } from './tours.js';
 
 const editorOpen = () => document.getElementById('editor-view')?.classList.contains('active');
-const docType = () => state.docType || 'slides';
+const docType = () => state.docType || DEFAULT_DOC_TYPE;
+const can = (what) => docCan(docType(), what);
 const selected = () => (session.selectedElementIndices || []).length;
 const keysHint = (id) => (keysFor(id)[0] ? display(keysFor(id)[0]) : '');
 
@@ -97,7 +100,7 @@ const SHORTCUT_WHEN = {
     group: () => selected() > 1, ungroup: () => selected() > 0, lock: () => selected() > 0,
     forward: () => selected() > 0, backward: () => selected() > 0, front: () => selected() > 0, back: () => selected() > 0,
     delete: () => selected() > 0,
-    presentStart: () => docType() === 'slides', presentHere: () => docType() === 'slides',
+    presentStart: () => can('present'), presentHere: () => can('present'),
     shortcuts: () => true,
 };
 const SKIP = new Set(['cut', 'copy', 'paste', 'palette', 'nextTab', 'prevTab']);
@@ -113,27 +116,22 @@ let runAction = () => {};
 // the window's buttons (main.js's actions), when they apply
 function actionEntries() {
     const open = editorOpen();
-    const type = docType();
     const hasLang = declaredVersions(state).some(v => v.name === 'lang');
     const a = (when, icon, title, action, arg, keywords = [], hint = '') => (when ? [{ kind: 'Command', icon, title, hint, keywords, run: () => runAction(action, arg) }] : []);
     return [
-        ...a(open && type === 'slides', '▶', 'Present', 'present', null, ['slideshow', 'play', 'full screen', 'start'], keysHint('presentHere')),
-        ...a(open && type === 'slides', '🗒', 'Presenter view', 'present-presenter', null, ['notes', 'speaker', 'timer']),
-        ...a(open && type !== 'slides', '▶', 'Preview', 'preview', null, ['phone', 'tablet', 'mobile', 'see', 'browser']),
+        ...a(open && can('present'), '▶', 'Present', 'present', null, ['slideshow', 'play', 'full screen', 'start'], keysHint('presentHere')),
+        ...a(open && can('present'), '🗒', 'Presenter view', 'present-presenter', null, ['notes', 'speaker', 'timer']),
+        ...a(open && can('preview'), '▶', 'Preview', 'preview', null, ['phone', 'tablet', 'mobile', 'see', 'browser']),
         ...a(open, '⟨⟩', 'Export HTML', 'export-html', null, ['html', 'web', 'share', 'publish', 'save as']),
-        ...a(open && type !== 'site', '📄', 'Export PDF', 'export-pdf', null, ['pdf', 'print', 'share', 'save as']),
+        ...a(open && can('pdf'), '📄', 'Export PDF', 'export-pdf', null, ['pdf', 'print', 'share', 'save as']),
         ...a(open, '🌙', 'Night mode (dark / light)', 'toggle-dark-mode', null, ['dark', 'light', 'theme']),
         ...a(open && selected() > 0, '🧩', 'Make a macro of the selection', 'make-macro', null, ['macro', 'reuse', 'component']),
         ...a(open && hasLang, '🌐', 'Translations', 'open-translations', null, ['language', 'translate', 'missing', 'csv'], ''),
         ...a(open, '🏠', 'Back to Home', 'go-home', null, ['home', 'start', 'recent', 'close']),
-        ...a(true, '▭', 'New presentation', 'new-project', 'slides', ['new', 'create', 'slides', 'deck', 'talk']),
-        ...a(true, '▯', 'New page', 'new-project', 'page', ['new', 'create', 'page', 'document', 'post']),
-        ...a(true, '⧉', 'New site', 'new-project', 'site', ['new', 'create', 'site', 'website', 'pages']),
+        ...docTypes().flatMap(t => a(true, t.icon || '+', `New ${t.kind || t.label}`, 'new-project', t.name, ['new', 'create', t.name, ...(t.words || [])])),
         ...a(true, '📂', 'Open a project…', 'open-project', null, ['open', 'file', 'load']),
         ...a(true, '📥', 'Import a talk (Beamer, PowerPoint, PDF…)', 'import-talk', null, ['import', 'beamer', 'pptx', 'powerpoint', 'slidev', 'pdf', 'latex']),
-        ...a(true, '🎓', 'Tutorial: slides', 'help', 'tutorial', ['learn', 'tutorial', 'help', 'example']),
-        ...a(true, '🎓', 'Tutorial: a page', 'help', 'tutorial-page', ['learn', 'tutorial', 'help']),
-        ...a(true, '🎓', 'Tutorial: a site', 'help', 'tutorial-site', ['learn', 'tutorial', 'help']),
+        ...tutorials().flatMap(({ type }) => { const t = getDocType(type) || {}; return a(true, '🎓', `Tutorial: a ${t.kind || type}`, 'help', `tutorial-${type}`, ['learn', 'tutorial', 'help', 'example', type, ...(t.words || [])]); }),
         ...a(true, '📘', 'Gluon format reference', 'help', 'format', ['format', 'syntax', 'reference', 'docs', 'help']),
         ...a(true, '📖', 'User guide', 'help', 'guide', ['guide', 'manual', 'docs', 'help']),
     ];
@@ -153,25 +151,20 @@ function placeEntries() {
 
 // ---------- what is in the file ----------
 
-function slideEntries() {
-    if (!editorOpen() || docType() !== 'slides') return [];
-    return state.slides.map((s, i) => ({
-        kind: 'Slide', icon: '▭', title: s.title || `Slide ${i + 1}`, hint: `slide ${i + 1}`, keywords: [String(i + 1)],
-        run: () => { pageHook('goToPage', i); renderEditor(); },
-    }));
+// the type's own (slides: each slide; a page: its headings): its editor's paletteEntries part
+function typeEntries() {
+    if (!editorOpen()) return [];
+    const fn = docEditor().paletteEntries;
+    return typeof fn === 'function' ? fn() || [] : [];
 }
 
 function objectEntries() {
     if (!editorOpen()) return [];
     const out = [];
+    const type = getDocType(docType()) || {};
     state.slides.forEach((slide, page) => {
         forEachElementDeep(slide.elements || [], (el) => {
-            if (el.name) out.push({ kind: 'Object', icon: '◎', title: String(el.name), hint: `${el.type}${docType() === 'slides' ? ` · slide ${page + 1}` : ''}`, keywords: [el.type], run: () => goToNamed(String(el.name)) });
-        });
-        // a page's headings (texts starting with #), as its outline lists them
-        if (docType() === 'page') (slide.elements || []).forEach((el, i) => {
-            const m = el.type === 'text' && /^\s*#{1,6}\s+(.+)/.exec(String(el.content || '').split('\n')[0]);
-            if (m) out.push({ kind: 'Object', icon: '§', title: m[1].replace(/[*_`]/g, '').trim(), hint: 'heading', keywords: ['heading', 'section'], run: () => { pageHook('goToPage', page); setSelectedElementIndices([i], i); renderEditor(); pageHook('showElement', el); } });
+            if (el.name) out.push({ kind: 'Object', icon: '◎', title: String(el.name), hint: `${el.type}${type.onePage ? '' : ` · ${type.noun || 'page'} ${page + 1}`}`, keywords: [el.type], run: () => goToNamed(String(el.name)) });
         });
     });
     return out;
@@ -200,5 +193,5 @@ function variableEntries() {
 /** Installs the sources; `runAction(name, arg)` runs one of the window's buttons (main.js). */
 export function initPaletteSources({ runAction: run }) {
     runAction = run;
-    [addEntries, tourEntries, shortcutEntries, actionEntries, placeEntries, slideEntries, objectEntries, variableEntries].forEach(addPaletteSource);
+    [addEntries, tourEntries, shortcutEntries, actionEntries, placeEntries, typeEntries, objectEntries, variableEntries].forEach(addPaletteSource);
 }

@@ -2,7 +2,7 @@
 // elements/stepper/stepper.render.js — Drawing a scroll stepper: in the
 // editor a band down the page, a mark where each step starts, a tag
 // saying what it moves; nothing on the published page but an invisible
-// box the page's script measures (export/page.js). Pure.
+// box the page's script measures (types/page/export.js). Pure.
 // ============================================================
 
 import { escapeHtml } from '../../core/draw.js';

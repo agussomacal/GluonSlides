@@ -1,19 +1,15 @@
 // ============================================================
-// core/site.js — A site (types/site/): its pages in order, and the menu
+// types/site/site.js — A site: its pages in order, and the menu
 // each exported page gets (siteNav): the site's name linking home, the
 // sections and their pages, the page shown marked, previous and next.
 // Addresses are relative to the page they are on (a page in talks/
 // links ../method.html). No state, no DOM.
 // ============================================================
 
-import { resolveLinkPath } from './links.js';
+import { relativePath as siteRelative, resolveLinkPath } from '../../core/links.js';
+import { langTitles } from '../../core/gl/versions.js';
+export { siteRelative, langTitles }; // (types/site/editor names files with it)
 
-/** A name's translations (its ::lang:… {Title} blocks): { fr: 'Comment…' }. */
-export function langTitles(holder) {
-    const out = {};
-    ((holder && holder.versions) || []).forEach(b => { if (b.name === 'lang' && b.params && b.params.title !== undefined) out[b.value] = b.params.title; });
-    return out;
-}
 
 /** The site's files in order: home first, then its entries (each once): [{ file, title, section, home }]. */
 export function siteFiles(site) {
@@ -190,11 +186,3 @@ export function siteNav(siteProject, current, titleOf = () => null, titlesOf = (
     };
 }
 
-/** File `path` as a site at `folder` names it (relative: talks/talk.gl, ../other/x.gl). */
-export function siteRelative(folder, path) {
-    const f = resolveLinkPath('', folder).split('/').filter(Boolean);
-    const p = resolveLinkPath('', path).split('/').filter(Boolean);
-    let i = 0;
-    while (i < f.length && i < p.length - 1 && f[i] === p[i]) i++;
-    return [...f.slice(i).map(() => '..'), ...p.slice(i)].join('/');
-}

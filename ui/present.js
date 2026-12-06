@@ -18,6 +18,7 @@
 //   audience --api.audience_event--> 'gluon-remote' event here --> presenter frame
 // ============================================================
 
+import { docCan } from '../core/gl/doctypes.js';
 import { state, pyApi } from '../core/state.js';
 import { getExportHtmlString } from '../export/html.js';
 import { chosen } from '../core/gl/versions.js';
@@ -79,7 +80,7 @@ async function hasSecondScreen() {
  *              when a second screen is connected
  */
 export async function startPresentation({ fromStart = false, presenter } = {}) {
-    if (overlay || !state.slides.length || (state.docType || 'slides') !== 'slides') return; // only slides are presented
+    if (overlay || !state.slides.length || !docCan(state.docType, 'present')) return; // only slides are presented
     // A text box being typed in saves on blur.
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 

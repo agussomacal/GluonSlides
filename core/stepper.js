@@ -3,7 +3,7 @@
 // stretch of the page that counts steps as the reader scrolls through
 // it, and moves variables with it (its lines, as an animation's over
 // time: "k: 0.5 -> 4", "n = step"). Shared by the editor, the export
-// (export/page.js) and the phone layout (core/reflow.js). No DOM.
+// (types/page/export.js) and the phone layout (core/reflow.js). No DOM.
 //
 //   stepperOf(el, page)       the stepper an object is in (its top left
 //                             inside it; the smallest), or null
@@ -48,7 +48,7 @@ export function stepAt(st, p) {
     return Math.min(n, Math.max(1, Math.floor(Math.max(0, p) * n) + 1));
 }
 
-/** What the player is given (export/page.js, export/html.js). */
+/** What the player is given (types/page/export.js, export/html.js). */
 export function stepperSpec(st) {
     return { id: st.id, steps: stepperSteps(st), pin: st.pin === 'yes', tracks: st.tracks || '' };
 }

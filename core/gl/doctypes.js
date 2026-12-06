@@ -29,6 +29,20 @@
 //   size(project)  optional: a size that follows the content, { height }
 //                  (a page: down to its lowest object); kept in the
 //                  project's slideHeight (core/state.js applyDocumentSize)
+//
+// What the rest of the app asks a type instead of testing its name:
+//   noun           what one of its pages is called in messages ('slide')
+//   kind, icon, words  what a file of it is called ('presentation': New
+//                  presentation, a presentation), its icon, other words
+//                  for it (the search box)
+//   onePage        one page per file, whose title is the file's (a page)
+//   can            what it does: { present (full screen, click by click),
+//                  preview (▶ Preview, as exported), pdf, folder (Export
+//                  HTML asks: one file or a folder of files), reflow
+//                  (laid out again on a phone) }
+//   newFile(name)  a new file's own data: { slides, slideWidth, site… }
+//   keeps          the project's keys it holds besides the format's
+//                  (a site: ['site'], its list of files)
 // })
 // ============================================================
 
@@ -52,6 +66,19 @@ export function registerDocType(def) {
 export function getDocType(name) {
     const canonical = ALIASES.get(String(name || DEFAULT_DOC_TYPE));
     return canonical ? TYPES.get(canonical) : null;
+}
+
+/** What type `name` can do (its `can`; unknown: nothing). */
+export function docCan(name, what) {
+    const t = getDocType(name);
+    return Boolean(t && t.can && t.can[what]);
+}
+
+/** Where page `i` of a document of type `name` is, for messages: "slide 3 (Results)", "the page". */
+export function placeName(name, i, title = '') {
+    const t = getDocType(name) || {};
+    const noun = t.noun || 'page';
+    return t.onePage ? `the ${noun}` : `${noun} ${i + 1}${title ? ` (${title})` : ''}`;
 }
 
 export function docTypes() {

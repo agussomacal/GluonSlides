@@ -57,6 +57,7 @@ import { getGridSvgDataUri, updateDimensionsCSS, syncSlideSizeSelect, syncGridSi
 import { pageHook } from './docEditor.js';
 import { linkBadge, followLink } from './links.js';
 import { objectNames } from '../core/links.js';
+import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
 
 // Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
 registerFieldKind('color', ({ name, field, value, disabled }) =>
@@ -1498,7 +1499,7 @@ export function renderEditor() {
     updateAllConnectors(); // lines attached to shapes follow them (core/connectors.js)
     beginCitationPass();
     invalidateNumbering(); // slides may have changed: recount \slidenumber
-    document.body.dataset.docType = state.docType || 'slides'; // style.css: what each type shows
+    document.body.dataset.docType = state.docType || DEFAULT_DOC_TYPE; // style.css: what each type shows
     if (!state._baseWords) markOutdated(state); // opened, undone: the default's words as they are now (core/translations.js)
     syncMarkdownStyle(); // the project's headings (.markdown)
     renderVersionPickers(); // the version shown (editor/versionsUi.js)

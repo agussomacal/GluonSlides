@@ -12,7 +12,7 @@ import { fontExportWarning } from '../core/fonts.js';
 import { missingCitationKeys } from '../core/citations.js';
 import { loadProject, projectFromText } from '../core/project.js';
 import { installFontFaces } from '../core/fonts.js';
-import { buildSite } from './site.js';
+import { docExport } from './doctypes.js';
 import { buildBundle } from './bundle.js';
 import { resolveLinkPath } from '../core/links.js';
 
@@ -65,14 +65,14 @@ async function exportOneFile(api, exportOptions = {}) {
     api.open_file_with_system(res.path);
 }
 
-/** A site (types/site/): its pages, with the menu, in one folder next to the site's file (export/site.js); the home page opened. */
-async function exportSite(api, exportOptions = {}) {
+/** A type exported as a folder of files (a site: its pages, with the menu, next to its file: types/site/export.js); the first opened. */
+async function exportFolder(api, exportOptions = {}) {
     const read = async (file) => {
         const cut = file.lastIndexOf('/');
         const res = await api.load_text_file(file.slice(0, cut) || '/', file.slice(cut + 1)).catch(() => null);
         return res && res.success ? res.content : null;
     };
-    const { folder, files, warnings } = await buildSite(state, {
+    const { folder, files, warnings } = await docExport(state.docType).folder(state, {
         load: (path) => loadProject(path, api),
         prepare: async (p) => installFontFaces(p),
         readFile: read,
@@ -87,7 +87,7 @@ async function exportSite(api, exportOptions = {}) {
     }
     const notes = [...failed, ...warnings];
     const done = files.length - failed.length;
-    alert(`${done} page${done === 1 ? '' : 's'} exported to the folder ${folder.split('/').pop()} (next to the site's file): ${files.map(f => f.file).join(', ')}.${notes.length ? `\n\n${notes.join('\n')}` : ''}`);
+    alert(`${done} page${done === 1 ? '' : 's'} exported to the folder ${folder.split('/').pop()} (next to the ${state.docType}'s file): ${files.map(f => f.file).join(', ')}.${notes.length ? `\n\n${notes.join('\n')}` : ''}`);
     if (files[0] && !failed.length) api.open_file_with_system(files[0].path);
 }
 
@@ -119,7 +119,8 @@ export async function projectExportHtml({ files = false, versions = null } = {})
             alert('Please create or open a project folder first before exporting.');
             return;
         }
-        if (state.docType === 'site') return files ? exportSite(api, options) : exportOneFile(api, options);
+        // a type made of other files (a site): one file holding them, or a folder of them
+        if (docExport(state.docType).folder) return files ? exportFolder(api, options) : exportOneFile(api, options);
         if (!files) return exportOneFile(api, options);
         const htmlContent = await getExportHtmlString(options);
         const res = await api.save_text_file(state.projectFolder, exportFileName(), htmlContent);

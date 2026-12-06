@@ -14,7 +14,8 @@
 // ============================================================
 
 import { state, pyApi } from '../core/state.js';
-import { siteRelative } from '../core/site.js';
+import { relativePath } from '../core/links.js';
+import { getDocType } from '../core/gl/doctypes.js';
 import { objectNames } from '../core/links.js';
 import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 import { renderEditor, insertElement } from './editor.js';
@@ -46,7 +47,7 @@ export function pastedTarget(link = copied) {
     if (!link) return null;
     if (link.path === state.projectPath) return link.name ? `#${link.name}` : null;
     if (!state.projectFolder) return null;
-    const file = siteRelative(state.projectFolder, String(link.path).replace(/\\/g, '/'));
+    const file = relativePath(state.projectFolder, String(link.path).replace(/\\/g, '/'));
     return `${file}${link.name ? `#${link.name}` : ''}`;
 }
 
@@ -115,7 +116,7 @@ addCanvasMenuItems(({ el, at }) => {
         items.push({ icon: '🔗', label: 'Copy link to this object', run: () => {
             if (!state.projectPath) { flashSaveIndicator('Save the project first'); return; }
             const name = nameFor(el);
-            const page = state.docType === 'page' ? (state.slides[0] || {}).title : null;
+            const page = (getDocType(state.docType) || {}).onePage ? (state.slides[0] || {}).title : null;
             copyLinkTo(state.projectPath, { name, title: String(el.content || '').split('\n')[0].replace(/^#+\s*/, '').trim() || page || name });
         } });
         if (target) items.push({ icon: '📎', label: `Paste link (${target})`, run: () => pasteOnto(el) });

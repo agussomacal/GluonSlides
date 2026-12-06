@@ -15,7 +15,8 @@ import { loadLayoutLibraries } from './core/layouts.js';
 import { loadProject, projectFromText } from './core/project.js';
 import { checkLinks } from './core/links.js';
 import { undeclaredInMacros } from './core/gl/versions.js';
-import { buildSite } from './export/site.js';
+import { docExport } from './export/doctypes.js';
+import './types/exports.js'; // how each document type is exported (export/doctypes.js)
 import { buildBundle } from './export/bundle.js';
 import { resolveLinkPath } from './core/links.js';
 import { whenDataLoaded } from './core/plotData.js';
@@ -49,7 +50,7 @@ export async function compileProject(path, api = pyApi(), options = {}, { files 
     await loadLayoutLibraries(api); // the app's layouts and the user's
     // linked figures, tables and data files follow their originals first, as in the app
     const p = await loadProject(path, api, { refresh: true });
-    if (p.docType === 'site' && files) return compileSite(p, api);
+    if (files && docExport(p.docType).folder) return compileFolder(p, api); // a site: all its pages in a folder
     if (!files) {
         const here = resolveLinkPath('', path);
         const bundle = await buildBundle(p, {
@@ -90,9 +91,9 @@ async function readFileWith(api, file) {
     } catch (e) { return null; }
 }
 
-/** A site (types/site/): its pages, with the site's menu, in one folder: { folder, files: [{ file, path, html }], warnings }. */
-async function compileSite(site, api) {
-    const { folder, files, warnings } = await buildSite(site, {
+/** A type exported as a folder of files (a site: its pages, with its menu): { folder, files: [{ file, path, html }], warnings }. */
+async function compileFolder(project, api) {
+    const { folder, files, warnings } = await docExport(project.docType).folder(project, {
         load: (path) => loadProject(path, api, { refresh: true }),
         prepare: (p) => prepareForExport(p),
         readFile: (file) => readFileWith(api, file),

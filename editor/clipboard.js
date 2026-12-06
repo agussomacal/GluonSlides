@@ -35,6 +35,7 @@ import { withDefaults } from '../core/defaults.js';
 import { addImageFile, addImageData, addImagePath } from '../elements/figure/figure.js';
 import { rowsFromClipboardText } from '../elements/table/table.js';
 import { matches } from '../core/shortcuts.js';
+import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
 
 const PASTE_OFFSET_PX = 40;
 
@@ -82,7 +83,7 @@ function copySelectionToClipboard() {
 
     const pages = pageHook('copyPages');
     if (pages && pages.items && pages.items.length) {
-        clipboard.pages = { type: state.docType || 'slides', items: pages.items, noun: pages.noun || 'page' };
+        clipboard.pages = { type: state.docType || DEFAULT_DOC_TYPE, items: pages.items, noun: pages.noun || 'page' };
         clipboard.elements = null;
         clipboard.source = clipboardSourceNow();
         return {kind: 'pages', count: pages.items.length, noun: clipboard.pages.noun};
@@ -276,7 +277,7 @@ async function pasteInternal(slide) {
     }
 
     // pages: the document type pastes them (a deck's slides into a deck)
-    if (clipboard.pages && clipboard.pages.items.length && clipboard.pages.type === (state.docType || 'slides')) {
+    if (clipboard.pages && clipboard.pages.items.length && clipboard.pages.type === (state.docType || DEFAULT_DOC_TYPE)) {
         const copies = clipboard.pages.items.map(p => JSON.parse(JSON.stringify(p)));
         const otherProject = fromAnotherProject(clipboard.source);
         if (otherProject) {

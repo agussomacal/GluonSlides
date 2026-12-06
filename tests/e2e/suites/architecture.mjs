@@ -108,6 +108,21 @@ const SESSION_FIELDS = ['currentSlideIndex', 'selectedSlideIndices', 'selectedEl
 const sessionOnState = files.flatMap(f => [...readFileSync(join(REPO_DIR, f), 'utf-8').matchAll(new RegExp(`\\bstate\\.(${SESSION_FIELDS.join('|')})\\b`, 'g'))].map(m => `${f}: state.${m[1]}`));
 check('the editing session is not read off the document (session.x, not state.x)', !sessionOnState.length, sessionOnState);
 
+// a document type is a module (types/<name>/): the rest of the app asks it (its lang's noun, can,
+// onePage…; its export; its editor parts) and never tests its name. A type's name may be declared
+// (docTypes: ['page'] on an element, DEFAULT_DOC_TYPE) but not compared with.
+const TYPE_NAME = `'(?:slides?|page|site)'`;
+const TYPE_TESTS = [
+    new RegExp(`(?:===|!==|==|!=)\\s*${TYPE_NAME}`), new RegExp(`${TYPE_NAME}\\s*(?:===|!==|==|!=)`),
+    new RegExp(`\\.includes\\(\\s*${TYPE_NAME}\\s*\\)`), new RegExp(`\\bcase\\s+${TYPE_NAME}\\s*:`),
+    /\bdocType\s*(?:===|!==)\s*['"]/,
+];
+const typeTests = files.filter(f => !f.startsWith('types/') && !f.startsWith('code-editor/')) // the code editor stands alone (its ctx.docType())
+    .flatMap(f => readFileSync(join(REPO_DIR, f), 'utf-8').split('\n')
+        .map((line, i) => ({ line: line.replace(/\/\/.*$/, ''), at: `${f}:${i + 1}` }))
+        .filter(({ line }) => TYPE_TESTS.some(r => r.test(line))).map(({ at }) => at));
+check('no code outside types/ tests a document type\'s name (it asks the type: core/gl/doctypes.js, export/doctypes.js, editor/docEditor.js)', !typeTests.length, typeTests);
+
 // every element comes in parts: its language and its drawing (docs/developer.md)
 const elementDirs = readdirSync(join(REPO_DIR, 'elements')).filter(d => statSync(join(REPO_DIR, 'elements', d)).isDirectory());
 const incomplete = elementDirs.filter(d => ['lang', 'render'].some(part => !existsSync(join(REPO_DIR, 'elements', d, `${d}.${part}.js`))));

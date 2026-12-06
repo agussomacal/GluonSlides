@@ -1,5 +1,5 @@
-// The page and site tutorials (ui/tutorialPage.js, ui/tutorialSite.js;
-// opened by ui/project.js openPageTutorial / openSiteTutorial from Help
+// The page and site tutorials (types/page/tutorial.js, types/site/tutorial.js;
+// opened by ui/project.js openTutorial from Help
 // and the start screen): each a valid file of its kind, its links going
 // somewhere, laid out within a phone's width, exported without warnings;
 // the tutorials in English, French and Spanish (texts fit their boxes in
@@ -87,10 +87,10 @@ check('…exported as one file: every page and the talk, no link going nowhere',
 
 // ---------- their texts fit their boxes ----------
 const over = await app(async () => {
-    const { PAGE_TUTORIAL_GL } = await import('/ui/tutorialPage.js');
-    const { SITE_TUTORIAL_FILES } = await import('/ui/tutorialSite.js');
+    const { PAGE_TUTORIAL_GL } = await import('/types/page/tutorial.js');
+    const { SITE_TUTORIAL_FILES } = await import('/types/site/tutorial.js');
     const { parseProjectContent } = await import('/tests/e2e/page-api.js');
-    const { TUTORIAL_GL } = await import('/ui/tutorial.js');
+    const { TUTORIAL_GL } = await import('/types/slides/tutorial.js');
     const { textHeight } = await import('/core/layouts.js');
     const { inVersion } = await import('/core/gl/versions.js');
     const found = [];

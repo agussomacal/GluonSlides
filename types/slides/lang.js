@@ -13,6 +13,10 @@ export const SlidesType = {
     name: 'slides',
     aliases: ['slide'],
     label: 'slides',
+    noun: 'slide',
+    kind: 'presentation', icon: '▭', words: ['slides', 'deck', 'talk'],
+    can: { present: true, pdf: true },
+    newFile: () => ({ slides: [{ title: 'Title Slide', elements: [] }] }),
     container: 'slide', // in messages: "appears before any .slide"
     containers: ['slide', 'master'],
     directives: ['master', 'section', 'slide', 'notes'],

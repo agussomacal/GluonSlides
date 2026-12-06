@@ -1,7 +1,7 @@
 // ============================================================
 // core/reflow.js — A page (types/page/) laid out again for a phone: the
 // exported page switches to it when the reader's window is narrower
-// than NARROW.below (export/page.js). Worked out from the page as it
+// than NARROW.below (types/page/export.js). Worked out from the page as it
 // is, nothing kept in the file but a page's reflow:no and a glue's
 // narrow:row.
 //

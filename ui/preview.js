@@ -10,6 +10,7 @@
 //   Esc / ✕                            back to the editor
 // ============================================================
 
+import { docCan } from '../core/gl/doctypes.js';
 import { state } from '../core/state.js';
 import { bundleOpenProject } from '../export/index.js';
 import { matches } from '../core/shortcuts.js';
@@ -25,7 +26,7 @@ export function isPreviewing() {
     return overlay !== null;
 }
 
-const canPreview = () => ['page', 'site'].includes(state.docType);
+const canPreview = () => docCan(state.docType, 'preview');
 
 function frame() {
     return overlay && overlay.querySelector('.preview-frame');

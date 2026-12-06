@@ -3,6 +3,7 @@
 // Automatically saves the PDF directly inside the project folder.
 // ============================================================
 
+import { docCan } from '../core/gl/doctypes.js';
 import {state, pyApi} from '../core/state.js';
 import {exportElementMarkup} from '../core/render.js';
 import {getExportHtmlString} from './html.js';
@@ -161,7 +162,7 @@ export async function exportProjectPdf({ fileName = null } = {}) {
     if (!state.projectFolder) {
         return {ok: false, error: 'Please create or open a project folder first before exporting.'};
     }
-    if (state.docType === 'site') return {ok: false, error: 'A site has no PDF: export each of its pages.'};
+    if (!docCan(state.docType, 'pdf')) return {ok: false, error: `A ${state.docType} has no PDF: export each of its files.`};
     const pdfName = fileName || pdfFileName();
 
     // 1. Vector PDF via headless Chromium, printed from the export

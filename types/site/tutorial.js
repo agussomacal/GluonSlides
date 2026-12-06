@@ -1,11 +1,11 @@
 // ============================================================
-// ui/tutorialSite.js — The site tutorial (Help → Tutorial: a site, or
+// types/site/tutorial.js — The site tutorial (Help → Tutorial: a site, or
 // 🎓 on the start screen): a small site (types/site/) whose pages teach
 // sites by doing: the site's cards (open, drag, groups, new pages), its
 // menu (tabs on top, a list on the side, none), links between its files,
 // ▶ Preview and the exports. A site is made of files, so these are
 // written in a temporary folder and site.gl opened from there
-// (ui/project.js openSiteTutorial); nothing else is kept.
+// (ui/project.js openTutorial); nothing else is kept.
 // The tutorial is in English, French and Spanish: each page's title
 // (tr: { fr, es }) and texts carry their ::lang:fr / ::lang:es blocks.
 // ============================================================
