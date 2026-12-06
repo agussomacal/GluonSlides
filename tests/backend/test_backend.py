@@ -1686,6 +1686,132 @@ class ExtrasTest(TempDirTest):
             self.assertIn(f'{{ url = "{url}", hash = "sha256:{sha}"', lock)
 
 
+class TranslatorTest(TempDirTest):
+    """Offline translation (backend/translator.py): the models' route, the download
+    (a fake PyPI, index and model, the packages faked too), translating, the API."""
+
+    FAKE_CT2 = (
+        "class _R:\n"
+        "    def __init__(self, h): self.hypotheses = [h]\n"
+        "class Translator:\n"
+        "    def __init__(self, path, **kw): self.path = path\n"
+        "    def translate_batch(self, batch, **kw):\n"
+        "        return [_R(['\u2581[' + self.path.replace('\\\\', '/').split('/')[-2] + ']'] + t) for t in batch]\n"
+    )
+    FAKE_SPM = (
+        "class SentencePieceProcessor:\n"
+        "    def __init__(self, model_file): pass\n"
+        "    def encode(self, s, out_type=str): return ['\u2581' + w for w in s.split()]\n"
+    )
+
+    def setUp(self):
+        super().setUp()
+        from backend import translator
+        self.t = translator
+        translator._index = None
+        translator._loaded.clear()
+        self.env = mock.patch.dict(os.environ, {"GLUONSLIDES_DATA_DIR": self.tmp})
+        self.env.start()
+        self.saved_path = list(sys.path)
+
+    def tearDown(self):
+        self.env.stop()
+        sys.path[:] = self.saved_path
+        for name in ("ctranslate2", "sentencepiece"):
+            sys.modules.pop(name, None)
+        self.t._index = None
+        self.t._loaded.clear()
+        super().tearDown()
+
+    def zip_of(self, files):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            for name, text in files.items():
+                zf.writestr(name, text)
+        return buf.getvalue()
+
+    def fake_web(self, pairs, bad_model=False):
+        """fetch(url) answering the index, PyPI and the models; the URLs asked."""
+        import hashlib
+        import json
+        py = f"cp{sys.version_info[0]}{sys.version_info[1]}"
+        wheels = {"ctranslate2": self.zip_of({"ctranslate2/__init__.py": self.FAKE_CT2}),
+                  "sentencepiece": self.zip_of({"sentencepiece/__init__.py": self.FAKE_SPM})}
+        index = [{"from_code": a, "to_code": b, "links": [f"https://models.example/{a}_{b}.argosmodel"]} for a, b in pairs]
+        asked = []
+
+        def fetch(url):
+            asked.append(url)
+            if url == self.t.INDEX_URL:
+                return json.dumps(index).encode()
+            for name, data in wheels.items():
+                if url.startswith(f"https://pypi.org/pypi/{name}/"):
+                    return json.dumps({"urls": [{"filename": f"{name}-1-{py}-{py}-manylinux_2_28_x86_64.whl",
+                                                 "url": f"https://files.example/{name}.whl",
+                                                 "digests": {"sha256": hashlib.sha256(data).hexdigest()}}]}).encode()
+                if url == f"https://files.example/{name}.whl":
+                    return data
+            if url.startswith("https://models.example/"):
+                code = url.rsplit("/", 1)[1].split(".")[0]
+                if bad_model:
+                    return self.zip_of({f"translate-{code}/README.md": "no model"})
+                return self.zip_of({f"translate-{code}/model/model.bin": "x", f"translate-{code}/sentencepiece.model": "x",
+                                    f"translate-{code}/stanza/en/tokenize/ewt.pt": "x"})
+            raise OSError(f"unexpected {url}")
+        return fetch, asked
+
+    def test_sentences(self):
+        self.assertEqual(self.t.sentences("The model converges. Then {0} drops! Really? e.g. this. 3 runs."),
+                         ["The model converges.", "Then {0} drops!", "Really? e.g. this.", "3 runs."])
+        self.assertEqual(self.t.sentences("  "), [])
+
+    def test_route_direct_through_english_or_none(self):
+        fetch, _ = self.fake_web([("en", "fr"), ("fr", "en"), ("en", "es")])
+        self.assertEqual(self.t.route("en", "fr", fetch), [("en", "fr")])
+        self.assertEqual(self.t.route("fr", "es", fetch), [("fr", "en"), ("en", "es")])
+        self.assertEqual(self.t.route("en-GB", "fr-CA", fetch), [("en", "fr")])  # a region: its language
+        self.assertIsNone(self.t.route("es", "fr", fetch))
+        self.assertEqual(self.t.route("fr", "fr", fetch), [])
+
+    def test_install_then_translate(self):
+        fetch, asked = self.fake_web([("fr", "en"), ("en", "es")])
+        with mock.patch("backend.importers.extras._system", return_value=("linux", "x86_64")):
+            need = self.t.missing("fr", "es", fetch)
+            self.assertTrue(need["packages"])
+            self.assertEqual(need["models"], [("fr", "en"), ("en", "es")])
+            self.assertIn("through English", self.t.message("fr", "es", need))
+            self.assertEqual(self.t.install("fr", "es", fetch), {"success": True})
+        self.assertEqual(self.t.missing("fr", "es", fetch)["models"], [])
+        models = os.path.join(self.tmp, "extras", "translate", "models")
+        self.assertTrue(os.path.isfile(os.path.join(models, "fr_en", "model", "model.bin")))
+        self.assertFalse(os.path.exists(os.path.join(models, "fr_en", "stanza")))  # not used: not kept
+        # through English: both models in turn, each sentence on its own (the second step's
+        # "[fr_en] Bien" doesn't start like a sentence: one sentence there)
+        self.assertEqual(self.t.translate("fr", "es", ["Le modèle converge. Bien {0}.", ""]),
+                         ["[en_es] [fr_en] Le modèle converge. [fr_en] Bien {0}.", ""])
+
+    def test_a_file_that_is_not_a_model_is_refused(self):
+        fetch, _ = self.fake_web([("en", "fr")], bad_model=True)
+        with mock.patch("backend.importers.extras._system", return_value=("linux", "x86_64")):
+            res = self.t.install("en", "fr", fetch)
+        self.assertFalse(res["success"])
+        self.assertIn("not a translation model", res["error"])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "extras", "translate", "models", "en_fr")))
+
+    def test_api_asks_for_the_download_first(self):
+        from backend.api import Api
+        fetch, _ = self.fake_web([("en", "fr")])
+        self.t.index(fetch)  # the index kept, as after a first look
+        with mock.patch.object(self.t, "_load_packages", return_value=None):
+            res = Api().translate_texts("en", "fr", ["Hello"])
+        self.assertFalse(res["success"])
+        self.assertEqual(res["needs_extra"], "translate:en:fr")
+        self.assertIn("en→fr", res["extra_message"])
+        res = Api().translate_texts("en", "tlh", ["Hello"])
+        self.assertFalse(res["success"])
+        self.assertIn("no offline model", res["error"])
+
+
 class VariablesTest(TempDirTest):
     """Variable files (backend/variables.py): JSON and CSV, linked into data/ and followed."""
 

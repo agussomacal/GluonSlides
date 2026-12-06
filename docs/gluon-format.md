@@ -234,6 +234,29 @@ A block naming a version the project doesn't declare, or a value it doesn't have
 	::audience:general hidden:yes
 ```
 
+**To review.** `review:` on a block marks words translated by the machine (the Translations table's Translate) and not yet revised: `review:yes` all of them; on an object with several pieces of words, the pieces still to review (`content`, `label`, `col:2` a column, `cell:1,2` a table's cell, row then column). It changes nothing drawn or exported; the app takes it away when the words are edited or accepted.
+
+```gl
+.project {Talk}
+.version {lang} label:Language values:en,fr
+.slide {Results} id:3
+	::lang:fr {Résultats} review:yes
+.notes
+	Start with the headline number.
+	::lang:fr review:yes
+		Commencer par le chiffre clé.
+.element.text id:5 x:100 y:80 width:1200 height:120
+	The model converges
+	::lang:fr review:content
+		Le modèle converge
+.element.table id:6 x:100 y:300 width:800 height:200
+	| Method | Error |
+	| Ours | 0.1 |
+	::lang:fr review:"cell:1,1 cell:2,1"
+		| Méthode | Erreur |
+		| Nôtre | 0.1 |
+```
+
 **A macro's parts** are translated inside the instance's override: the part's text, then its blocks one level in. The part keeps its own text if none is given before the blocks.
 
 ```gl

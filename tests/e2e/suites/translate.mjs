@@ -1,0 +1,194 @@
+// Machine translation (core/translateText.js, editor/translations.js,
+// review: marks in core/gl/versions.js, core/versionView.js,
+// core/versionTexts.js): what must not be translated kept as written
+// (math, commands, Markdown), a mark the model lost recovered; the
+// Translations table's Translate (the download asked first, then what is
+// missing translated, each marked review: in the file); editing a
+// translation or accepting it (✓, right-click) takes the mark away; the
+// canvas and the toolbar show what is to review. The backend's
+// translator is faked here (tests/backend: the real one's pieces).
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { launchBrowser, BASE_URL, REPO_DIR } from '../helpers.mjs';
+
+const out = [];
+const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' ? ' — ' + x : ''}`);
+const errors = [];
+
+// ---------- the text made ready (Node) ----------
+const tt = await import(pathToFileURL(join(REPO_DIR, 'core/translateText.js')).href);
+const seg = (t) => JSON.stringify(tt.prepareText(t).segments);
+check('a line\'s words a segment; math, commands, code and links kept as marks',
+    seg('The error $\\epsilon < 0.1$ for \\var{n} runs, see `code` and [the method](m.gl#a).') === '["The error {0} for {1} runs, see {2} and {3}the method{4}."]', seg('The error $\\epsilon < 0.1$ for \\var{n} runs, see `code` and [the method](m.gl#a).'));
+check('…a heading\'s # and a list\'s - kept in front, blank lines kept, lines with no words not sent',
+    seg('# Results\n\n- First\n$$x^2$$') === '["Results","First"]', seg('# Results\n\n- First\n$$x^2$$'));
+check('…the words inside \\textbf{…} and \\textcolor{c}{…} translated, their command kept',
+    seg('a \\textbf{bold} and \\textcolor{.red}{red} word') === '["a {0}bold{1} and {2}red{3} word"]', seg('a \\textbf{bold} and \\textcolor{.red}{red} word'));
+const samples = ['# Title\n\n- **bold** item with $x$\n  1. nested \\cite{k}', 'Plain', '$$only math$$', 'Use {braces} and <b>tags</b> https://x.org/a.'];
+const same = await tt.translateTexts(samples, async l => l);
+check('…a model changing nothing gives every text back as it was', same.every((t, i) => t === samples[i]), JSON.stringify(same));
+const lossy = await tt.translateTexts(['See \\cite{a} and **this** now'], async l => l.map(x => x.replace(/\{\d+\}/g, '').toUpperCase()));
+check('…a mark the model lost: the words between the marks translated one by one, the marks kept', lossy[0] === 'SEE \\cite{a} AND **THIS** NOW', lossy[0]);
+const spaced = await tt.translateTexts(['a **bold** word'], async l => l.map(x => x.replace(/\{(\d)\}/g, ' {$1} ')));
+check('…spaces the model put around a mark glued to a word taken away', spaced[0] === 'a **bold** word', spaced[0]);
+
+// ---------- the app ----------
+const browser = await launchBrowser();
+const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+page.on('dialog', d => { errors.push('dialog: ' + d.message()); d.dismiss(); });
+const app = (fn, arg) => page.evaluate(fn, arg);
+
+const DECK = `.project {Talk} glversion:2 width:1920 height:1080 nextid:20
+.version {lang} label:Language values:en,fr
+
+.slide {Results} id:1
+.notes
+	Start with the number.
+.element.text id:3 x:100 y:80 width:1200 height:120
+	The error $x < 1$ is **small**
+.element.table id:4 x:100 y:300 width:800 height:200
+	| One | Two |
+	| Three | Four |
+.element.columns id:5 x:100 y:600 width:1700 height:300
+	.column width:60
+	Method
+	.column width:40
+	Results
+
+.slide {End} id:6
+	::lang:fr {Fin}
+.element.text id:7 x:100 y:80 width:1200 height:120
+	Thanks
+	::lang:fr
+		Merci
+`;
+await page.addInitScript(() => {
+    window.__files = {};
+    window.__calls = [];
+    window.__installed = false;
+    const ok = (o = {}) => Promise.resolve({ success: true, ...o });
+    window.pywebview = { api: {
+        get_recent_projects: () => ok({ projects: [] }), add_recent_project: () => ok(),
+        get_inspector_settings: () => ok({ settings: null }), save_inspector_settings: () => ok(),
+        save_project_data: (p, c) => { window.__files[p] = c; return ok(); },
+        load_project_at: (p) => window.__files[p] ? ok({ path: p, content: window.__files[p] }) : Promise.resolve({ success: false, error: 'nf' }),
+        save_text_file: (d, n, c) => { window.__files[`${d}/${n}`] = c; return ok({ path: `${d}/${n}` }); },
+        load_text_file: (d, n) => window.__files[`${d}/${n}`] !== undefined ? ok({ content: window.__files[`${d}/${n}`] }) : Promise.resolve({ success: false, error: 'File not found' }),
+        list_project_fonts: () => ok({ fonts: [] }), list_system_fonts: () => ok({ families: [] }),
+        open_url: () => ok(), open_file_with_system: () => ok(),
+        import_progress: () => ok({ stage: '', done: 0, total: 0 }),
+        // the translator: missing until installed; then "[fr] " in front of each text, its marks kept
+        install_extra: (name) => { window.__calls.push(`install ${name}`); window.__installed = true; return ok(); },
+        translate_texts: (src, dst, texts) => {
+            window.__calls.push(`translate ${src}->${dst} ${texts.length}`);
+            if (!window.__installed) return Promise.resolve({ success: false, needs_extra: `translate:${src}:${dst}`, extra_message: 'Download the translator?' });
+            return ok({ texts: texts.map(t => `[${dst}] ${t}`) });
+        },
+    } };
+});
+const file = () => app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
+const choose = async (value) => { await page.selectOption('.version-picker[data-version="lang"]', value); await page.waitForTimeout(250); };
+
+await page.goto(`${BASE_URL}/index.html`);
+await page.waitForTimeout(400);
+await app(async (gl) => { window.__files['/w/talk.gl'] = gl; await (await import('/ui/project.js')).openProjectByPath('/w/talk.gl'); }, DECK);
+await page.waitForTimeout(500);
+
+// ---------- Translate in the table ----------
+await app(async () => (await import('/editor/translations.js')).openTranslations());
+await page.waitForTimeout(200);
+check('the table: a Translate button on the French column', await page.locator('[data-tr-translate="fr"]').count() === 1, '');
+await page.click('[data-tr-translate="fr"]');
+await page.waitForTimeout(300);
+const asked = await app(() => (document.querySelector('#extra-download-modal .extra-text') || {}).textContent);
+check('…the translator missing: asked before downloading', asked === 'Download the translator?', asked);
+await page.click('#extra-download-modal [data-extra="yes"]');
+await page.waitForTimeout(600);
+const calls = await app(() => window.__calls);
+check('…downloaded (the pair asked), then what is missing translated in one go', calls[1] === 'install translate:en:fr' && /^translate en->fr \d+$/.test(calls[2]) && calls.length === 3, JSON.stringify(calls));
+let gl = await file();
+check('the text translated, its math and bold kept, marked to review', gl.includes('\tThe error $x < 1$ is **small**\n\t::lang:fr review:content\n\t\t[fr] The error $x < 1$ is **small**'), gl.split('id:3')[1]);
+check('…the slide\'s name and its notes, marked review:yes', gl.includes('.slide {Results} id:1\n\t::lang:fr {[fr] Results} review:yes') && gl.includes('\tStart with the number.\n\t::lang:fr review:yes\n\t\t[fr] Start with the number.'), gl.split('.version')[1].slice(0, 300));
+check('…the table\'s cells and the columns, each marked', /::lang:fr review:"cell:1,1 cell:1,2 cell:2,1 cell:2,2"\n\t\t\| \[fr\] One \| \[fr\] Two \|/.test(gl) && /::lang:fr review:"col:1 col:2"\n\t\t\.column\n\t\t\[fr\] Method/.test(gl), gl.split('id:4')[1]);
+check('…what was translated already left as it was', gl.includes('.slide {End} id:6\n\t::lang:fr {Fin}\n') && gl.includes('\tThanks\n\t::lang:fr\n\t\tMerci'), '');
+const table = await app(() => ({
+    review: document.querySelectorAll('.tr-cell.review').length,
+    accept: document.querySelectorAll('.tr-accept').length,
+    counts: document.querySelector('.tr-counts').textContent,
+}));
+check('the table: the translations marked to review, a ✓ on each, counted', table.review === 9 && table.accept === 9 && table.counts === 'fr: 9 to review', JSON.stringify(table));
+
+// typing in a cell to review: revised
+const cellFor = (key) => app((k) => {
+    const rows = [...document.querySelectorAll('.tr-table tbody tr')];
+    const row = rows.find(r => r.querySelector('.tr-go').textContent.includes(k));
+    return row ? row.dataset.trRow : null;
+}, key);
+const nameRow = await cellFor('Slide 1 · Name');
+await page.fill(`textarea[data-tr-entry="${nameRow}"]`, 'Résultats');
+await page.locator(`textarea[data-tr-entry="${nameRow}"]`).dispatchEvent('change');
+await page.waitForTimeout(200);
+gl = await file();
+check('typing a translation to review: written, no longer marked', gl.includes('.slide {Results} id:1\n\t::lang:fr {Résultats}\n'), gl.split('.slide {Results}')[1].slice(0, 60));
+const nameCell = await app((r) => { const c = document.querySelector(`textarea[data-tr-entry="${r}"]`); return { review: c.classList.contains('review'), accept: Boolean(c.parentElement.querySelector('.tr-accept')) }; }, nameRow);
+check('…its cell no longer marked, its ✓ gone', !nameCell.review && !nameCell.accept, JSON.stringify(nameCell));
+// ✓ on the notes
+const notesRow = await cellFor('Slide 1 · Notes');
+await page.click(`.tr-accept[data-tr-accept="${notesRow}"]`);
+await page.waitForTimeout(200);
+gl = await file();
+check('✓: the translation kept as it is, no longer marked', gl.includes('\tStart with the number.\n\t::lang:fr\n\t\t[fr] Start with the number.'), gl.split('.notes')[1].slice(0, 80));
+check('…the counts follow', await app(() => document.querySelector('.tr-counts').textContent) === 'fr: 7 to review', await app(() => document.querySelector('.tr-counts').textContent));
+await page.check('[data-tr-only]');
+await page.waitForTimeout(100);
+const onlyRows = await app(() => document.querySelectorAll('.tr-table tbody tr[data-tr-row]').length);
+check('Only what is missing or to review: the rows still to review', onlyRows === 7, String(onlyRows));
+await page.uncheck('[data-tr-only]');
+await page.click('[data-tr="close"]');
+await page.waitForTimeout(200);
+
+// ---------- the editor ----------
+await choose('fr');
+const shown = await app(() => ({
+    text: document.querySelector('#slide-canvas [data-element-id="3"]').classList.contains('version-review'),
+    badge: (document.querySelector('.version-review-count') || {}).textContent,
+}));
+check('French shown: an object to review outlined on the canvas, the toolbar counts them (objects, names, notes)', shown.text && shown.badge === '3 to review', JSON.stringify(shown));
+// a cell edited in place: only that cell revised
+await app(async () => {
+    const { versionView, flushVersionEdits } = await import('/core/versionView.js');
+    const { state } = await import('/core/state.js');
+    const el = state.slides[0].elements.find(e => e.id === 4);
+    versionView(el, state).rows[0][0] = 'Un';
+    flushVersionEdits();
+});
+gl = await file();
+check('a cell edited (French shown): that cell revised, the others still marked', /::lang:fr review:"cell:1,2 cell:2,1 cell:2,2"\n\t\t\| Un \| \[fr\] Two \|/.test(gl), gl.split('id:4')[1]);
+// the text edited through the panel's way (the view)
+await app(async () => {
+    const { versionView } = await import('/core/versionView.js');
+    const { state } = await import('/core/state.js');
+    versionView(state.slides[0].elements.find(e => e.id === 3), state).content = 'L\'erreur $x < 1$ est **petite**';
+});
+gl = await file();
+check('the text edited: revised', gl.includes('\t::lang:fr\n\t\tL\'erreur $x < 1$ est **petite**'), gl.split('id:3')[1]);
+// right-click → Translation revised (the columns)
+await app(async () => { (await import('/editor/editor.js')).renderEditor(); });
+await page.waitForTimeout(150);
+await page.click('#slide-canvas [data-element-id="5"]', { button: 'right' });
+await page.waitForTimeout(150);
+const item = page.locator('#gl-context-menu.open button', { hasText: 'Translation revised' }).first();
+check('right-click on an object to review: Translation revised', await item.count() === 1, '');
+if (await item.count()) await item.click();
+await page.waitForTimeout(200);
+gl = await file();
+check('…its marks taken away (the translation kept)', /id:5[\s\S]*?::lang:fr\n\t\t\.column\n\t\t\[fr\] Method/.test(gl), gl.split('id:5')[1]);
+check('…the badge follows', await app(() => (document.querySelector('.version-review-count') || {}).textContent) === '1 to review', await app(() => (document.querySelector('.version-review-count') || {}).textContent || ''));
+// the export: no review: anywhere, the French there
+const html = await app(async () => (await import('/export/html.js')).getExportHtmlString({}));
+check('the export: the translations in, nothing of review', html.includes('[fr] Two') && !/review/i.test(html.replace(/preview/gi, '')), '');
+
+console.log(out.join('\n'));
+console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
+await browser.close();

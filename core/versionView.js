@@ -14,6 +14,11 @@
 //   isWordsKey(type, key)     what goes to the version shown when typed (its words)
 //   flushVersionEdits()       columns' and tables' words edited in place, into
 //                             their version (editor-core/saving.js markDirty)
+//   wordsPiece(key) / changedPieces(type, before, after)
+//                             the pieces of words a key / an edit is (review marks)
+//
+// Words edited in a version lose their review mark (a machine translation
+// revised: core/gl/versions.js setReview).
 //
 // Columns and tables are edited in place (a cell, a column's text): in a
 // version other than the default the view hands out a working copy of
@@ -23,7 +28,7 @@
 
 import { state } from './state.js';
 import { elementLang, glSpecOf } from './gl/elements.js';
-import { chosen, nonDefault, applyingBlocks, targetBlock, inVersion, pruneBlocks } from './gl/versions.js';
+import { chosen, nonDefault, applyingBlocks, targetBlock, inVersion, pruneBlocks, setReview } from './gl/versions.js';
 
 /** Settings that are words (translated with the text). */
 export const WORDS_PARAMS = ['label', 'placeholder', 'xlabel', 'ylabel'];
@@ -74,6 +79,37 @@ export function rawOf(el) {
     return el && el.__versionRaw ? el.__versionRaw : el;
 }
 
+/** The review piece a words key is ('content', 'label'…); columns / rows: null (per column / cell). */
+export function wordsPiece(key) {
+    return key === 'columns' || key === 'rows' ? null : key;
+}
+
+/** Columns' / a table's pieces an edit changed: ['col:2'], ['cell:1,3']… */
+export function changedPieces(type, before, after) {
+    const out = [];
+    if (type === 'columns') {
+        const n = Math.max((before || []).length, (after || []).length);
+        for (let i = 0; i < n; i++) {
+            if ((((before || [])[i] || {}).content || '') !== (((after || [])[i] || {}).content || '')) out.push(`col:${i + 1}`);
+        }
+    } else if (type === 'table') {
+        const rows = Math.max((before || []).length, (after || []).length);
+        for (let r = 0; r < rows; r++) {
+            const a = (before || [])[r] || [];
+            const b = (after || [])[r] || [];
+            for (let c = 0; c < Math.max(a.length, b.length); c++) if ((a[c] || '') !== (b[c] || '')) out.push(`cell:${r + 1},${c + 1}`);
+        }
+    }
+    return out;
+}
+
+/** Words written into a block: their review mark taken away. */
+function revised(block, key, type, before, after) {
+    const piece = wordsPiece(key);
+    if (piece !== null) { setReview(block, piece, false); return; }
+    changedPieces(type, before, after).forEach(x => setReview(block, x, false));
+}
+
 function setInBlock(block, key, value, spec, type) {
     if (key === spec.body) block.body = wordsInBody(spec) ? spec.versionBody({ type, [key]: value }) : value;
     else (block.params = block.params || {})[key] = value;
@@ -91,7 +127,7 @@ export function versionView(el, p = state) {
     const keysGiven = () => {
         const keys = new Set();
         applyingBlocks(el, choice).forEach(b => {
-            Object.keys(b.params || {}).forEach(k => keys.add(k));
+            Object.keys(b.params || {}).forEach(k => { if (k !== 'review') keys.add(k); });
             if (b.body !== undefined && spec.body) keys.add(spec.body);
         });
         return keys;
@@ -102,6 +138,7 @@ export function versionView(el, p = state) {
     // columns / cells in a version: a working copy, written into the block when changed
     let work = null;
     let baseline = null;
+    let before = null; // the words as they were (review marks: what changed)
     const words = (value) => spec.versionBody({ type: el.type, [spec.body]: value });
     const flush = () => {
         if (!work) return;
@@ -111,6 +148,8 @@ export function versionView(el, p = state) {
         const block = given(spec.body) || targetBlock(el, p, true);
         if (!block) return;
         block.body = now;
+        revised(block, spec.body, el.type, before, work);
+        before = structuredClone(work);
         refresh();
     };
     return new Proxy(el, {
@@ -125,6 +164,7 @@ export function versionView(el, p = state) {
                     work = current === undefined ? current : structuredClone(current);
                     if (work === undefined) return work;
                     baseline = words(work);
+                    before = structuredClone(work);
                     pending.push(flush);
                     if (pending.length > KEPT) pending.shift();
                 }
@@ -139,8 +179,10 @@ export function versionView(el, p = state) {
             const owner = given(key);
             const block = owner || (nd.length && isWordsKey(t.type, key) ? targetBlock(t, p, true) : null);
             if (!block) return Reflect.set(t, key, value);
+            const was = givenKeys.has(key) ? resolved[key] : t[key];
             setInBlock(block, key, value, spec, t.type);
-            if (key === spec.body && wordsInBody(spec)) { work = value; baseline = words(value); }
+            if (isWordsKey(t.type, key)) revised(block, key, t.type, was, value);
+            if (key === spec.body && wordsInBody(spec)) { work = value; baseline = words(value); before = structuredClone(value); }
             refresh();
             return true;
         },
@@ -148,6 +190,7 @@ export function versionView(el, p = state) {
             const owner = typeof key === 'string' ? given(key) : null;
             if (!owner) return Reflect.deleteProperty(t, key);
             if (key === spec.body) { delete owner.body; work = null; } else delete owner.params[key];
+            if (isWordsKey(t.type, key)) { const piece = wordsPiece(key); if (piece !== null) setReview(owner, piece, false); else setReview(owner, null, false); }
             pruneBlocks(t);
             refresh();
             return true;

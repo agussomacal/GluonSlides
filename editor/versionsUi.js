@@ -7,7 +7,8 @@
 //                                texts have no translation yet
 //   decorateVersion(el, domEl)   on the canvas: a tag on what differs in the
 //                                version shown (FR); a text without its words
-//                                in the language shown marked untranslated
+//                                in the language shown marked untranslated, a
+//                                machine translation not revised marked to review
 //   decorateVersionFields(panel, el)  in the panel: a field a version gives,
 //                                tagged with it and a ↺ (back to the shared
 //                                value); the others a 🌐 (only in this version)
@@ -20,12 +21,13 @@
 
 import { state, forEachElementDeep } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
-import { declaredVersions, chosen, nonDefault, applyingBlocks, targetBlock, pruneBlocks } from '../core/gl/versions.js';
+import { declaredVersions, chosen, nonDefault, applyingBlocks, targetBlock, pruneBlocks, toReview, setReview } from '../core/gl/versions.js';
+import { markDirty } from '../editor-core/saving.js';
 import { versionView, versionKeyOwner, isWordsKey, bodySpec, WORDS_PARAMS } from '../core/versionView.js';
 import { withDefaults } from '../core/defaults.js';
 import { languageName } from '../core/languages.js';
 import { elementLang } from '../core/gl/elements.js';
-import { nameTranslated } from '../core/versionTexts.js';
+import { nameTranslated, nameReview, notesReview } from '../core/versionTexts.js';
 import { addCanvasMenuItems, openMenu } from './inspector/contextMenu.js';
 import { activeElements, setSelectedElementIndices } from '../editor-core/session.js';
 
@@ -66,6 +68,24 @@ export function untranslatedCount() {
     return n;
 }
 
+/** Is any of its words in the language shown a machine translation not yet revised? */
+function toReviewHere(el) {
+    if (!nonDefault(state).some(v => v.name === 'lang')) return false;
+    return applyingBlocks(el, chosen(state)).some(b => b.name === 'lang' && toReview(b));
+}
+
+/** The objects, slides' names and notes in the language shown still to review, over the whole project. */
+export function toReviewCount() {
+    if (!nonDefault(state).some(v => v.name === 'lang')) return 0;
+    let n = 0;
+    (state.slides || []).forEach(s => {
+        forEachElementDeep(s.elements || [], el => { if (toReviewHere(el)) n++; });
+        if (nameReview(s)) n++;
+        if (notesReview(s)) n++;
+    });
+    return n;
+}
+
 let onChoose = () => {};
 /** What to do once the version shown changed (the editor redraws). */
 export function onVersionChosen(fn) { onChoose = fn; }
@@ -79,12 +99,14 @@ export function renderVersionPickers() {
     host.hidden = false;
     const c = chosen(state);
     const missing = untranslatedCount();
+    const review = toReviewCount();
     host.innerHTML = versions.map(v => `
         <select class="toolbar-select version-picker" data-version="${escapeHtml(v.name)}" title="${escapeHtml(v.label)}: the version shown and edited">
             ${v.values.map((val, i) => `<option value="${escapeHtml(val)}"${c[v.name] === val ? ' selected' : ''}>${escapeHtml(valueLabel(v, val))}${i === 0 ? ' ·' : ''}</option>`).join('')}
             <option value="__add">${v.name === 'lang' ? '＋ Add a language…' : '＋ Add a value…'}</option>
         </select>`).join('')
-        + (missing ? `<button type="button" class="version-missing-count" data-action="open-translations" title="Texts and slide names with no words in the language shown yet (they show the default's): click for the Translations table">${missing} to translate</button>` : '');
+        + (missing ? `<button type="button" class="version-missing-count" data-action="open-translations" title="Texts and slide names with no words in the language shown yet (they show the default's): click for the Translations table">${missing} to translate</button>` : '')
+        + (review ? `<button type="button" class="version-missing-count version-review-count" data-action="open-translations" title="Machine translations not revised yet: edit them, or accept them (✓) in the Translations table">${review} to review</button>` : '');
     const tr = document.getElementById('translations-btn');
     if (tr) tr.hidden = !versions.some(v => v.name === 'lang');
 }
@@ -114,6 +136,9 @@ export function decorateVersion(el, domEl) {
         domEl.classList.add('version-untranslated');
         const lang = nd.find(v => v.name === 'lang').value;
         domEl.title = `No ${languageName(lang)} words yet: shows the default's. Type to translate.`;
+    } else if (toReviewHere(el)) {
+        domEl.classList.add('version-review');
+        domEl.title = 'Translated by the machine, not revised yet: edit it, or accept it in the Translations table (or right-click)';
     }
 }
 
@@ -171,7 +196,17 @@ function differsIn(el, name, value) {
 addCanvasMenuItems(({ el, at }) => {
     const versions = declaredVersions(state);
     if (!el || !versions.length) return [];
-    return [{
+    // a machine translation shown, not revised: accepted as it is
+    const revised = toReviewHere(el) ? [{
+        icon: '✓',
+        label: 'Translation revised',
+        run: () => {
+            applyingBlocks(el, chosen(state)).forEach(b => { if (b.name === 'lang') setReview(b, null, false); });
+            markDirty();
+            onChoose();
+        },
+    }] : [];
+    return [...revised, {
         icon: '🌐',
         label: 'See in version…',
         run: () => setTimeout(() => {

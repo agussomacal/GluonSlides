@@ -4,7 +4,8 @@
 // Translations table (editor/translations.js) and its CSV:
 //
 //   translationEntries(p)    [{ key, where, slideIndex, elementId, context,
-//                            read(lang) -> { text, translated }, write(lang, text) }]
+//                            read(lang) -> { text, translated, review }, write(lang, text),
+//                            setReview(lang, on) }]
 //   languages(p)             the lang version's values (the first the default)
 //   translationsCsv(p)       the table as CSV (key, where, a column per language)
 //   applyTranslationsCsv(p, text)  its translations written back: { changed, unknown }
@@ -15,13 +16,15 @@
 // an object other words (audience:expert) makes a row of its own
 // (context). A translation is read and written with the project shown
 // in that language (core/versionView.js: the words go to ::lang:fr).
-// No DOM.
+// review: a machine translation not yet revised (review: on its block,
+// core/gl/versions.js); writing a translation takes it away, setReview
+// puts it (the machine's) or takes it (accepted as it is). No DOM.
 // ============================================================
 
 import { state, forEachElementDeep } from './state.js';
-import { declaredVersions, applyingBlocks, splitNotes } from './gl/versions.js';
+import { declaredVersions, applyingBlocks, splitNotes, toReview, setReview } from './gl/versions.js';
 import { versionView, versionKeyOwner, bodySpec, WORDS_PARAMS, flushVersionEdits } from './versionView.js';
-import { slideTitle, setSlideTitle, sectionTitle, setSectionTitle, slideNotes, setSlideNotes } from './versionTexts.js';
+import { slideTitle, setSlideTitle, sectionTitle, setSectionTitle, slideNotes, setSlideNotes, nameReview, setNameReview, notesReview, setNotesReview } from './versionTexts.js';
 import { elementLang } from './gl/elements.js';
 
 /** The languages (the lang version's values; [] without one). */
@@ -108,8 +111,12 @@ export function translationEntries(p = state) {
                 ...row,
                 key: `${row.key}${ck ? `@${ck}` : ''}`,
                 context: ck,
-                read: (lang) => row.read({ ...ctx, lang }, lang === base),
+                read: (lang) => {
+                    const r = row.read({ ...ctx, lang }, lang === base);
+                    return { ...r, review: lang !== base && r.translated && withChoice(p, { ...ctx, lang }, () => row.review()) };
+                },
                 write: (lang, text) => row.write({ ...ctx, lang }, text, lang === base),
+                setReview: (lang, on) => { if (lang !== base) withChoice(p, { ...ctx, lang }, () => row.setReview(on)); },
             });
         });
     };
@@ -121,6 +128,8 @@ export function translationEntries(p = state) {
             key: `s:${slide.id}|title`, where: `${at} · ${page ? 'Title' : 'Name'}`, slideIndex: index, elementId: null,
             read: (choice, isBase) => withChoice(p, choice, () => ({ text: slideTitle(slide, p), translated: isBase || langGives(slide, choice, b => b.params && b.params.title !== undefined) })),
             write: (choice, text) => withChoice(p, choice, () => setSlideTitle(slide, text, p)),
+            review: () => nameReview(slide, p),
+            setReview: (on) => setNameReview(slide, on, p),
         }, (choice) => withChoice(p, choice, () => slideTitle(slide, p)));
         // its section's name (on its first slide)
         if (slide.section && (index === 0 || p.slides[index - 1].section !== slide.section)) {
@@ -128,6 +137,8 @@ export function translationEntries(p = state) {
                 key: `s:${slide.id}|section`, where: `${at} · Section`, slideIndex: index, elementId: null,
                 read: (choice, isBase) => withChoice(p, choice, () => ({ text: sectionTitle(index, p), translated: isBase || langGives({ versions: slide.sectionVersions }, choice, b => b.params && b.params.title !== undefined) })),
                 write: (choice, text) => withChoice(p, choice, () => setSectionTitle(index, text, p)),
+                review: () => nameReview({ versions: slide.sectionVersions }, p),
+                setReview: (on) => setNameReview({ versions: slide.sectionVersions }, on, p),
             }, (choice) => withChoice(p, choice, () => sectionTitle(index, p)));
         }
         // its notes
@@ -136,6 +147,8 @@ export function translationEntries(p = state) {
                 key: `s:${slide.id}|notes`, where: `${at} · Notes`, slideIndex: index, elementId: null,
                 read: (choice, isBase) => withChoice(p, choice, () => ({ text: slideNotes(slide, p), translated: isBase || langGives({ versions: splitNotes(slide.notes).versions }, choice, b => b.body !== undefined) })),
                 write: (choice, text) => withChoice(p, choice, () => setSlideNotes(slide, text, p)),
+                review: () => notesReview(slide, p),
+                setReview: (on) => setNotesReview(slide, on, p),
             }, (choice) => withChoice(p, choice, () => slideNotes(slide, p)));
         }
         elementRows(p, slide.elements, at, index, add);
@@ -166,6 +179,14 @@ function elementRows(p, elements, at, slideIndex, add) {
                     piece.set(view, text);
                     flushVersionEdits(); // columns / cells: the working copy into the version
                 }),
+                review: () => {
+                    const owner = versionKeyOwner(el, piece.key, p);
+                    return Boolean(owner && owner.name === 'lang' && toReview(owner, piece.sub));
+                },
+                setReview: (on) => {
+                    const owner = versionKeyOwner(el, piece.key, p);
+                    if (owner && owner.name === 'lang') setReview(owner, piece.sub, on);
+                },
             }, read);
         });
     });
@@ -241,5 +262,10 @@ export function applyTranslationsCsv(p, text) {
 /** How many pieces of text have no words yet in `lang`. */
 export function missingIn(lang, p = state) {
     return translationEntries(p).filter(e => !e.read(lang).translated).length;
+}
+
+/** How many of them are machine translations not yet revised in `lang`. */
+export function toReviewIn(lang, p = state) {
+    return translationEntries(p).filter(e => e.read(lang).review).length;
 }
 

@@ -391,9 +391,32 @@ class Api:
         return res
 
     def install_extra(self, name):
-        """Download an optional component (PDF import), after the user agreed."""
+        """Download an optional component (PDF import; translate:fr:en a translator), after the user agreed."""
+        if str(name).startswith("translate:"):
+            from . import translator
+            _, src, dst = (str(name).split(":") + ["", ""])[:3]
+            return translator.install(src, dst)
         from .importers import extras
         return extras.install(name)
+
+    def translate_texts(self, src, dst, texts):
+        """Texts translated offline from language src to dst: {"success", "texts"}; or
+        needs_extra "translate:src:dst" (with extra_message) when the translator or a model is missing."""
+        from . import translator
+        try:
+            need = translator.missing(src, dst)
+        except Exception as e:
+            return {"success": False, "error": f"Could not find the translation models (offline?): {e}"}
+        if need is None:
+            return {"success": False, "error": f"There is no offline model to translate {src}→{dst}."}
+        if need["packages"] or need["models"]:
+            return {"success": False, "needs_extra": f"translate:{src}:{dst}",
+                    "extra_message": translator.message(src, dst, need), "error": "Translating needs an extra component."}
+        try:
+            return {"success": True, "texts": translator.translate(src, dst, list(texts or []))}
+        except Exception as e:
+            desktop.debug(f"[translate] {src}->{dst}: {e!r}")
+            return {"success": False, "error": f"Translation failed: {e}"}
 
     def select_figure_file(self):
         """Open dialog to pick a figure file; returns its path and data URI."""

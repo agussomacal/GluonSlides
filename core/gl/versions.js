@@ -31,6 +31,14 @@
 //   inVersion(el, choice, spec)          the object as it is in a version
 //   declaredVersions(project)            [{ name, label, values }]
 //   defaultChoice(project)               { name: its first value }
+//   toReview(block, piece) / setReview(block, piece, on)
+//                                        a machine translation not yet revised
+//
+// review: on a block marks words translated by the machine and not yet
+// revised (the Translations table): review:yes all of its words, else the
+// pieces still to review (review:"content label", columns col:2, a
+// table's cells cell:1,2). Editing them, or accepting them there, takes
+// the mark away. It changes nothing drawn.
 // ============================================================
 
 /** A block's first line: ::name:value and its settings. */
@@ -115,6 +123,35 @@ export function pruneBlocks(el) {
     if (!el.versions) return;
     el.versions = prune(el.versions);
     if (!el.versions.length) delete el.versions;
+}
+
+// ---------- review: machine translations not yet revised ----------
+
+/** The pieces a block's review mark lists ('yes': all). */
+function reviewPieces(block) {
+    const r = block && block.params && block.params.review;
+    if (r === undefined || r === null || r === '' || r === 'no') return [];
+    return String(r).split(/\s+/).filter(Boolean);
+}
+
+/** Is `piece` of the block's words (all of them: piece omitted) still to review? */
+export function toReview(block, piece = null) {
+    const list = reviewPieces(block);
+    if (!list.length) return false;
+    return list.includes('yes') || piece === null || list.includes(piece);
+}
+
+/** Marks `piece` (null: all its words, review:yes) to review, or takes the mark away. */
+export function setReview(block, piece, on) {
+    if (!block) return;
+    let list = reviewPieces(block);
+    if (on) {
+        if (piece === null || list.includes('yes')) list = ['yes'];
+        else if (!list.includes(piece)) list.push(piece);
+    } else if (piece === null || list.includes('yes')) list = [];
+    else list = list.filter(x => x !== piece);
+    if (list.length) (block.params = block.params || {}).review = list.join(' ');
+    else if (block.params) delete block.params.review;
 }
 
 /** A .version line read: { name, label, values } (or an error saying what is wrong). */
@@ -251,7 +288,7 @@ export function inVersion(el, choice, spec = {}) {
     applying.forEach(b => {
         Object.entries(b.params || {}).forEach(([k, v]) => {
             if (k === 'hidden') out._versionHidden = v === 'yes';
-            else out[k] = v;
+            else if (k !== 'review') out[k] = v;
         });
         if (b.body !== undefined) {
             if (spec.readVersionBody) spec.readVersionBody(b.body, out);
@@ -290,7 +327,7 @@ function readNameParams(rest, lineNo) {
         s = s.slice(brace[0].length);
     }
     for (const [, k, quoted, bare] of s.matchAll(/(\w+):(?:"((?:[^"\\]|\\.)*)"|(\S*))/g)) {
-        if (k !== 'hidden') throw new Error(`Line ${lineNo}: a name's version takes its name in braces and hidden:yes, not ${k}`);
+        if (k !== 'hidden' && k !== 'review') throw new Error(`Line ${lineNo}: a name's version takes its name in braces, hidden:yes and review:yes, not ${k}`);
         params[k] = quoted !== undefined ? quoted.replace(/\\(.)/g, '$1') : bare;
     }
     return params;
@@ -315,7 +352,7 @@ export function nameBlockLines(versions) {
     (versions || []).forEach(b => {
         const p = b.params || {};
         const title = p.title !== undefined ? ` {${String(p.title).replace(/([{}\\])/g, '\\$1')}}` : '';
-        out.push(`::${b.name}:${b.value}${title}${p.hidden ? ` hidden:${p.hidden}` : ''}`);
+        out.push(`::${b.name}:${b.value}${title}${p.hidden ? ` hidden:${p.hidden}` : ''}${p.review ? ` review:${plainParam(p.review)}` : ''}`);
         nameBlockLines(b.versions).forEach(l => out.push(`\t${l}`));
     });
     return out;
@@ -323,11 +360,20 @@ export function nameBlockLines(versions) {
 
 const plainParam = (x) => (/[\s"]/.test(String(x)) || String(x) === '' ? JSON.stringify(String(x)) : String(x));
 
+/** A notes block's settings (review:yes): ' review:yes' -> { review: 'yes' }. */
+function notesParams(rest) {
+    const params = {};
+    for (const [, k, quoted, bare] of String(rest || '').matchAll(/(\w+):(?:"((?:[^"\\]|\\.)*)"|(\S*))/g)) {
+        params[k] = quoted !== undefined ? quoted.replace(/\\(.)/g, '$1') : bare;
+    }
+    return params;
+}
+
 /** Notes as written (their blocks inside) -> { text, versions }. */
 export function splitNotes(notes) {
     const lines = String(notes || '').split('\n');
     if (!lines.some(l => BLOCK_RE.test(l) || /^\\::/.test(l))) return { text: String(notes || ''), versions: [] };
-    const { base, versions } = splitVersionBlocks(lines);
+    const { base, versions } = splitVersionBlocks(lines, 0, notesParams);
     return { text: base.join('\n').replace(/^\n+|\s+$/g, ''), versions };
 }
 
