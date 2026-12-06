@@ -211,6 +211,43 @@ await start.click('#recent-filters [data-filter="slides"]');
 const slides = await listed();
 check('recents: filtered to slides', JSON.stringify(slides) === JSON.stringify(['slides:▭ Deck', 'slides:▭ Old']), JSON.stringify(slides));
 
+// ---------- the source view: the caret on an object's line goes to it on the page ----------
+const src = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+src.on('pageerror', e => errors.push('source: ' + e.message));
+await src.goto(`${BASE_URL}/index.html`);
+await src.waitForTimeout(400);
+{
+const page = src;
+const app = (fn, arg) => src.evaluate(fn, arg);
+await app(async () => { await (await import('/ui/project.js')).openPageTutorial(); });
+await page.waitForTimeout(500);
+await app(async () => (await import('/editor/inspector/index.js')).openGlInspector());
+await page.waitForTimeout(400);
+const seen = (id) => app((id) => {
+    const r = document.querySelector(`#slide-canvas [data-element-id="${id}"]`).getBoundingClientRect();
+    const v = document.getElementById('workspace-area').getBoundingClientRect();
+    return r.bottom > v.top && r.top < v.bottom;
+}, id);
+const caretOn = (head) => app((head) => {
+    const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror;
+    const line = cm.getValue().split('\n').findIndex(l => l.startsWith(head));
+    cm.focus();
+    cm.setCursor({ line, ch: 0 });
+}, head);
+const offBefore = !(await seen(81));
+await caretOn('.element.button id:81 ');
+await page.waitForTimeout(400);
+const sel = await app(async () => { const { state, session } = await import('/tests/e2e/page-api.js'); return state.slides[0].elements[session.selectedElementIndices[0]]?.id; });
+check('a page, the caret on an object\'s line in the source: it is selected and scrolled into view', offBefore && sel === 81 && await seen(81), JSON.stringify({ offBefore, sel }));
+const top = await app(() => document.getElementById('workspace-area').scrollTop);
+await caretOn('.element.text id:80 ');
+await page.waitForTimeout(300);
+check('…one already in view: the page stays where it is', (await app(() => document.getElementById('workspace-area').scrollTop)) === top && await seen(80), '');
+await caretOn('.element.text id:2 ');
+await page.waitForTimeout(300);
+check('…and back up to the first', await seen(2), '');
+}
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

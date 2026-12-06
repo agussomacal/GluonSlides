@@ -24,6 +24,7 @@ import {
 import { syncProjectChrome } from '../projectChrome.js';
 import { hydrateFigures } from '../../elements/figure/figure.js';
 import { renderEditor } from '../editor.js';
+import { pageHook } from '../docEditor.js';
 import { createGlCodeEditor } from '../../code-editor/codeEditor.js';
 import { setDocumentDirectives } from '../../code-editor/tokenizer.js';
 import './providers/index.js'; // what the code editor knows of the project
@@ -265,6 +266,21 @@ function selectOnCanvas(target) {
     } finally {
         isNavigating = false;
     }
+    // a page is one long sheet: the object scrolled into view when it is off screen
+    // (slides need nothing: showing its slide shows it). Inside a group: the group, placed on the page.
+    if (elIdx >= 0) showIfOffScreen(path.length ? path[0] : container[elIdx]);
+}
+
+/** Brings `el` (on the page shown) into view through the document type (a page scrolls), unless it is already there. */
+function showIfOffScreen(el) {
+    const node = document.querySelector(`#slide-canvas [data-element-id="${CSS.escape(String(el.id))}"]`);
+    const ws = document.getElementById('workspace-area');
+    if (node && ws) {
+        const r = node.getBoundingClientRect();
+        const view = ws.getBoundingClientRect();
+        if (r.bottom > view.top && r.top < view.bottom) return; // (partly) visible: left where it is
+    }
+    pageHook('showElement', el);
 }
 
 function applyNow({ silentOnError }) {
