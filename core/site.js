@@ -8,17 +8,25 @@
 
 import { resolveLinkPath } from './links.js';
 
+/** A name's translations (its ::lang:… {Title} blocks): { fr: 'Comment…' }. */
+export function langTitles(holder) {
+    const out = {};
+    ((holder && holder.versions) || []).forEach(b => { if (b.name === 'lang' && b.params && b.params.title !== undefined) out[b.value] = b.params.title; });
+    return out;
+}
+
 /** The site's files in order: home first, then its entries (each once): [{ file, title, section, home }]. */
 export function siteFiles(site) {
     const out = [];
     const seen = new Set();
     let section = null;
+    let sectionNames = {};
     let home = null;
     ((site && site.items) || []).forEach(i => {
-        if (i.kind === 'section') { section = i.name || null; return; }
+        if (i.kind === 'section') { section = i.name || null; sectionNames = langTitles(i); return; }
         if (!i.file || seen.has(i.file)) return;
         seen.add(i.file);
-        const e = { file: i.file, title: i.title || null, section: i.kind === 'home' ? null : section, home: i.kind === 'home' };
+        const e = { file: i.file, title: i.title || null, titles: langTitles(i), section: i.kind === 'home' ? null : section, sectionNames: i.kind === 'home' ? {} : sectionNames, home: i.kind === 'home' };
         if (e.home) home = e; else out.push(e);
     });
     return home ? [home, ...out] : out;
@@ -144,27 +152,31 @@ export function menuPlace(site) {
  *   sections  the side menu: [{ name, entries: [{ title, href, current }] }]
  *   prev, next  only with the side menu (it reads in order)
  * `titleOf(file)`: a page's title when the entry gives none (its
- * project's name).
+ * project's name); `titlesOf(file)` its translations ({ fr: … }). Each
+ * title comes with `titles` (a section with `names`): its translations,
+ * which the exported page shows in the reader's language.
  */
-export function siteNav(siteProject, current, titleOf = () => null) {
+export function siteNav(siteProject, current, titleOf = () => null, titlesOf = () => ({})) {
     const files = siteFiles(siteProject.site);
     const title = (e) => e.title || titleOf(e.file) || e.file.replace(/^.*\//, '').replace(/\.gl$/i, '');
+    // its title in other languages: the entry's own; an entry without a title, its page's too
+    const titles = (e) => (e.title ? { ...e.titles } : { ...(titlesOf(e.file) || {}), ...e.titles });
     const href = (e) => relativeHref(current, siteOutput(e.file), siteProject.projectFolder || null);
     const sections = [];
     files.filter(e => !e.home).forEach(e => {
         let s = sections[sections.length - 1];
-        if (!s || s.name !== e.section) sections.push(s = { name: e.section, entries: [] });
-        s.entries.push({ title: title(e), href: href(e), current: e.file === current });
+        if (!s || s.name !== e.section) sections.push(s = { name: e.section, names: e.sectionNames || {}, entries: [] });
+        s.entries.push({ title: title(e), titles: titles(e), href: href(e), current: e.file === current });
     });
     const at = files.findIndex(e => e.file === current);
-    const link = (e) => (e ? { title: title(e), href: href(e) } : null);
+    const link = (e) => (e ? { title: title(e), titles: titles(e), href: href(e) } : null);
     const homeEntry = files.find(e => e.home);
     const place = menuPlace(siteProject.site);
     const tabs = [];
     sections.forEach(s => {
         if (!s.name) { tabs.push(...s.entries); return; }
-        if (s.entries.length === 1) tabs.push({ ...s.entries[0], title: s.name, page: s.entries[0].title });
-        else tabs.push({ title: s.name, entries: s.entries, current: s.entries.some(e => e.current) });
+        if (s.entries.length === 1) tabs.push({ ...s.entries[0], title: s.name, titles: s.names, page: s.entries[0].title });
+        else tabs.push({ title: s.name, titles: s.names, entries: s.entries, current: s.entries.some(e => e.current) });
     });
     const inOrder = place === 'side';
     return {

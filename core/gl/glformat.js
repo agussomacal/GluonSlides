@@ -528,7 +528,7 @@ export function parseGl(text) {
     docType.finish(project, rawLines);
     project.versions = project.versions || [];
     // a block naming a version (or a value) the project doesn't declare
-    checkVersions(project, [...(project.slides || []), ...(project.masters || [])]);
+    checkVersions(project, [...(project.slides || []), ...(project.masters || []), ...((project.site && project.site.items) || [])]);
 
     normalizeUniqueIds(project);
     return project;

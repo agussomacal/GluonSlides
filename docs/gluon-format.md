@@ -459,6 +459,21 @@ A site (`type:site`) ties pages and talks together; it draws nothing. Each file 
 | `.section {Name}` | a group of the following entries (a bare `.section` ends it): a tab in the top menu, a heading in the side menu (*Group* in the app); kept with no entries too |
 | `.entry {file} title:"…"` | a page or a talk, in order; `title` in the menu (else the page's title, else the project's name) |
 
+**In several languages.** The site declares its languages (`.version {lang} …`) and gives a group's name or an entry's title in another language under its line, as a slide's name: `::lang:fr {Name}`. An entry with no `title` shows its page's title, in the page's own languages (the page's `.page {…}` with its `::lang:fr {…}`). The exported menu, groups and previous / next show the reader's language (each page's language menu; the language chosen carries from page to page).
+
+```gl
+.project {Lab notes} type:site
+.version {lang} label:Language values:en,fr,es
+.home {index.gl}
+.section {Results}
+	::lang:fr {Résultats}
+	::lang:es {Resultados}
+.entry {method.gl} title:"How we measured"
+	::lang:fr {Comment nous avons mesuré}
+	::lang:es {Cómo medimos}
+.entry {results.gl}
+```
+
 Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu, with a corner link back to the site's home page. The build warns about files that aren't there and about broken links in the pages.
 
 ### `.element.<type>`

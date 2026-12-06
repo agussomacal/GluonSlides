@@ -69,6 +69,15 @@ export function mergeVariants(lists, list) {
     return out;
 }
 
+/** Labels with translations (a site's menu: data-gl-tr='{"fr":…}') shown in language `lang` (else as written). */
+const TRANSLATE_LABELS = `function (lang) {
+    [].forEach.call(document.querySelectorAll('[data-gl-tr]'), function (n) {
+        if (!n.hasAttribute('data-gl-tr0')) n.setAttribute('data-gl-tr0', n.textContent);
+        var t = {}; try { t = JSON.parse(n.getAttribute('data-gl-tr')); } catch (e) { /* as written */ }
+        n.textContent = (lang && t[lang]) || n.getAttribute('data-gl-tr0');
+    });
+}`;
+
 /** CSS for the variants and the menu. */
 export const VERSIONS_CSS = `
 [data-glv]:not(.gl-von) { display: none !important; }
@@ -103,7 +112,7 @@ export function versionsMenu(p, values, { start = null, presenting = false } = {
     const lang = first.lang || '';
     if (combos(values).length <= 1) {
         // one combination: fixed, no menu (its key still set, for the CSS scoped by it)
-        const fixed = `<script>document.documentElement.setAttribute('data-glversion', ${JSON.stringify(comboKey(first))});window.GLUON_VERSION = ${JSON.stringify(first)};<\/script>`;
+        const fixed = `<script>document.documentElement.setAttribute('data-glversion', ${JSON.stringify(comboKey(first))});window.GLUON_VERSION = ${JSON.stringify(first)};(${TRANSLATE_LABELS})(${JSON.stringify(first.lang || '')});<\/script>`;
         return { markup: '', script: versions.length ? fixed : '', lang };
     }
     const info = versions.map(v => ({ name: v.name, label: v.label || v.name, values: values[v.name] }));
@@ -150,6 +159,7 @@ function apply(from) {
         n.classList.toggle('gl-von', n.getAttribute('data-glv').split(' ').indexOf(k) >= 0);
     });
     [].forEach.call(document.querySelectorAll('[data-glversion-pick]'), function (s) { s.value = cur[s.getAttribute('data-glversion-pick')]; });
+    (${TRANSLATE_LABELS})(cur.lang || '');
     window.GLUON_VERSION = Object.assign({}, cur);
     window.dispatchEvent(new CustomEvent('gluon-version', { detail: Object.assign({ __from: from || '' }, cur) }));
 }

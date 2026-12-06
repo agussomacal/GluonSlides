@@ -191,22 +191,26 @@ ${steppersScript}<\/script>`;
 function siteMarkup(nav) {
     const none = { top: '', side: '', bottom: '' };
     if (!nav || nav.place === 'none') return none;
-    const a = (href, text, cls = '', current = false, hint = '') => {
+    // a title with translations: shown in the reader's language (export/versions.js swaps data-gl-tr)
+    const label = (text, titles) => (titles && Object.keys(titles).length
+        ? `<span data-gl-tr="${escapeHtml(JSON.stringify(titles))}">${escapeHtml(text)}</span>`
+        : escapeHtml(text));
+    const a = (href, html, cls = '', current = false, hint = '') => {
         const classes = [cls, current ? 'current' : ''].filter(Boolean).join(' ');
-        return `<a${classes ? ` class="${classes}"` : ''} href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}${hint ? ` title="${escapeHtml(hint)}"` : ''}>${escapeHtml(text)}</a>`;
+        return `<a${classes ? ` class="${classes}"` : ''} href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}${hint ? ` title="${escapeHtml(hint)}"` : ''}>${html}</a>`;
     };
-    const title = nav.home ? a(nav.home.href, nav.title, 'gl-site-title', nav.home.current) : `<span class="gl-site-title">${escapeHtml(nav.title)}</span>`;
+    const title = nav.home ? a(nav.home.href, escapeHtml(nav.title), 'gl-site-title', nav.home.current) : `<span class="gl-site-title">${escapeHtml(nav.title)}</span>`;
     if (nav.place === 'side') {
-        const groups = nav.sections.map(s => `<div class="gl-site-group">${s.name ? `<div class="gl-site-section">${escapeHtml(s.name)}</div>` : ''}${s.entries.map(e => a(e.href, e.title, '', e.current)).join('')}</div>`).join('');
+        const groups = nav.sections.map(s => `<div class="gl-site-group">${s.name ? `<div class="gl-site-section">${label(s.name, s.names)}</div>` : ''}${s.entries.map(e => a(e.href, label(e.title, e.titles), '', e.current)).join('')}</div>`).join('');
         const side = `<input type="checkbox" id="gl-site-toggle" class="gl-site-toggle" hidden><aside class="gl-site-side">${title}<label for="gl-site-toggle" class="gl-site-burger" title="Menu">☰</label><nav>${groups}</nav></aside>`;
         const bottom = nav.prev || nav.next
-            ? `<footer class="gl-site-pager">${nav.prev ? a(nav.prev.href, `← ${nav.prev.title}`, 'prev') : '<span></span>'}${nav.next ? a(nav.next.href, `${nav.next.title} →`, 'next') : '<span></span>'}</footer>`
+            ? `<footer class="gl-site-pager">${nav.prev ? a(nav.prev.href, `← ${label(nav.prev.title, nav.prev.titles)}`, 'prev') : '<span></span>'}${nav.next ? a(nav.next.href, `${label(nav.next.title, nav.next.titles)} →`, 'next') : '<span></span>'}</footer>`
             : '';
         return { top: '', side, bottom };
     }
     const tabs = nav.tabs.map(t => {
-        if (!t.entries) return a(t.href, t.title, 'gl-site-tab', t.current, t.page && t.page !== t.title ? t.page : '');
-        return `<div class="gl-site-drop${t.current ? ' current' : ''}"><button type="button" class="gl-site-tab" aria-haspopup="true">${escapeHtml(t.title)} <span aria-hidden="true">▾</span></button><div class="gl-site-menu">${t.entries.map(e => a(e.href, e.title, '', e.current)).join('')}</div></div>`;
+        if (!t.entries) return a(t.href, label(t.title, t.titles), 'gl-site-tab', t.current, t.page && t.page !== t.title ? t.page : '');
+        return `<div class="gl-site-drop${t.current ? ' current' : ''}"><button type="button" class="gl-site-tab" aria-haspopup="true">${label(t.title, t.titles)} <span aria-hidden="true">▾</span></button><div class="gl-site-menu">${t.entries.map(e => a(e.href, label(e.title, e.titles), '', e.current)).join('')}</div></div>`;
     }).join('');
     const top = `<header class="gl-site-nav"><input type="checkbox" id="gl-site-toggle" class="gl-site-toggle" hidden>${title}<label for="gl-site-toggle" class="gl-site-burger" title="Menu">☰</label><nav>${tabs}</nav></header>`;
     return { top, side: '', bottom: '' };

@@ -10,7 +10,7 @@
 // HTML (a folder of files).
 // ============================================================
 
-import { siteFiles, siteOutput, siteNav, siteFolderName, siteFolderFiles } from '../core/site.js';
+import { siteFiles, siteOutput, siteNav, siteFolderName, siteFolderFiles, langTitles } from '../core/site.js';
 import { resolveLinkPath, checkLinks } from '../core/links.js';
 import { getExportHtmlString } from './html.js';
 
@@ -41,6 +41,7 @@ export async function buildSite(site, { load, prepare = async () => {}, readFile
         const p = projects.get(file);
         return p ? (p.docType === 'page' && p.slides[0] && p.slides[0].title) || p.projectName || null : null;
     };
+    const titlesOf = (file) => { const p = projects.get(file); return p && p.docType === 'page' && p.slides[0] ? langTitles(p.slides[0]) : {}; };
     const base = site.projectFolder || '/_/_/_/_/_/site';
     const folder = resolveLinkPath(base, siteFolderName(site));
     const names = siteFolderFiles(site.site);
@@ -52,7 +53,7 @@ export async function buildSite(site, { load, prepare = async () => {}, readFile
         const p = projects.get(e.file);
         if (!p) continue;
         await prepare(p);
-        const html = await getExportHtmlString({ ...exportOptions, site: siteNav(site, e.file, titleOf) }, p);
+        const html = await getExportHtmlString({ ...exportOptions, site: siteNav(site, e.file, titleOf, titlesOf) }, p);
         const from = resolveLinkPath(base, siteOutput(e.file)).replace(/\/[^/]*$/, '');
         const outside = new Set();
         const rewired = html.replace(/(\s(?:href|data-gl-link)=")([^"#]*)((?:#[^"]*)?)"/g, (all, attr, path, hash) => {

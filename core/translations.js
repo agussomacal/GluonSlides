@@ -141,6 +141,20 @@ export function translationEntries(p = state) {
         elementRows(p, slide.elements, at, index, add);
     });
     (p.masters || []).forEach(m => elementRows(p, m.elements, `Master ${m.name}`, null, add));
+    // a site: its menu's titles (a group's name, an entry's own title; those without one show their page's)
+    ((p.site && p.site.items) || []).forEach((item, i) => {
+        const holder = item.kind === 'section'
+            ? { get title() { return item.name; }, set title(v) { item.name = v; }, get versions() { return item.versions; }, set versions(v) { item.versions = v; } }
+            : item;
+        if (!String(holder.title || '').trim()) return;
+        add({
+            key: `m:${i}|${item.kind === 'section' ? 'section' : item.file}`, where: item.kind === 'section' ? `Menu · Group` : `Menu · ${item.file}`, slideIndex: null, elementId: null,
+            read: (choice, isBase) => withChoice(p, choice, () => ({ text: slideTitle(holder, p), translated: isBase || langGives(holder, choice, b => b.params && b.params.title !== undefined) })),
+            write: (choice, text) => withChoice(p, choice, () => setSlideTitle(holder, text, p)),
+            review: () => nameReview(holder, p),
+            setReview: (on) => setNameReview(holder, on, p),
+        }, (choice) => withChoice(p, choice, () => slideTitle(holder, p)));
+    });
     return entries;
 }
 

@@ -19,10 +19,18 @@
 // side (a list, with previous / next) or none. Kept in project.site:
 // { menu: { place }, items: [{ kind: 'home' | 'entry', file, title } |
 // { kind: 'section', name }] } (a section with no pages yet is kept).
-// No state, no DOM.
+// A title in other languages goes under its line, as a slide's name does
+// (core/gl/versions.js name blocks; the site declares its .version):
+//
+//   .entry {method.gl} title:"How we measured"
+//   	::lang:fr {Comment nous avons mesuré}
+//
+// item.versions; an entry without a title of its own shows its page's
+// (and its page's translations). No state, no DOM.
 // ============================================================
 
-import { registerDocType } from '../../core/gl/doctypes.js';
+import { registerDocType, bodyText } from '../../core/gl/doctypes.js';
+import { readNameBlocks, nameBlockLines } from '../../core/gl/versions.js';
 
 export const SiteType = {
     name: 'site',
@@ -30,6 +38,7 @@ export const SiteType = {
     container: 'entry', // in messages
     containers: [],
     directives: ['menu', 'home', 'section', 'entry'],
+    bodyDirectives: ['home', 'section', 'entry'], // a title in other languages under it
 
     start(project) {
         project.slides = []; // nothing drawn
@@ -46,16 +55,18 @@ export const SiteType = {
             return null;
         }
         const value = String(braceArg.value || '').trim();
+        const names = (item) => bodyText((text) => { const v = readNameBlocks(text, lineNo + 1); if (v.length) item.versions = v; });
         if (kind === 'section') {
-            items.push({ kind: 'section', name: value }); // a bare .section ends the previous one
-            return null;
+            const section = { kind: 'section', name: value };
+            items.push(section); // a bare .section ends the previous one
+            return names(section);
         }
         if (!value) throw new Error(`Line ${lineNo}: .${kind} needs a file, e.g. .${kind} {method.gl}`);
         if (kind === 'home' && items.some(i => i.kind === 'home')) throw new Error(`Line ${lineNo}: a site has one .home`);
         const item = { kind: kind === 'home' ? 'home' : 'entry', file: value };
         if (params.title) item.title = String(params.title);
         items.push(item);
-        return null;
+        return names(item);
     },
 
     finish() {},
@@ -67,6 +78,7 @@ export const SiteType = {
         ((project.site && project.site.items) || []).forEach(i => {
             if (i.kind === 'section') lines.push(i.name ? `.section {${h.braceArg(i.name)}}` : '.section');
             else lines.push(`.${i.kind === 'home' ? 'home' : 'entry'} {${h.braceArg(i.file)}}${i.title ? ` title:${h.param(i.title)}` : ''}`);
+            if (i.versions && i.versions.length) lines.push(h.indentBody(nameBlockLines(i.versions).join('\n')));
         });
         return lines;
     },

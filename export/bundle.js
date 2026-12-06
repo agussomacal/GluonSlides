@@ -18,7 +18,7 @@
 // the site's menu; anything they link to as well.
 // ============================================================
 
-import { siteFiles, siteNav } from '../core/site.js';
+import { siteFiles, siteNav, langTitles } from '../core/site.js';
 import { projectLinks, parseLink, resolveLinkPath } from '../core/links.js';
 import { getExportHtmlString } from './html.js';
 import { escapeHtml } from '../core/render.js';
@@ -117,10 +117,11 @@ export async function buildBundle(entry, { load, prepare = async () => {}, expor
         const p = d && d.p;
         return p ? (p.docType === 'page' && p.slides[0] && p.slides[0].title) || p.projectName || null : null;
     };
+    const titlesOf = (file) => { const d = docs.find(x => x.siteFile === file); return d && d.p.docType === 'page' && d.p.slides[0] ? langTitles(d.p.slides[0]) : {}; };
     const exported = [];
     for (const d of docs) {
         await prepare(d.p);
-        const nav = site && d.siteFile ? siteNav(site, d.siteFile, titleOf) : null;
+        const nav = site && d.siteFile ? siteNav(site, d.siteFile, titleOf, titlesOf) : null;
         exported.push(await getExportHtmlString({ ...exportOptions, site: nav }, d.p));
     }
     const keys = keysFor(docs);
