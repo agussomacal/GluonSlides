@@ -542,6 +542,7 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `method.gl#results` | the object named `results` in it (its slide, or scrolled to on a page) |
 | `#results` | the object named `results` in this file |
 | `https://…`, `mailto:…` | an address (opened in a new tab) |
+| `gluon:show/versions` | in the app's editor, a guided show of where something is (the tutorials use it: Project settings → Versions, the language selector, 🌐 Translations); exported files leave it alone |
 
 ```gl
 .element.shape id:7 x:60 y:400 width:300 height:200 link:method.gl#results

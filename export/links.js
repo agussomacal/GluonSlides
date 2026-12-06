@@ -30,6 +30,7 @@ function goToNamed(name) {
 }
 var framed = location.protocol === 'about:';
 function follow(href, target) {
+    if (/^gluon:/i.test(href)) { if (framed) window.parent.postMessage({ type: 'gluon-link', target: href }, '*'); return; } // the app's (a guided show): nothing outside it
     if (href.charAt(0) === '#') { goToNamed(decodeURIComponent(href.slice(1))); return; }
     if (framed) { window.parent.postMessage({ type: 'gluon-link', target: target || href }, '*'); return; }
     if (/^[a-z][\\w+.-]*:/i.test(href) && !/^file:/i.test(href)) window.open(href, '_blank', 'noopener');
@@ -41,7 +42,7 @@ window.addEventListener('click', function (e) {
     var a = t.closest && t.closest('a[href]');
     if (a) {
         var href = a.getAttribute('href');
-        if (href.charAt(0) === '#' || framed) { e.preventDefault(); e.stopPropagation(); follow(href, a.getAttribute('data-gl-target')); }
+        if (href.charAt(0) === '#' || framed || /^gluon:/i.test(href)) { e.preventDefault(); e.stopPropagation(); follow(href, a.getAttribute('data-gl-target')); }
         else e.stopPropagation(); // the browser follows it; not a click on the slide
         return;
     }

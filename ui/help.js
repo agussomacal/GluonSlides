@@ -13,7 +13,7 @@ import { escapeHtml } from '../core/render.js';
 import {
     COMMANDS, FIXED, keysFor, keyOf, conflicts, setKeys, resetAll, isCustomised, display, matches,
 } from '../core/shortcuts.js';
-import { startTour } from './tour.js';
+import { startTour, startShow } from './tour.js';
 import { openTutorialProject, openPageTutorial, openSiteTutorial } from './project.js';
 import { openMenu } from '../editor/inspector/contextMenu.js';
 import { toggleGlInspector } from '../editor/inspector/index.js';
@@ -28,6 +28,7 @@ function openLink(url) {
 
 const ACTIONS = {
     tour: () => startTour(),
+    'show-versions': () => startShow('versions'),
     tutorial: () => openTutorialProject(),
     'tutorial-page': () => openPageTutorial(),
     'tutorial-site': () => openSiteTutorial(),

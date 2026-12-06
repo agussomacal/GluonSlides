@@ -15,10 +15,15 @@
 import { elementTexts } from './citations.js';
 import { forEachElementDeep } from './state.js';
 
-/** What a target is: { kind: 'url' | 'file' | 'anchor', file, anchor } (null: empty). */
+/**
+ * What a target is: { kind: 'url' | 'file' | 'anchor' | 'app', file, anchor }
+ * (null: empty). 'app': gluon:show/<id>, something the app does (a guided
+ * show, ui/tour.js); exported files leave it alone.
+ */
 export function parseLink(target) {
     const t = String(target ?? '').trim();
     if (!t) return null;
+    if (/^gluon:/i.test(t)) return { kind: 'app', url: t, app: t.slice(6).replace(/^\/+/, ''), file: null, anchor: null };
     if (/^[a-z][\w+.-]*:/i.test(t)) return { kind: 'url', url: t, file: null, anchor: null };
     const hash = t.indexOf('#');
     const file = hash >= 0 ? t.slice(0, hash) : t;
@@ -115,7 +120,7 @@ export async function checkLinks(p, { readFile, parse }) {
     const own = objectNames(p);
     for (const { target, where } of projectLinks(p)) {
         const l = parseLink(target);
-        if (!l || l.kind === 'url') continue;
+        if (!l || l.kind === 'url' || l.kind === 'app') continue;
         if (l.kind === 'anchor') {
             if (l.anchor && !own.has(l.anchor)) problems.push(`${where}: link to #${l.anchor}: no object is named "${l.anchor}"`);
             continue;

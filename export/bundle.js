@@ -228,7 +228,7 @@ function toParent(m) { if (window.parent !== window) window.parent.postMessage(m
 function follow(target) {
     if (/^[a-z][\\w+.-]*:/i.test(target)) {
         if (window.parent !== window) toParent({ type: 'gluon-link', target: target });
-        else window.open(target, '_blank', 'noopener');
+        else if (!/^gluon:/i.test(target)) window.open(target, '_blank', 'noopener'); // gluon: the app's (a guided show)
         return;
     }
     var hash = target.indexOf('#');

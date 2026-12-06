@@ -3,7 +3,8 @@
 // linked object's 🔗 badge on the canvas, Alt+click on a link in a text,
 // the panel's Open button, a link clicked while presenting. Another .gl
 // opens in a tab (and goes to the object named after #); #name goes to
-// that object here; an address opens in the browser. A click on a link
+// that object here; an address opens in the browser; gluon:show/<id>
+// runs a guided show (ui/tour.js). A click on a link
 // in a text otherwise only selects, as on any object.
 // ============================================================
 
@@ -32,6 +33,13 @@ export function goToNamed(name) {
 export async function followLink(target) {
     const link = parseLink(target);
     if (!link) return false;
+    if (link.kind === 'app') {
+        const show = /^show\/(.+)$/.exec(link.app);
+        const { startShow } = await import('../ui/tour.js');
+        if (show && document.getElementById('editor-view')?.classList.contains('active') && startShow(show[1])) return true;
+        flashSaveIndicator(show ? `Nothing to show for “${show[1]}” here` : `${link.url}: not something the app does`);
+        return false;
+    }
     if (link.kind === 'url') {
         const api = pyApi();
         if (api && api.open_url && /^https?:/i.test(link.url)) await api.open_url(link.url);
@@ -59,18 +67,34 @@ export function linkBadge(el) {
     const badge = document.createElement('button');
     badge.type = 'button';
     badge.className = 'link-badge';
-    badge.textContent = '🔗';
-    badge.title = `Go to ${el.link}`;
+    const app = /^gluon:/i.test(String(el.link).trim());
+    badge.textContent = app ? '▶' : '🔗';
+    badge.title = app ? 'Show me (a guided show in the app)' : `Go to ${el.link}`;
     badge.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); });
     badge.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); });
     badge.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); followLink(el.link); });
     return badge;
 }
 
-// Links in texts on the canvas: Alt+click follows; a plain click never leaves the app.
+// Links in texts on the canvas: Alt+click follows; a plain click never
+// leaves the app. A guided show's (gluon:show/…) runs on a plain press,
+// before the press selects the text (which redraws it).
+const appLink = (e) => {
+    const a = e.target.closest && e.target.closest('#slide-canvas a[href]');
+    const target = a && (a.dataset.glTarget || a.getAttribute('href'));
+    return a && /^gluon:/i.test(target) && !a.closest('[contenteditable="true"]') ? target : null;
+};
+document.addEventListener('pointerdown', (e) => {
+    const target = e.button === 0 && appLink(e);
+    if (!target) return;
+    e.preventDefault(); // (no mousedown follows: nothing selects it)
+    e.stopPropagation();
+    followLink(target);
+}, true);
 document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('#slide-canvas a[href]');
     if (!a) return;
     e.preventDefault();
+    if (appLink(e)) { e.stopPropagation(); return; }
     if (e.altKey) { e.stopPropagation(); followLink(a.dataset.glTarget || a.getAttribute('href')); }
 }, true);

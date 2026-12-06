@@ -889,3 +889,8 @@ export function openProjectSettings(tab = null, { styleType = null, style = null
 function close() {
     modal().classList.remove('show');
 }
+
+/** Closes the dialog (a guided show, ui/tour.js). */
+export function closeProjectSettings() {
+    if (document.getElementById(MODAL_ID)) close();
+}

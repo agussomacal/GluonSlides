@@ -27,9 +27,12 @@ export { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentSty
  * Python API (file writes), so raw HTML must never execute.
  * Without DOMPurify loaded we fall back to escaping everything.
  */
+// DOMPurify's own list of safe link schemes, and gluon: (a guided show in the app, core/links.js)
+const SAFE_URI = /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix|gluon):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i;
+
 function sanitizeHtml(html) {
     if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
-        return window.DOMPurify.sanitize(html);
+        return window.DOMPurify.sanitize(html, { ALLOWED_URI_REGEXP: SAFE_URI });
     }
     console.warn('DOMPurify not loaded; rendering text as plain text.');
     return escapeHtml(html);
@@ -232,6 +235,7 @@ function resolveLinks(element) {
         a.dataset.glTarget = target;
         if (link.kind === 'file') a.setAttribute('href', exportHref(target));
         if (link.kind === 'url') { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
+        if (link.kind === 'app') a.classList.add('gl-app-link');
     });
 }
 
