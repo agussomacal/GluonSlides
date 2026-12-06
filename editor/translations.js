@@ -99,7 +99,7 @@ function renderRows() {
         return `<tr data-tr-row="${index}">
             <td class="tr-where"><button type="button" class="tr-go" data-tr-go="${index}" title="Go there">${escapeHtml(e.where)}</button>${e.context ? `<span class="tr-context">${escapeHtml(e.context.replace(/&/g, ', '))}</span>` : ''}</td>
             <td class="tr-base">${escapeHtml(base)}</td>
-            ${langs.slice(1).map((l, i) => `<td class="tr-lang-cell"><textarea class="prop-control tr-cell${read[i + 1].translated ? '' : ' missing'}${read[i + 1].review ? ' review' : ''}" data-tr-entry="${index}" data-tr-lang="${escapeHtml(l)}" rows="${rowsOf(base)}" placeholder="${escapeHtml(base)}" spellcheck="true" lang="${escapeHtml(l)}"${read[i + 1].review ? ' title="Translated by the machine, not revised yet: edit it, or ✓ to keep it as it is"' : ''}>${read[i + 1].translated ? escapeHtml(read[i + 1].text) : ''}</textarea>${read[i + 1].review ? acceptButton(index, l) : ''}</td>`).join('')}
+            ${langs.slice(1).map((l, i) => `<td class="tr-lang-cell"><textarea class="prop-control tr-cell${read[i + 1].translated ? '' : ' missing'}${read[i + 1].review ? ' review' : ''}" data-tr-entry="${index}" data-tr-lang="${escapeHtml(l)}" rows="${rowsOf(base)}" placeholder="${escapeHtml(base)}" spellcheck="true" lang="${escapeHtml(l)}"${read[i + 1].review ? ' title="Translated by the machine, not revised yet: edit it, or ✓ to keep it as it is"' : ''}>${read[i + 1].translated ? escapeHtml(read[i + 1].text) : ''}</textarea><span class="tr-cell-actions">${read[i + 1].review ? acceptButton(index, l) : ''}<button type="button" class="tr-again" data-tr-again="${index}" data-tr-lang="${escapeHtml(l)}" title="Translate again from the default's words (replaces this cell; marked to review)">↻</button></span></td>`).join('')}
         </tr>`;
     }).join('');
     body.innerHTML = rows || `<tr><td colspan="${langs.length + 1}" class="tr-empty">${ui.onlyMissing ? 'Everything is translated and revised.' : 'Nothing here.'}</td></tr>`;
@@ -140,6 +140,7 @@ function showCell(cell, entry) {
     cell.classList.toggle('missing', !now.translated);
     cell.classList.toggle('review', Boolean(now.review));
     if (!now.review) { cell.removeAttribute('title'); cell.parentElement.querySelector('.tr-accept')?.remove(); }
+    else if (!cell.parentElement.querySelector('.tr-accept')) cell.parentElement.querySelector('.tr-cell-actions')?.insertAdjacentHTML('afterbegin', acceptButton(cell.dataset.trEntry, cell.dataset.trLang));
     if (!now.translated) cell.value = '';
 }
 
@@ -161,6 +162,12 @@ function onClick(e) {
     }
     const auto = e.target.closest('[data-tr-translate]');
     if (auto) { translateMissing(auto.dataset.trTranslate, auto); return; }
+    const again = e.target.closest('[data-tr-again]');
+    if (again) {
+        const entry = entries[Number(again.dataset.trAgain)];
+        if (entry) translateEntries(again.dataset.trLang, [entry], again);
+        return;
+    }
     const action = e.target.closest('[data-tr]');
     if (!action) return;
     const a = action.dataset.tr;
@@ -175,11 +182,23 @@ function onClick(e) {
  * each translation marked to review.
  */
 export async function translateMissing(lang, button = null) {
-    const api = pyApi();
-    if (!api || typeof api.translate_texts !== 'function') { flashSaveIndicator('Translating works in the desktop app'); return; }
     const base = languages(state)[0];
     const todo = entries.filter(e => !e.read(lang).translated && e.read(base).text.trim());
     if (!todo.length) { flashSaveIndicator(`Nothing is missing in ${languageName(lang)}`); return; }
+    await translateEntries(lang, todo, button);
+}
+
+/**
+ * Rows translated into `lang` from the default's words (what they had
+ * replaced), offline: the translator downloaded first if it isn't there,
+ * after asking; each marked to review.
+ */
+export async function translateEntries(lang, todo, button = null) {
+    const api = pyApi();
+    if (!api || typeof api.translate_texts !== 'function') { flashSaveIndicator('Translating works in the desktop app'); return; }
+    const base = languages(state)[0];
+    todo = todo.filter(e => e.read(base).text.trim());
+    if (!todo.length) return;
     // the translator there? (asked with no text: what is missing comes back)
     const check = await api.translate_texts(base, lang, []);
     if (check && !check.success && check.needs_extra) {
@@ -191,7 +210,7 @@ export async function translateMissing(lang, button = null) {
         return res.texts;
     };
     const label = button ? button.textContent : '';
-    if (button) { button.disabled = true; button.textContent = 'Translating…'; }
+    if (button) { button.disabled = true; button.textContent = button.classList.contains('tr-again') ? '…' : 'Translating…'; }
     let out;
     try {
         out = await busy(`Translating ${todo.length} text${todo.length === 1 ? '' : 's'} into ${languageName(lang)}…`, translateTexts(todo.map(e => e.read(base).text), call));

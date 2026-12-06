@@ -181,7 +181,9 @@ function setHeading(key, value) {
 /** Versions tab: the file's versions (languages, audiences…), their values (the first the default). */
 function versionsTab() {
     const versions = declaredVersions(state);
-    const langOptions = (skip) => LANGUAGES.filter(([c]) => !skip.includes(c)).map(([c, n]) => `<option value="${c}">${escapeHtml(n)} (${c})</option>`).join('');
+    // a language to pick: none chosen at first (a language shown there would look already part of the file)
+    const langOptions = (skip, first = 'Choose…') => `<option value="" selected>${escapeHtml(first)}</option>`
+        + LANGUAGES.filter(([c]) => !skip.includes(c)).map(([c, n]) => `<option value="${c}">${escapeHtml(n)} (${c})</option>`).join('');
     const sections = versions.map(v => {
         const rows = v.values.map((val, i) => {
             const n = blocksFor(v.name, val);
@@ -196,7 +198,7 @@ function versionsTab() {
             </div>`;
         }).join('');
         const adder = v.name === 'lang'
-            ? `<select class="prop-control" data-new-value="${escapeHtml(v.name)}">${langOptions(v.values)}</select>`
+            ? `<select class="prop-control" data-new-value="${escapeHtml(v.name)}">${langOptions(v.values, 'A language to add…')}</select>`
             : `<input type="text" class="prop-control" data-new-value="${escapeHtml(v.name)}" placeholder="a value, e.g. expert" spellcheck="false">`;
         return `
             <div class="settings-section-title">${escapeHtml(v.label)} <code>{${escapeHtml(v.name)}}</code></div>
@@ -214,7 +216,7 @@ function versionsTab() {
         <div class="settings-section-title">＋ Languages</div>
         <div class="prop-inline">
             <label class="prop-hint">Written in</label><select class="prop-control" data-lang-base>${langOptions([])}</select>
-            <label class="prop-hint">add</label><select class="prop-control" data-lang-add>${langOptions(['en']).replace('value="fr"', 'value="fr" selected')}</select>
+            <label class="prop-hint">add</label><select class="prop-control" data-lang-add>${langOptions([])}</select>
             <button class="btn btn-secondary" data-settings-action="version-add-lang">＋ Language</button>
         </div>`}
         <div class="settings-section-title">＋ Another kind of version</div>
@@ -771,14 +773,16 @@ function wire(m) {
         case 'version-add-lang': {
             const base = m.querySelector('[data-lang-base]').value;
             const add = m.querySelector('[data-lang-add]').value;
-            ui.message = base === add ? 'Pick another language to add.' : addVersion('lang', 'Language', [base, add]);
+            ui.message = !base || !add ? 'Choose the language the file is written in, and one to add.'
+                : base === add ? 'Pick another language to add.' : addVersion('lang', 'Language', [base, add]);
             commit();
             break;
         }
         case 'version-add-value': {
             const name = action.dataset.version;
             const input = m.querySelector(`[data-new-value="${name}"]`);
-            ui.message = addValue(name, (input.value || '').trim());
+            const value = (input.value || '').trim();
+            ui.message = value ? addValue(name, value) : (name === 'lang' ? 'Choose a language to add.' : 'Type a value to add.');
             commit();
             break;
         }
