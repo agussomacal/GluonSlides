@@ -99,7 +99,7 @@ await shot('tutorial');
 await page.click('#help-menu [data-help-toggle]');
 await page.waitForTimeout(100);
 const items = await app(() => [...document.querySelectorAll('#help-menu .toolbar-menu [data-help]')].map(b => b.dataset.help));
-check('the ? menu', await page.isVisible('#help-menu .toolbar-menu') && items.join() === 'tour,show-versions,tutorial,tutorial-page,tutorial-site,shortcuts,glfile,format,guide', items.join());
+check('the ? menu', await page.isVisible('#help-menu .toolbar-menu') && items.join() === 'tour,howto,tutorial,tutorial-page,tutorial-site,shortcuts,glfile,format,guide', items.join());
 const inWindow = await app(() => { const r = document.querySelector('#help-menu .toolbar-menu').getBoundingClientRect(); return r.right <= window.innerWidth && r.left >= 0; });
 check('…inside the window', inWindow);
 await shot('menu');
@@ -124,57 +124,6 @@ await page.click('#help-menu [data-help-toggle]');
 await page.click('#help-menu [data-help="tour"]');
 await page.keyboard.press('Escape');
 check('…Esc stops it', !(await page.$('.tour-layer')));
-
-// ---------- a guided show: a link gluon:show/versions (ui/tour.js startShow) ----------
-await app(async () => {
-    const { state } = await import('/tests/e2e/page-api.js');
-    state.slides[0].elements.push({ type: 'text', id: 991, x: 40, y: 40, width: 500, height: 80, content: 'Languages: [▶ Show me](gluon:show/versions)' });
-    const ed = await import('/tests/e2e/editor-api.js');
-    ed.selectSlide(0);
-    ed.renderEditor();
-});
-await page.waitForTimeout(300);
-await page.click('#slide-canvas a.gl-app-link');
-await page.waitForTimeout(400);
-const showAt = () => app(() => ({
-    title: document.querySelector('.tour-title') && document.querySelector('.tour-title').textContent,
-    settings: !!document.querySelector('#project-settings-modal.show'),
-    tab: (document.querySelector('#project-settings-modal .settings-tab.active') || {}).textContent,
-    spot: (() => { const r = document.querySelector('.tour-spot') && document.querySelector('.tour-spot').getBoundingClientRect(); return r ? Math.round(r.width) : 0; })(),
-}));
-let sh = await showAt();
-const btnW = await app(() => Math.round(document.querySelector('.sidebar-btn[data-action="open-project-settings"]').getBoundingClientRect().width + 12));
-check('a plain click on a gluon:show link in a text: the show starts on the Project settings button', sh.title === 'Languages and versions' && !sh.settings && Math.abs(sh.spot - btnW) < 3, JSON.stringify([sh, btnW]));
-await page.click('[data-tour="next"]');
-await page.waitForTimeout(300);
-sh = await showAt();
-check('…next: Project settings open on Versions', sh.title === 'Project settings → Versions' && sh.settings && /Versions/.test(sh.tab || '') && sh.spot > 0, JSON.stringify(sh));
-await shot('show-1');
-await page.click('[data-tour="next"]');
-await page.waitForTimeout(300);
-sh = await showAt();
-const row = await app(() => { const r = document.querySelector('#project-settings-modal [data-lang-add], #project-settings-modal [data-new-value="lang"]').closest('.prop-inline').getBoundingClientRect(); return Math.round(r.width + 12); });
-check('…next: the row to add a language lit up', sh.title === 'Adding a language' && Math.abs(sh.spot - row) < 3, JSON.stringify([sh, row]));
-await page.click('[data-tour="next"]');
-await page.waitForTimeout(300);
-sh = await showAt();
-check('…next: the settings closed again, the toolbar\'s language', sh.title === 'The language shown' && !sh.settings, JSON.stringify(sh));
-await page.click('[data-tour="back"]');
-await page.waitForTimeout(300);
-sh = await showAt();
-check('…Back: the settings open again for that step', sh.title === 'Adding a language' && sh.settings, JSON.stringify(sh));
-await page.keyboard.press('Escape');
-check('…Esc stops it', !(await page.$('.tour-layer')));
-await app(async () => (await import('/ui/projectSettings.js')).closeProjectSettings());
-const exported = await app(async () => {
-    const { state } = await import('/tests/e2e/page-api.js');
-    const { exportHref, checkLinks } = await import('/core/links.js');
-    state.slides[0].elements.push({ type: 'button', id: 992, x: 40, y: 200, width: 300, height: 80, content: 'Show me', link: 'gluon:show/versions' });
-    const { exportElementMarkup } = await import('/core/render.js');
-    const html = state.slides[0].elements.filter(e => e.id >= 991).map(e => exportElementMarkup(e)).join('');
-    return { href: exportHref('gluon:show/versions'), warn: await checkLinks(state, { readFile: async () => null, parse: () => ({}) }), blank: /gluon:[^>]*target="_blank"/.test(html), html: html.length };
-});
-check('exported: gluon: links neither warned about nor opened in a new tab', exported.warn.length === 0 && !exported.blank && exported.html > 0, JSON.stringify(exported));
 
 // ---------- keyboard shortcuts ----------
 const selectTwo = () => app(async () => {

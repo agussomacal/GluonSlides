@@ -2730,21 +2730,15 @@ body.gluon-presenter .gl-versions { display: none; }
 </div>
 <div data-glv="lang=en" class="el element-text align-left" data-glid="172" style="position: absolute; left:100px; top:230px;width:1100px; height:330px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>This tutorial is written in <strong>English</strong>, <strong>French</strong> and <strong>Spanish</strong>, in one file. Change <strong>Language</strong> in the toolbar (at the top): every slide follows.</p>
-<p>
-<a href="gluon:show/versions" data-gl-target="gluon:show/versions" class="gl-app-link">▶ Show me where languages are added</a>
-</p>
+<p>Where languages are added: press <strong>Ctrl+K</strong> and type <em>languages</em>, a short tour shows it.</p>
 </div>
 <div data-glv="lang=fr" class="el element-text align-left" data-glid="172" style="position: absolute; left:100px; top:230px;width:1100px; height:330px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>Ce tutoriel est écrit en <strong>anglais</strong>, <strong>français</strong> et <strong>espagnol</strong>, dans un seul fichier. Changez <strong>Language</strong> dans la barre d'outils (en haut) : toutes les diapositives suivent.</p>
-<p>
-<a href="gluon:show/versions" data-gl-target="gluon:show/versions" class="gl-app-link">▶ Montrez-moi où ajouter des langues</a>
-</p>
+<p>Où ajouter des langues : appuyez sur <strong>Ctrl+K</strong> et tapez <em>languages</em>, une courte visite le montre.</p>
 </div>
 <div data-glv="lang=es" class="el element-text align-left" data-glid="172" style="position: absolute; left:100px; top:230px;width:1100px; height:330px;background-color:#f1f5f9;border: 0px solid transparent;box-sizing: border-box; font-size:34px; font-family:sans-serif; color:#0f172a;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>Este tutorial está escrito en <strong>inglés</strong>, <strong>francés</strong> y <strong>español</strong>, en un solo archivo. Cambia <strong>Language</strong> en la barra de herramientas (arriba): todas las diapositivas lo siguen.</p>
-<p>
-<a href="gluon:show/versions" data-gl-target="gluon:show/versions" class="gl-app-link">▶ Muéstrame dónde se añaden los idiomas</a>
-</p>
+<p>Dónde se añaden los idiomas: pulsa <strong>Ctrl+K</strong> y escribe <em>languages</em>, un breve recorrido te lo muestra.</p>
 </div>
 <div data-glv="lang=en" class="el element-text align-left" data-glid="173" style="position: absolute; left:1260px; top:230px;width:580px; height:760px;background-color:transparent;border: 0px solid transparent;box-sizing: border-box; font-size:30px; font-family:sans-serif; color:#64748b;display:flex; flex-direction:column;justify-content:flex-start;text-align:left;">
 <p>Each object keeps its words in each language under its own (Ctrl+E shows them). What you type goes to the language shown; what isn't translated yet shows the default's words.</p>
@@ -2997,7 +2991,6 @@ function goToNamed(name) {
 }
 var framed = location.protocol === 'about:';
 function follow(href, target) {
-    if (/^gluon:/i.test(href)) { if (framed) window.parent.postMessage({ type: 'gluon-link', target: href }, '*'); return; } // the app's (a guided show): nothing outside it
     if (href.charAt(0) === '#') { goToNamed(decodeURIComponent(href.slice(1))); return; }
     if (framed) { window.parent.postMessage({ type: 'gluon-link', target: target || href }, '*'); return; }
     if (/^[a-z][\w+.-]*:/i.test(href) && !/^file:/i.test(href)) window.open(href, '_blank', 'noopener');
@@ -3009,7 +3002,7 @@ window.addEventListener('click', function (e) {
     var a = t.closest && t.closest('a[href]');
     if (a) {
         var href = a.getAttribute('href');
-        if (href.charAt(0) === '#' || framed || /^gluon:/i.test(href)) { e.preventDefault(); e.stopPropagation(); follow(href, a.getAttribute('data-gl-target')); }
+        if (href.charAt(0) === '#' || framed) { e.preventDefault(); e.stopPropagation(); follow(href, a.getAttribute('data-gl-target')); }
         else e.stopPropagation(); // the browser follows it; not a click on the slide
         return;
     }

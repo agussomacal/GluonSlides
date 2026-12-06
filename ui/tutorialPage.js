@@ -227,15 +227,15 @@ export const PAGE_TUTORIAL_GL = String.raw`# GluonSlides page tutorial
 	::lang:es
 		## En varios idiomas
 .element.text id:91 style:hint x:60 y:4880 width:1080 height:220
-	This page is written in English, French and Spanish: change **Language** in the toolbar and it follows. The exported page has the same selector, and opens in the reader's language when it has it. [▶ Show me where languages are added](gluon:show/versions)
+	This page is written in English, French and Spanish: change **Language** in the toolbar and it follows. The exported page has the same selector, and opens in the reader's language when it has it. To see where languages are added: **Ctrl+K**, then *languages*.
 
 	**🌐 Translations** (bottom left) lists every text in each language, with what is missing; **Translate** fills a column offline, marked to review.
 	::lang:fr
-		Cette page est écrite en anglais, français et espagnol : changez **Language** dans la barre d'outils et elle suit. La page exportée a le même sélecteur, et s'ouvre dans la langue du lecteur si elle l'a. [▶ Montrez-moi où ajouter des langues](gluon:show/versions)
+		Cette page est écrite en anglais, français et espagnol : changez **Language** dans la barre d'outils et elle suit. La page exportée a le même sélecteur, et s'ouvre dans la langue du lecteur si elle l'a. Pour voir où ajouter des langues : **Ctrl+K**, puis *languages*.
 
 		**🌐 Translations** (en bas à gauche) liste chaque texte dans chaque langue, avec ce qui manque ; **Translate** remplit une colonne hors ligne, à relire.
 	::lang:es
-		Esta página está escrita en inglés, francés y español: cambia **Language** en la barra de herramientas y la página cambia. La página exportada tiene el mismo selector, y se abre en el idioma del lector si lo tiene. [▶ Muéstrame dónde se añaden idiomas](gluon:show/versions)
+		Esta página está escrita en inglés, francés y español: cambia **Language** en la barra de herramientas y la página cambia. La página exportada tiene el mismo selector, y se abre en el idioma del lector si lo tiene. Para ver dónde se añaden idiomas: **Ctrl+K**, luego *languages*.
 
 		**🌐 Translations** (abajo a la izquierda) lista cada texto en cada idioma, con lo que falta; **Translate** rellena una columna sin conexión, marcada para revisar.
 

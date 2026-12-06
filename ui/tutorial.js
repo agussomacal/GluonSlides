@@ -626,15 +626,15 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .element.text id:172 x:100 y:230 width:1100 height:330 fontSize:34 textAlign:left verticalAlign:top bg:@light
 	This tutorial is written in **English**, **French** and **Spanish**, in one file. Change **Language** in the toolbar (at the top): every slide follows.
 
-	[▶ Show me where languages are added](gluon:show/versions)
+	Where languages are added: press **Ctrl+K** and type *languages*, a short tour shows it.
 	::lang:fr
 		Ce tutoriel est écrit en **anglais**, **français** et **espagnol**, dans un seul fichier. Changez **Language** dans la barre d'outils (en haut) : toutes les diapositives suivent.
 
-		[▶ Montrez-moi où ajouter des langues](gluon:show/versions)
+		Où ajouter des langues : appuyez sur **Ctrl+K** et tapez *languages*, une courte visite le montre.
 	::lang:es
 		Este tutorial está escrito en **inglés**, **francés** y **español**, en un solo archivo. Cambia **Language** en la barra de herramientas (arriba): todas las diapositivas lo siguen.
 
-		[▶ Muéstrame dónde se añaden los idiomas](gluon:show/versions)
+		Dónde se añaden los idiomas: pulsa **Ctrl+K** y escribe *languages*, un breve recorrido te lo muestra.
 .element.text id:173 style:hint x:1260 y:230 width:580 height:760
 	Each object keeps its words in each language under its own (Ctrl+E shows them). What you type goes to the language shown; what isn't translated yet shows the default's words.
 

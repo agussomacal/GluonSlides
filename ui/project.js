@@ -367,6 +367,19 @@ export async function openTutorialProject() {
     enterEditor();
 }
 
+/**
+ * A scratch project for a "Show me how" tour (ui/tours.js) that needs
+ * something your file doesn't have: one empty slide, in a tab of its
+ * own, not saved; nothing of yours is touched.
+ */
+export async function openScratchProject(name = 'Show me how') {
+    await prepareTabFor();
+    clearFigureCache();
+    resetProjectState({ name, folder: null });
+    applyProjectData(parseProjectContent(`.project {${name.replace(/[{}]/g, '')}} glversion:2 width:1920 height:1080 grid:20\n.slide {Try it here} id:1\n`));
+    enterEditor();
+}
+
 /** A tutorial shown in the computer's language when it has it (en, fr, es); the toolbar changes it. */
 function inReadersLanguage() {
     const want = String(navigator.language || '').slice(0, 2).toLowerCase();

@@ -8,6 +8,7 @@
 //   export/               HTML / PDF export
 //   ui/present.js         Present mode (present/viewer.js is the slide show)
 //   ui/help.js            the ? menu: tour, tutorial, keyboard shortcuts
+//   ui/palette.js         the Ctrl+K box (ui/paletteSources.js: what it finds; ui/tours.js: Show me how)
 // ============================================================
 
 import { whenApiReady } from './core/state.js';
@@ -35,6 +36,8 @@ import { loadPrefs } from './core/prefs.js';
 import { initUpdateNotice } from './ui/updateNotice.js';
 import { initHelpMenu, runHelp } from './ui/help.js';
 import './ui/find.js'; // Ctrl+F: find in the project
+import { initPalette } from './ui/palette.js'; // Ctrl+K: find anything, do it, show me how
+import { initPaletteSources } from './ui/paletteSources.js';
 import { startVarSync } from './core/variables.js';
 import { startPlotDataSync } from './core/plotData.js';
 import {
@@ -135,6 +138,10 @@ function runValueAction(attr) {
         if (name && valueActions[name]) valueActions[name](e.target.value);
     };
 }
+
+// the Ctrl+K box runs the same actions as the buttons
+initPaletteSources({ runAction: (name, arg) => clickActions[name] && clickActions[name](arg) });
+initPalette();
 
 document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');

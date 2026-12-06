@@ -162,21 +162,21 @@ export const SITE_TUTORIAL_FILES = {
 `, { fr: 'Aperçu et export', es: 'Vista previa y exportar' }),
 
     'languages.gl': page('In several languages', 40, String.raw`.element.text id:3 style:hint x:60 y:150 width:1080 height:420
-	This site is written in English, French and Spanish: change **Language** in the toolbar. Each page has its languages (*Project settings → Versions*: [▶ Show me](gluon:show/versions)), and so does the site, in the site's own settings.
+	This site is written in English, French and Spanish: change **Language** in the toolbar. Each page has its languages (*Project settings → Versions*; **Ctrl+K**, then *languages*, shows where), and so does the site, in the site's own settings.
 
 	- The **menu's titles** are translated in site.gl, under each entry's line; the site's 🌐 **Translations** table lists them. An entry without a title of its own shows its page's title, translated in the page.
 	- On the exported site the menu follows the reader's language, and the language chosen on one page stays on the next.
 
 	Try it: **▶ Preview** in the site's tab, then change the language on a page and go to another.
 	::lang:fr
-		Ce site est écrit en anglais, en français et en espagnol : changez **Language** dans la barre d'outils. Chaque page a ses langues (*Project settings → Versions* : [▶ Montrez-moi](gluon:show/versions)), et le site aussi, dans ses propres réglages.
+		Ce site est écrit en anglais, en français et en espagnol : changez **Language** dans la barre d'outils. Chaque page a ses langues (*Project settings → Versions* ; **Ctrl+K**, puis *languages*, montre où), et le site aussi, dans ses propres réglages.
 
 		- Les **titres du menu** sont traduits dans site.gl, sous la ligne de chaque entrée ; le tableau 🌐 **Translations** du site les liste. Une entrée sans titre propre affiche le titre de sa page, traduit dans la page.
 		- Sur le site exporté, le menu suit la langue du lecteur, et la langue choisie sur une page reste sur la suivante.
 
 		Essayez : **▶ Preview** dans l'onglet du site, puis changez la langue sur une page et passez à une autre.
 	::lang:es
-		Este sitio está escrito en inglés, francés y español: cambia **Language** en la barra de herramientas. Cada página tiene sus idiomas (*Project settings → Versions*: [▶ Muéstramelo](gluon:show/versions)), y el sitio también, en sus propios ajustes.
+		Este sitio está escrito en inglés, francés y español: cambia **Language** en la barra de herramientas. Cada página tiene sus idiomas (*Project settings → Versions*; **Ctrl+K**, luego *languages*, muestra dónde), y el sitio también, en sus propios ajustes.
 
 		- Los **títulos del menú** se traducen en site.gl, bajo la línea de cada entrada; la tabla 🌐 **Translations** del sitio los muestra. Una entrada sin título propio muestra el título de su página, traducido en la página.
 		- En el sitio exportado, el menú sigue el idioma del lector, y el idioma elegido en una página se mantiene en la siguiente.

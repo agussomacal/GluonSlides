@@ -38,6 +38,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
   - [Versions: languages and audiences](#versions-languages-and-audiences)
   - [Several projects: tabs](#several-projects-tabs)
 - [Help and shortcuts](#help-and-shortcuts)
+  - [The search box: Ctrl+K](#the-search-box-ctrlk)
   - [Help menu and keyboard shortcuts](#help-menu-and-keyboard-shortcuts)
 
 ## Editing
@@ -488,7 +489,7 @@ The start screen makes three kinds of document: **New slides** (a presentation),
 
 **Links by copying.** Right-click a tab (or a site's card) → **Copy link to this file**, or an object → **Copy link to this object** (an object without a name is named from its text: links go to names). Then right-click an object → **Paste link**, right-click the canvas → **Paste link as a button** or **as a text**, press Ctrl+V on the canvas (a text with the link) or while typing in a text to insert `[title](target)`. **Buttons** (Interactive → 🔘 Button) are their own objects: a label on a shape (rounded, pill, rectangle, ellipse; colours from the theme) whose **Link to** says where a click goes; exported they look hovered and pressed, and can be reached with Tab and pressed with Enter. The address is worked out from the file you paste into (`method.gl#results`, `../talks/talk.gl`, `#results` in the same file).
 
-**Links.** Any object can link to another file (a page or slides: `method.gl`), to an object in it (`method.gl#results`: the object named *results*, Name in the panel), to one here (`#results`) or to an address (`https://…`): select it and fill **Link to** in the panel (it suggests this file's named objects). In a text, write a link as in Markdown: `[the method](method.gl)`. On the canvas a linked object shows 🔗: click it to go there (another file opens in a tab), or use **Open ↗** next to the field; Alt+click follows a link in a text (a plain click just selects). A link `gluon:show/versions` (in the tutorials: ▶ Show me) runs a guided show instead: the app opens Project settings → Versions and lights up each place where languages are added, chosen and translated (Help → Show me: languages runs it too). In the exported HTML a click follows them. Exported as **one file** (the default), the file holds every `.gl` the page links to, and what those link to: a click shows the other page inside it, the address says which (`site.html#method`), the browser's Back works, a talk opens full screen with ← Back (or Esc), and a link to a file that isn't there is reported at export and when clicked. Exported as **a folder of files**, links to `.gl` files point to their `.html`: put each next to the others (a site does this for you: its folder holds all its pages, links rewritten). While presenting, a link to another file ends the show and opens it.
+**Links.** Any object can link to another file (a page or slides: `method.gl`), to an object in it (`method.gl#results`: the object named *results*, Name in the panel), to one here (`#results`) or to an address (`https://…`): select it and fill **Link to** in the panel (it suggests this file's named objects). In a text, write a link as in Markdown: `[the method](method.gl)`. On the canvas a linked object shows 🔗: click it to go there (another file opens in a tab), or use **Open ↗** next to the field; Alt+click follows a link in a text (a plain click just selects). In the exported HTML a click follows them. Exported as **one file** (the default), the file holds every `.gl` the page links to, and what those link to: a click shows the other page inside it, the address says which (`site.html#method`), the browser's Back works, a talk opens full screen with ← Back (or Esc), and a link to a file that isn't there is reported at export and when clicked. Exported as **a folder of files**, links to `.gl` files point to their `.html`: put each next to the others (a site does this for you: its folder holds all its pages, links rewritten). While presenting, a link to another file ends the show and opens it.
 
 A page is 1200 wide; the canvas fits the window's width and scrolls, always a screen past the content (more as you scroll), so you can keep going down even on an empty page. The exported page ends under the lowest object: a dashed line marks where. New objects go where you are scrolled to. The sidebar shows the page's **minimap**, the whole page drawn small with a frame on the part the canvas shows (a click or a drag on it scrolls there; scrolling moves the frame), and under it the **outline**: texts that start with `#` (headings), a click goes there. Select an object and set **On the page** to *Appears when scrolled into view* to have it fade in as the reader reaches it (its animations start then). A **scroll stepper** (Interactive ▾ → Scroll stepper) goes further: a band down the page, cut in steps by its marks. Objects in it (their top left inside the band) get **Appears at step** and **Until step** in the panel: on the published page they show at those steps as the reader scrolls through, and hide again going back. Its lines move variables with the scrolling (`k: 0.5 -> 4` from its top to its bottom, or `n = step`), so plots, texts and formulas such as a rotation `=a` follow; its scrubber in the panel, and scrolling the canvas, show them in the editor. **While scrolling: what it holds stays on screen** pins its objects until the band has gone by (a figure that changes as the text beside it goes on). **HTML** (bottom left) exports the page: as one file with every page and talk it links to (to share), or a folder of files (to put online); on a narrower screen it is scaled down to fit, and on a phone (under 700 px) it is laid out again so the text stays readable: objects side by side go one under the other (the left one first), a glue going across becomes a column, texts take the whole width, objects inside a shape (a card) stay inside it. With nothing selected, **On a phone** in the panel can keep the page as it is, scaled down, instead; a glue's own **On a phone** can keep that glue as it is (a row of icons). **▶ Preview → Phone** shows it. **PDF** prints it as one long page. **▶ Preview** (toolbar, or **F5**) shows it as exported without writing anything, unsaved changes included: links to other pages work inside it, and the bar on top switches between full, tablet and phone width. **Esc** returns to the editor. Everything else (text, figures, plots, sliders, variables, macros, styles) works as on slides.
 
@@ -526,12 +527,24 @@ Opening, creating or importing a project while one is open puts it in a **tab** 
 
 ## Help and shortcuts
 
+### The search box: Ctrl+K
+
+**Ctrl+K**, or the field at the top right, opens a box where you type what you want; Enter does it:
+
+- **an object to add**: *text* lists Text first, then columns, tables…; *grid* finds the tables, *arrow* the lines (each object answers to a few other words too). It is added as from the toolbar;
+- **how to do something**: *how languages*, *help styles*, or just *macro*: the "Show me how" tours;
+- **a command**: *present*, *export pdf*, *group*, *night*, with its keyboard shortcut shown;
+- **a place**: *styles* opens Project settings on Styles; *bibliography*, *project files*;
+- **in your file**: a slide by its name, an object by its name (or a page's heading), a variable (its slider or checkbox is selected).
+
+Letters need not be next to each other (*colm* finds columns), and what you pick often comes first. Its shortcut can be changed like the others.
+
 ### Help menu and keyboard shortcuts
 
 The **?** button at the right end of the toolbar opens **Help**:
 
 - **Quick tour**: spotlights the parts of the window one after the other (the toolbar, the slides, the canvas, the properties, the source). It starts by itself the first time the editor opens.
-- **Show me: languages**: a guided show: the app opens Project settings → Versions and lights up where a language is added, the toolbar's language selector and 🌐 Translations, one step at a time (Next / Back, Esc stops). A link `gluon:show/versions` in a text runs it too.
+- **Show me how…** (**Ctrl+K**, then *how …*): short tours, one task each: languages and translations, styles, macros, builds, master slides and fields, making something follow a variable, figures and tables that follow your files, citations, exporting, presenting, a page, the .gl file, tables, plots. The tour opens what it talks about for you (Project settings on the right tab, a toolbar menu, the right-click menu) and lights it up, one step at a time (Next / Back, Esc stops). A tour about an object uses one of yours, or opens a scratch project with one: it never changes your file.
 - **Tutorial presentation**: a short presentation that teaches by doing: each slide explains something and has objects to try it on. It opens in a new tab and is not saved (it's a scratch project). In the app it comes with a sample CSV, `runs.csv`, in a temporary folder that its *Try it* slide names: drop the file on that slide to see what it can become. The start screen's **🎓 Tutorial** button offers it too, with the two below.
 - **Tutorial: a page**: a page that teaches pages by doing (the minimap and outline, objects where you are, appearing on scroll, a plot with a slider, a glue that becomes a column on a phone, links and buttons, Preview and export). Not saved, like the presentation.
 - **Tutorial: a site**: a small site (a home page, a group of pages, a talk) written in a temporary folder and opened: its pages explain the cards, the menu, links between files, Preview and the exports, and the site in several languages (its menu's titles translated).
@@ -562,6 +575,7 @@ On macOS, Ctrl in the shortcuts below means Cmd.
 | Present from the first slide | F5 |
 | Present from the current slide | Shift+F5 |
 | Keyboard shortcuts | Ctrl+/, F1 |
+| The search box: add, do, find, show me how | Ctrl+K |
 
 These keys are fixed (listed in the dialog too):
 

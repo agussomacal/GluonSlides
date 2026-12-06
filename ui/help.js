@@ -1,6 +1,6 @@
 // ============================================================
 // ui/help.js — The ? menu at the right of the toolbar: the quick tour
-// (ui/tour.js), the tutorials (slides: ui/tutorial.js, a page:
+// and Show me how (ui/tours.js, found in the Ctrl+K box: ui/palette.js), the tutorials (slides: ui/tutorial.js, a page:
 // ui/tutorialPage.js, a site: ui/tutorialSite.js), the
 // keyboard shortcuts (a dialog where each can be changed:
 // core/shortcuts.js), the project's .gl file, and the documentation.
@@ -13,7 +13,8 @@ import { escapeHtml } from '../core/render.js';
 import {
     COMMANDS, FIXED, keysFor, keyOf, conflicts, setKeys, resetAll, isCustomised, display, matches,
 } from '../core/shortcuts.js';
-import { startTour, startShow } from './tour.js';
+import { startTourById } from './tours.js';
+import { openPalette } from './palette.js';
 import { openTutorialProject, openPageTutorial, openSiteTutorial } from './project.js';
 import { openMenu } from '../editor/inspector/contextMenu.js';
 import { toggleGlInspector } from '../editor/inspector/index.js';
@@ -27,8 +28,9 @@ function openLink(url) {
 }
 
 const ACTIONS = {
-    tour: () => startTour(),
-    'show-versions': () => startShow('versions'),
+    tour: () => startTourById('overview'),
+    palette: () => openPalette(),
+    howto: () => openPalette('how '),
     tutorial: () => openTutorialProject(),
     'tutorial-page': () => openPageTutorial(),
     'tutorial-site': () => openSiteTutorial(),

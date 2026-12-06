@@ -278,3 +278,11 @@ contextMenu: [
 ### Other optional members
 
 `category` and `variants` (toolbar entries and presets, drawn with `create: 'drag' | 'points' | 'freehand' | 'box'`), `handles` / `dragHandle` (extra handles such as a path's points), `typeLabel`, `exportStyle`, `boxResize`, `boxStyle`, `toolbar: false`, `commitEditing` (finish an edit in progress). The full list is at the top of `core/registry.js`.
+
+### A "Show me how" tour
+
+`tour: { title, keywords, steps }` gives the element its own tour, found by typing in the Ctrl+K box (`ui/palette.js`) and run on an object of its type: one of the file's is selected, else a scratch project with one opens (the tour never adds to the user's file). It is data, so it stays checkable: each step is `{ do, target, around, title, text }`, `target` a selector (or a list: the first one shown), `do` one of the named actions of `ui/tours.js` (`settings:<tab>`, `menu:<category>`, `context`, `select`, `deselect`… and their `:close`). Tours not about one element are written in `ui/tours.js`. The `palette` suite runs every tour and fails when a step lights up nothing, so a change in the window that breaks a tour is caught.
+
+## The Ctrl+K box
+
+`ui/palette.js` is the box (the field at the top right and the list); `core/fuzzy.js` ranks (the title, then keywords, then letters in order; what is picked often comes first); `ui/paletteSources.js` says what it finds: the toolbar's entries (`editor/toolbar.js` `toolbarEntries`, with `KEYWORDS`: what else each is called), the tours, the shortcuts' commands (run by pressing their keys, so a changed shortcut still works), the window's buttons (main.js's actions), Project settings' tabs, the file's slides, named objects, a page's headings and variables. Each source returns only what applies now. Another source: `addPaletteSource(fn)`.

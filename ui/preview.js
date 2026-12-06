@@ -109,8 +109,7 @@ window.addEventListener('message', (e) => {
     const m = e.data;
     if (m.type === 'gluon-exit') stopPreview();
     else if (m.type === 'gluon-link' && typeof m.target === 'string') {
-        if (/^gluon:/i.test(m.target)) { stopPreview(); followLink(m.target); } // a guided show: in the editor
-        else if (/^[a-z][\w+.-]*:/i.test(m.target)) followLink(m.target);
+        if (/^[a-z][\w+.-]*:/i.test(m.target)) followLink(m.target);
         else say(`Not in this preview: ${m.target}`);
     }
 });

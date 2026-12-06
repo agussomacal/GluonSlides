@@ -3,7 +3,7 @@
 //
 // COMMANDS lists each command with its default keys; the user's own
 // keys (Help → Keyboard shortcuts, ui/help.js) are kept in the interface
-// preferences (core/prefs.js, 'shortcuts': { id: ['Ctrl+K', ...] }).
+// preferences (core/prefs.js, 'shortcuts': { id: ['Ctrl+Shift+K', ...] }).
 // Handlers ask `matches(e, 'group')` instead of testing keys themselves.
 //
 // Keys are written 'Ctrl+Shift+G': modifiers Ctrl (Cmd on macOS), Alt,
@@ -42,6 +42,7 @@ export const COMMANDS = [
     { id: 'presentHere', label: 'Present from the current slide', group: 'Presenting', keys: ['Shift+F5'] },
     { id: 'glFile', label: 'Show / hide the .gl file (source)', group: 'Window', keys: ['Ctrl+E'] },
     { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'Help', keys: ['Ctrl+/', 'F1'] },
+    { id: 'palette', label: 'Find anything, do something, show me how… (the search box)', group: 'Help', keys: ['Ctrl+K'] },
 ];
 
 export const FIXED = [

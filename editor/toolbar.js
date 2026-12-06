@@ -67,6 +67,17 @@ function entriesByCategory() {
     return groups;
 }
 
+/**
+ * Every entry the toolbar offers, flat: { type, variant, label, icon,
+ * category, categoryLabel } (the Ctrl+K box lists them, ui/paletteSources.js).
+ */
+export function toolbarEntries() {
+    return [...entriesByCategory()].flatMap(([id, entries]) => {
+        const meta = CATEGORIES.find(c => c.id === id) || { label: id };
+        return entries.map(e => ({ type: e.type, variant: e.variant, label: e.label, icon: e.icon, category: id, categoryLabel: meta.label }));
+    });
+}
+
 function closeMenus(except = null) {
     document.querySelectorAll('.toolbar-dropdown.open').forEach(d => {
         if (d !== except) d.classList.remove('open');

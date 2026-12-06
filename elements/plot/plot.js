@@ -122,6 +122,16 @@ const PlotElement = {
     },
 };
 
+// "Show me how" (ui/tours.js): run on a plot of the file (or of a scratch project)
+PlotElement.tour = {
+    title: 'Plots: layers, data and formulas', keywords: ['plot', 'chart', 'graph', 'curve', 'histogram', 'layer', 'axis', 'function'],
+    steps: () => [
+        { do: 'select', target: '#slide-canvas .selected', title: 'A plot', text: 'Drawn by GluonSlides from its layers: curves from a formula, data, histograms, areas, bars, heatmaps. It follows variables (sliders), here and exported.' },
+        { target: '.properties-sidebar .plot-layers', title: 'Its layers', text: 'Each layer as a card: its formula (Python or LaTeX) or its data, its colour and label.' },
+        { target: '.properties-sidebar .plot-layer-buttons', title: '＋ Layer', text: 'Adds a curve, data, an area, bars… A CSV of results dropped on the slide becomes a plot too.' },
+    ],
+};
+
 ElementRegistry.register(PlotElement);
 
 // The layer cards listen on the properties panel (once).

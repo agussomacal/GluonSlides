@@ -1,58 +1,25 @@
 // ============================================================
-// ui/tour.js — The quick tour: a spotlight on each part of the editor
-// window in turn, with a few words on what it does (Next / Back, Esc
-// to stop). Help → Quick tour starts it; in the app it starts by itself
-// the first time the editor opens (preference 'tourSeen'). The same
-// spotlight runs guided shows (startShow: a link gluon:show/<id>).
+// ui/tour.js — The spotlight: a light on one part of the window at a
+// time, with a few words (Next / Back, Esc to stop). It runs any tour
+// (ui/tours.js: the quick tour, "Show me how" tours): runTour(steps,
+// { act }) where a step is { do, target, around, title, text }: `do`
+// names what to open first (act carries it out: Project settings on a
+// tab, a toolbar menu…), `target` what to light up (a selector, or a
+// list: the first one shown; none: the middle of the window), `around`
+// the target's enclosing element to light up instead. Going back does
+// the steps' `do` again from the start, so what a step needs is open.
+// In the app the quick tour starts by itself the first time the editor
+// opens (preference 'tourSeen').
 // ============================================================
 
 import { pref, setPref, loadPrefs, prefsFromApp } from '../core/prefs.js';
-import { keysFor, display } from '../core/shortcuts.js';
-
-const key = (id) => (keysFor(id)[0] ? display(keysFor(id)[0]) : 'no shortcut');
-
-/** The steps: what to light up (a selector; none: the middle of the window) and what to say. */
-function steps() {
-    return [
-        { title: 'Welcome to GluonSlides', text: 'A quick look around the window: about a minute. Esc stops the tour at any time; Help (?) at the top right starts it again.' },
-        { target: '#slides-thumb-list', title: 'Your slides', text: 'Click a slide to edit it, drag to reorder, right-click for more. ↑ / ↓ change slide when nothing is selected. With nothing selected, the panel on the right shows the slide: its section, master slide and speaker notes.' },
-        { target: '#editor-toolbar', title: 'Adding things', text: 'Text (its ▾: columns and tables), fields such as the slide number, shapes, lines and arrows, pictures and your macros. Pictures can also be dropped on the window or pasted with Ctrl+V.' },
-        { target: '#slide-canvas', title: 'The slide', text: 'Drag to move, handles to resize, the round handle to turn. Double-click a text to write in it: Markdown, $math$ and LaTeX commands such as \\textcolor; selecting words shows a small format bar. Drag a line\'s end onto a shape to attach it.' },
-        { target: '.properties-sidebar', title: 'Properties', text: 'Everything about the selected object: position, style, colours, at which step it appears when presenting (builds), and aligning, layers and locking.' },
-        { target: '.present-btn', title: 'Presenting', text: `▶ Present (or ${key('presentStart')} from the start) shows the slides full screen; the presenter view adds your notes, the next slide and a timer. HTML and PDF exports are at the bottom left.` },
-        { target: '.sidebar-footer', title: 'The project', text: 'Project settings (default fonts and colours, theme colours, styles, slide size), the bibliography, LaTeX macros, night mode.' },
-        { target: ['#version-pickers', '.sidebar-footer'], title: 'Languages and versions', text: 'One file can hold several languages (or audiences): Project settings → Versions adds them, the selector in the toolbar chooses the one shown, 🌐 Translations lists every text in each. Help → Show me: languages walks through it.' },
-        { target: '#help-menu', title: 'Text underneath', text: `Every project is a readable text file, the .gl file: ${key('glFile')} shows it next to the slide, and editing it changes the slide. Help (?) has the tutorial presentation, the keyboard shortcuts (${key('shortcuts')}, all changeable) and the format's reference.` },
-    ];
-}
-
-/**
- * Guided shows (a link gluon:show/<id>, Help → Show me): the same
- * spotlight, each step first doing what a user would click (`before`),
- * so the place it lights up is open. A target may be a list (the first
- * one shown); `around` lights up the target's enclosing element instead.
- */
-const settings = () => import('./projectSettings.js');
-const SHOWS = {
-    versions: () => [
-        { before: async () => (await settings()).closeProjectSettings(), target: '.sidebar-btn[data-action="open-project-settings"]', title: 'Languages and versions', text: 'Where languages are added, step by step (the show opens things for you; Esc stops it). It starts in Project settings, at the bottom left.' },
-        { before: async () => (await settings()).openProjectSettings('versions'), target: '#project-settings-modal .settings-tab[data-tab="versions"]', title: 'Project settings → Versions', text: 'Languages, and other versions such as an audience (general, expert), are declared in Project settings (bottom left), on its Versions tab.' },
-        { target: ['#project-settings-modal [data-lang-add]', '#project-settings-modal [data-new-value="lang"]'], around: '.prop-inline', title: 'Adding a language', text: 'Choose the language the file is written in and one to add, then ＋ Language. With languages already there, pick another and ＋ Add. The first value is the default.' },
-        { before: async () => (await settings()).closeProjectSettings(), target: '#version-pickers', title: 'The language shown', text: 'This selector in the toolbar chooses the language shown and edited: what you type goes to it, and what isn\'t translated yet shows the default\'s words.' },
-        { target: '#translations-btn', title: '🌐 Translations', text: 'Every text in each language in one table: what is missing, Translate (offline, on your computer) for a whole column, ✓ to accept a machine translation, a CSV for a translator.' },
-    ],
-};
-
-/** Whether `id` is a show (gluon:show/<id>). */
-export function hasShow(id) {
-    return Object.prototype.hasOwnProperty.call(SHOWS, id);
-}
 
 let layer = null;
 let index = 0;
 let list = [];
-let isTour = false;
-let busy = 0; // a step's before() running: a newer move wins
+let act = async () => {};
+let onEnd = null;
+let busy = 0; // a step's `do` running: a newer move wins
 
 function targetOf(step) {
     for (const sel of [].concat(step.target || [])) {
@@ -101,49 +68,52 @@ export function stopTour() {
     if (!layer) return;
     layer.remove();
     layer = null;
+    busy += 1;
     window.removeEventListener('resize', place);
-    if (isTour) setPref('tourSeen', true);
+    const end = onEnd;
+    onEnd = null;
+    if (end) end();
 }
 
-async function show(at) {
+const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+const doList = (step) => [].concat((step && step.do) || []);
+
+/** Shows step `at`; `replay`: the `do` of every step up to it, in order (going back). */
+async function show(at, replay = false) {
     index = at;
-    const step = list[at];
     const mine = ++busy;
-    if (step.before) {
-        try { await step.before(); } catch (e) { console.warn('show step:', e); }
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const todo = replay ? list.slice(0, at + 1).flatMap(doList) : doList(list[at]);
+    // after the click on Next has finished (else "a click elsewhere closes it" shuts what a step opens)
+    if (todo.length) await new Promise(r => setTimeout(r, 0));
+    for (const what of todo) {
+        try { await act(what); } catch (e) { console.warn('tour step:', what, e); }
         if (mine !== busy || !layer) return;
     }
+    if (todo.length) await frames();
+    if (mine !== busy || !layer) return;
     place();
 }
 
 function go(delta) {
     if (index + delta >= list.length) return stopTour();
-    // going back: the steps before it are done again (what they open)
     const to = Math.max(0, index + delta);
-    if (delta < 0) {
-        const opener = [...list.slice(0, to + 1)].reverse().find(s => s.before);
-        if (opener && !list[to].before) opener.before();
-    }
-    show(to);
+    show(to, delta < 0);
 }
 
-/** The quick tour. */
-export function startTour() {
-    run(steps(), true);
+/** Whether a tour is showing (and which step: { index, count }). */
+export function tourShowing() {
+    return layer ? { index, count: list.length } : null;
 }
 
-/** A guided show (gluon:show/<id>); false: no such show. */
-export function startShow(id) {
-    if (!hasShow(id)) return false;
-    run(SHOWS[id](), false);
-    return true;
-}
-
-function run(steps, tour) {
+/**
+ * Runs `steps` in the spotlight; `act(what)` carries out a step's `do`
+ * (awaited), `onEnd()` runs when it stops.
+ */
+export function runTour(steps, { act: doer = async () => {}, onEnd: end = null } = {}) {
     if (layer) stopTour();
     list = steps;
-    isTour = tour;
+    act = doer;
+    onEnd = end;
     layer = document.createElement('div');
     layer.className = 'tour-layer';
     layer.innerHTML = `
@@ -180,11 +150,13 @@ window.addEventListener('keydown', (e) => {
     }
 }, true);
 
-/** The first time the editor opens in the app: the tour, once. */
+/** The first time the editor opens in the app: the quick tour, once. */
 export async function tourOnFirstUse() {
     await loadPrefs();
     if (!prefsFromApp() || pref('tourSeen', false) || layer) return;
-    setTimeout(() => {
-        if (document.getElementById('editor-view')?.classList.contains('active')) startTour();
+    setTimeout(async () => {
+        if (!document.getElementById('editor-view')?.classList.contains('active')) return;
+        (await import('./tours.js')).startTourById('overview');
+        setPref('tourSeen', true);
     }, 400);
 }

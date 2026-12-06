@@ -708,4 +708,15 @@ const TableElement = {
     },
 };
 
+// "Show me how" (ui/tours.js): run on a table of the file (or of a scratch project)
+TableElement.tour = {
+    title: 'Tables: cells, rows, styles and a CSV', keywords: ['table', 'cell', 'row', 'column', 'csv', 'spreadsheet', 'grid', 'excel'],
+    steps: () => [
+        { do: 'select', target: '#slide-canvas .selected', title: 'A table', text: 'Double-click a cell to write in it (Tab: next cell, Enter: the cell below, Esc: done). A click picks the cell the panel works on. Drag the handles on its top edge to change the column widths.' },
+        { target: '.properties-sidebar [data-element-action="addRow"]', around: '.prop-group', title: 'Rows and columns', text: 'Added and removed around the cell picked.' },
+        { target: '.properties-sidebar [data-table-scope]', around: '.prop-group', title: 'Styling a cell, its row or its column', text: 'Bold, italics, alignment, colours, and a number format for a column (%.2f, %.1%).' },
+        { target: ['.properties-sidebar [data-element-action="linkCsv"]', '.properties-sidebar [data-element-action="refresh"]'], around: '.arrange-row', title: 'From a CSV file', text: 'Link CSV makes the table follow a file your script writes; Import CSV copies its cells once. Pasting cells from a spreadsheet makes a table too.' },
+    ],
+};
+
 ElementRegistry.register(TableElement);
