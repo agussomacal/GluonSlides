@@ -5,7 +5,9 @@
 
 import { state, pyApi } from '../core/state.js';
 import { getExportHtmlString } from './html.js';
-import { exportProjectPdf } from './pdf.js';
+import { exportProjectPdf, pdfFileName } from './pdf.js';
+import { exportedValues, combos } from './versions.js';
+import { declaredVersions } from '../core/gl/versions.js';
 import { fontExportWarning } from '../core/fonts.js';
 import { missingCitationKeys } from '../core/citations.js';
 import { loadProject, projectFromText } from '../core/project.js';
@@ -132,7 +134,13 @@ export async function projectExportHtml({ files = false, versions = null } = {})
     }
 }
 
-export async function projectExportPdf() {
+/**
+ * File > Export PDF. `versions` ({ name: [values] }, ui/exportMenu.js):
+ * one PDF per combination, named after it (talk.pdf for the defaults,
+ * talk.fr.pdf); without: the version shown.
+ */
+export async function projectExportPdf({ versions = null } = {}) {
+    if (versions) return exportPdfPerVersion(versions);
     const res = await exportProjectPdf();
     if (!res.ok) {
         alert(`PDF export failed: ${res.error}`);
@@ -143,4 +151,29 @@ export async function projectExportPdf() {
     if (api && res.pdfPath) {
         api.open_file_with_system(res.pdfPath);
     }
+}
+
+/** One PDF per combination of the values ticked (the editor shown in each while it prints). */
+async function exportPdfPerVersion(versions) {
+    const list = combos(exportedValues(state, versions));
+    const defaults = Object.fromEntries(declaredVersions(state).map(v => [v.name, v.values[0]]));
+    const saved = state._versionChoice;
+    const made = [];
+    const failed = [];
+    try {
+        for (const combo of list) {
+            state._versionChoice = combo;
+            const suffix = Object.entries(combo).filter(([k, v]) => defaults[k] !== v).map(([, v]) => v).join('.');
+            const res = await exportProjectPdf({ fileName: pdfFileName(suffix) });
+            if (res.ok) made.push(res.pdfPath); else failed.push(res.error);
+        }
+    } finally {
+        state._versionChoice = saved;
+    }
+    if (failed.length) alert(`PDF export failed: ${failed.join('\n')}`);
+    if (!made.length) return;
+    warnAboutFonts();
+    const api = pyApi();
+    if (made.length > 1) alert(`${made.length} PDFs made: ${made.map(f => f.split('/').pop()).join(', ')}`);
+    if (api && made[0]) api.open_file_with_system(made[0]);
 }

@@ -7,6 +7,7 @@
 // ============================================================
 
 import { registerDocType, bodyText } from '../../core/gl/doctypes.js';
+import { readNameBlocks, nameBlockLines } from '../../core/gl/versions.js';
 
 export const SlidesType = {
     name: 'slides',
@@ -15,7 +16,7 @@ export const SlidesType = {
     container: 'slide', // in messages: "appears before any .slide"
     containers: ['slide', 'master'],
     directives: ['master', 'section', 'slide', 'notes'],
-    bodyDirectives: ['notes'],
+    bodyDirectives: ['notes', 'slide', 'section'], // a slide's / section's name in other versions under it
 
     start(project) {
         project.slides = [];
@@ -26,8 +27,10 @@ export const SlidesType = {
         const { project } = ctx;
         if (kind === 'section') {
             ctx.section = braceArg.value || ''; // applies to the following slides
+            ctx.sectionVersions = null;
             ctx.container = null;
-            return null;
+            // its name in other versions (core/gl/versions.js): kept on its first slide
+            return bodyText((text) => { const v = readNameBlocks(text, lineNo + 1); if (v.length) ctx.sectionVersions = v; });
         }
         if (kind === 'master') {
             const parsedId = Number(params.id);
@@ -51,6 +54,7 @@ export const SlidesType = {
                 elements: [],
             };
             if (ctx.section) slide.section = ctx.section;
+            if (ctx.section && ctx.sectionVersions) { slide.sectionVersions = ctx.sectionVersions; ctx.sectionVersions = null; }
             if (params.master) slide.master = params.master;
             // a layout (core/layouts.js), and its parameters as this slide changes them (split:40)
             if (params.layout) {
@@ -60,7 +64,8 @@ export const SlidesType = {
             }
             project.slides.push(slide);
             ctx.container = slide;
-            return null;
+            // its name in other versions, hidden:yes skipping it in one (core/gl/versions.js)
+            return bodyText((text) => { const v = readNameBlocks(text, lineNo + 1); if (v.length) slide.versions = v; });
         }
         if (kind === 'notes') {
             const slide = ctx.container;
@@ -97,11 +102,13 @@ export const SlidesType = {
                 section = slide.section || '';
                 lines.push('');
                 lines.push(section ? `.section {${h.braceArg(section)}}` : '.section');
+                if (section && slide.sectionVersions && slide.sectionVersions.length) lines.push(h.indentBody(nameBlockLines(slide.sectionVersions).join('\n')));
             }
             lines.push('');
             const master = slide.master ? ` master:${h.param(slide.master)}` : '';
             const layout = slide.layout ? ` layout:${h.param(slide.layout)}${Object.entries(slide.layoutParams || {}).map(([k, v]) => ` ${k}:${h.param(v)}`).join('')}` : '';
             lines.push(`.slide${title} id:${h.param(slide.id ?? '')}${master}${layout}`);
+            if (slide.versions && slide.versions.length) lines.push(h.indentBody(nameBlockLines(slide.versions).join('\n')));
             // Speaker notes: an indented block right after the .slide line.
             if (typeof slide.notes === 'string' && slide.notes.trim() !== '') {
                 lines.push('.notes');

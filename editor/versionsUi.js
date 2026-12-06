@@ -25,6 +25,7 @@ import { versionView, versionKeyOwner, isWordsKey, bodySpec, WORDS_PARAMS } from
 import { withDefaults } from '../core/defaults.js';
 import { languageName } from '../core/languages.js';
 import { elementLang } from '../core/gl/elements.js';
+import { nameTranslated } from '../core/versionTexts.js';
 import { addCanvasMenuItems, openMenu } from './inspector/contextMenu.js';
 import { activeElements, setSelectedElementIndices } from '../editor-core/session.js';
 
@@ -60,6 +61,8 @@ export function untranslatedCount() {
     let n = 0;
     const visit = (els) => forEachElementDeep(els || [], el => { if (hasWords(el) && !translated(el)) n++; });
     (state.slides || []).forEach(s => visit(s.elements));
+    // the slides' names (a page's title) too
+    (state.slides || []).forEach(s => { if (String(s.title || '').trim() && !nameTranslated(s)) n++; });
     return n;
 }
 
@@ -72,7 +75,7 @@ export function renderVersionPickers() {
     const host = document.getElementById('version-pickers');
     if (!host) return;
     const versions = declaredVersions(state);
-    if (!versions.length) { host.innerHTML = ''; host.hidden = true; return; }
+    if (!versions.length) { host.innerHTML = ''; host.hidden = true; const tr = document.getElementById('translations-btn'); if (tr) tr.hidden = true; return; }
     host.hidden = false;
     const c = chosen(state);
     const missing = untranslatedCount();
@@ -81,7 +84,9 @@ export function renderVersionPickers() {
             ${v.values.map((val, i) => `<option value="${escapeHtml(val)}"${c[v.name] === val ? ' selected' : ''}>${escapeHtml(valueLabel(v, val))}${i === 0 ? ' ·' : ''}</option>`).join('')}
             <option value="__add">${v.name === 'lang' ? '＋ Add a language…' : '＋ Add a value…'}</option>
         </select>`).join('')
-        + (missing ? `<span class="version-missing-count" title="Texts with no words in the language shown yet (they show the default's)">${missing} to translate</span>` : '');
+        + (missing ? `<button type="button" class="version-missing-count" data-action="open-translations" title="Texts and slide names with no words in the language shown yet (they show the default's): click for the Translations table">${missing} to translate</button>` : '');
+    const tr = document.getElementById('translations-btn');
+    if (tr) tr.hidden = !versions.some(v => v.name === 'lang');
 }
 
 document.addEventListener('change', (e) => {

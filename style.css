@@ -2494,3 +2494,28 @@ body[data-doc-type="site"] .no-selection { display: none; }
 /* Export HTML with versions (ui/exportMenu.js) */
 .export-version-values { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; font-size: 13px; }
 .export-version-values label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+/* names in versions (core/versionTexts.js) */
+.thumb-container.version-skipped { opacity: 0.4; }
+.thumb-label-row .version-untranslated-name { text-decoration: underline dotted #f59e0b; text-underline-offset: 3px; }
+
+/* The Translations table (editor/translations.js) */
+.translations-backdrop .modal.translations { width: min(1400px, 94vw); height: 88vh; display: flex; flex-direction: column; padding: 18px 22px; }
+.tr-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.tr-head h2 { margin: 0; }
+.tr-head .btn { width: auto; margin: 0; }
+.tr-counts { color: var(--text-muted); font-size: 12px; }
+.tr-spacer { flex: 1; }
+.tr-only { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.tr-search { width: 180px; }
+.tr-scroll { flex: 1; overflow: auto; border: 1px solid var(--border-color); border-radius: 8px; }
+.tr-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tr-table th { position: sticky; top: 0; background: var(--panel-bg); text-align: left; padding: 8px; border-bottom: 1px solid var(--border-color); z-index: 1; }
+.tr-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+.tr-where { width: 190px; }
+.tr-go { background: none; border: 0; color: var(--accent-color); cursor: pointer; text-align: left; padding: 0; font: inherit; }
+.tr-context { display: block; color: var(--text-muted); font-size: 11px; }
+.tr-base { white-space: pre-wrap; color: var(--text-color); min-width: 220px; }
+.tr-cell { width: 100%; min-width: 220px; resize: vertical; font: inherit; }
+.tr-cell.missing { border-color: #f59e0b; }
+.tr-empty { text-align: center; color: var(--text-muted); padding: 24px; }
+button.version-missing-count { cursor: pointer; border: 0; font: inherit; }

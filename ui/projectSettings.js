@@ -209,6 +209,7 @@ function versionsTab() {
     return `
         <p class="prop-hint">The file in several versions: languages, or audiences (general, expert)… Each object says only what differs in a version: its words, a setting. The selectors in the toolbar choose the version shown and edited; what you type goes to it. The first value is the default.</p>
         ${sections}
+        ${hasLang ? '<button class="btn btn-secondary" data-action="open-translations" style="width: 100%;">🌐 Translations: every text in each language…</button>' : ''}
         ${hasLang ? '' : `
         <div class="settings-section-title">＋ Languages</div>
         <div class="prop-inline">

@@ -140,10 +140,12 @@ async function exportAsRasterPdf(projectFolder, pdfFilename) {
 }
 
 /** The PDF's name: the .gl file's (method.gl -> method.pdf), else the project's. */
-function pdfFileName() {
+/** The PDF's name: the .gl's (talk.pdf); `suffix`: a version's (talk.fr.pdf). */
+export function pdfFileName(suffix = '') {
     const file = String(state.projectPath || '').split(/[/\\]/).pop();
-    if (/\.gl$/i.test(file)) return file.replace(/\.gl$/i, '.pdf');
-    return `${(state.projectName || 'presentation').replace(/[\s\\/:*?"<>|]+/g, '_')}.pdf`;
+    const end = suffix ? `.${suffix}.pdf` : '.pdf';
+    if (/\.gl$/i.test(file)) return file.replace(/\.gl$/i, end);
+    return `${(state.projectName || 'presentation').replace(/[\s\\/:*?"<>|]+/g, '_')}${end}`;
 }
 
 /**
@@ -152,13 +154,13 @@ function pdfFileName() {
  * .html left as it is. Without a browser to print with: pictures of the
  * slides. A site has no PDF (its pages each have theirs).
  */
-export async function exportProjectPdf() {
+export async function exportProjectPdf({ fileName = null } = {}) {
     const api = pyApi();
     if (!state.projectFolder) {
         return {ok: false, error: 'Please create or open a project folder first before exporting.'};
     }
     if (state.docType === 'site') return {ok: false, error: 'A site has no PDF: export each of its pages.'};
-    const pdfName = pdfFileName();
+    const pdfName = fileName || pdfFileName();
 
     // 1. Vector PDF via headless Chromium, printed from the export
     const vec = await api.print_html_text_to_pdf(state.projectFolder, pdfName, await getExportHtmlString({ versions: 'shown' }), 5000); // in the version shown (one value each)

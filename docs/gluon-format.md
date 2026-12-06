@@ -216,6 +216,24 @@ A block naming a version the project doesn't declare, or a value it doesn't have
 		| A | 0,1 |
 ```
 
+**Names and notes.** A slide's, a section's or a page's name in another version goes under its line: `::name:value {Name}`, one line each. `hidden:yes` there skips the slide in that version: it is not presented, counted or exported in it. Speaker notes take blocks as a text does.
+
+```gl
+.project {Talk}
+.version {lang} label:Language values:en,fr
+.version {audience} label:Audience values:general,expert
+.section {Introduction}
+	::lang:fr {Introduction}
+.slide {Results} id:3
+	::lang:fr {Résultats}
+.notes
+	Start with the headline number.
+	::lang:fr
+		Commencer par le chiffre clé.
+.slide {The proof} id:4
+	::audience:general hidden:yes
+```
+
 **A macro's parts** are translated inside the instance's override: the part's text, then its blocks one level in. The part keeps its own text if none is given before the blocks.
 
 ```gl

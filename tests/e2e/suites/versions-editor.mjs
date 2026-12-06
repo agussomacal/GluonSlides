@@ -53,7 +53,7 @@ const marks = await app(() => ({
     untranslated: document.querySelector('#slide-canvas [data-element-id="4"]').classList.contains('version-untranslated'),
     count: (document.querySelector('.version-missing-count') || {}).textContent,
 }));
-check('…tagged FR; a text with no French marked; how many to translate', marks.tag === 'FR' && marks.untranslated && marks.count === '2 to translate', JSON.stringify(marks));
+check('…tagged FR; a text with no French marked; how many to translate', marks.tag === 'FR' && marks.untranslated && marks.count === '3 to translate', JSON.stringify(marks));
 check('choosing is not a change to the file', !(await file()).includes('_versionChoice') && !(await app(async () => (await import('/tests/e2e/page-api.js')).session.isDirty)), '');
 
 // words typed go to French; a setting stays shared

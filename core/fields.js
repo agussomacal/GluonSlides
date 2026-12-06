@@ -15,6 +15,7 @@
 // withSlideContext(); otherwise it is the slide being edited.
 // ============================================================
 
+import { slideTitle, sectionTitle } from './versionTexts.js';
 import { state } from './state.js';
 import { expandSlides } from './bibPages.js';
 import { TEXT_COMMANDS } from './textCommands.js';
@@ -119,7 +120,9 @@ export function formatDate(value) {
 function tableOfContents(currentSection, p = state) {
     const names = sectionNames(p);
     if (!names.length) return '_No sections yet: give slides a section (Properties, with no object selected)._';
-    return names.map((n, i) => (n === currentSection ? `${i + 1}. **${plain(n)}**` : `${i + 1}. ${plain(n)}`)).join('\n');
+    // each in the version shown (core/versionTexts.js): the name of its first slide's section
+    const shown = (n) => sectionTitle((p.slides || []).findIndex(s => s.section === n), p) || n;
+    return names.map((n, i) => (n === currentSection ? `${i + 1}. **${plain(shown(n))}**` : `${i + 1}. ${plain(shown(n))}`)).join('\n');
 }
 
 /** Replaces the field commands in `text` with this slide's values. */
@@ -135,8 +138,8 @@ export function resolveFields(text, p = state) {
         switch (name) {
             case 'slidenumber': return String(ctx.number);
             case 'totalslides': return String(ctx.total);
-            case 'slidetitle': return plain(slide ? slide.title : '');
-            case 'sectiontitle': return plain(sectionOf(ctx.source, p));
+            case 'slidetitle': return plain(slide ? slideTitle(slide, p) : ''); // in the version shown (core/versionTexts.js)
+            case 'sectiontitle': return plain(sectionTitle(ctx.source, p));
             case 'presentationtitle': return plain(p.projectName || '');
             case 'author': return plain(p.author || '');
             case 'date': return plain(formatDate(p.date));

@@ -20,7 +20,8 @@ import { palette, resolveColor, COLOR_KEYS } from '../core/colors.js';
 import { applyFormulas, syncThemeColors } from '../core/bindings.js';
 import { pageHtml } from './page.js';
 import { linksScript } from './links.js';
-import { exportedValues, combos, withEachCombo, mergeVariants, versionsMenu, VERSIONS_CSS } from './versions.js';
+import { exportedValues, combos, comboKey, withEachCombo, mergeVariants, versionsMenu, VERSIONS_CSS } from './versions.js';
+import { slideSkipped, slideNotes } from '../core/versionTexts.js';
 import { declaredVersions } from '../core/gl/versions.js';
 
 const KATEX_CDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
@@ -88,7 +89,7 @@ const recompute = () => { if (Object.keys(defs).length) Object.assign(vars, eval
 // the version the reader chose (export/versions.js): its names are variables (lang)
 Object.assign(vars, window.GLUON_VERSION || {});
 recompute();
-window.addEventListener('gluon-version', (e) => { Object.assign(vars, e.detail || {}); recompute(); liveUpdate(root, vars); });
+window.addEventListener('gluon-version', (e) => { const d = Object.assign({}, e.detail || {}); delete d.__from; Object.assign(vars, d); recompute(); liveUpdate(root, vars); });
 const startVars = Object.assign({}, vars);
 const root = document.body;
 // Animations (elements/animation): played on their slide, from their step; the variables keep their values.
@@ -210,7 +211,7 @@ function slideParts(slide, p) {
  *               [values] }, 'shown' (the editor's), or null: all of them
  * of project `p` (the open one by default: any project object, opened or not, see core/state.js).
  */
-export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true, site = null, versions = null } = {}, p = state) {
+export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true, site = null, versions = null, versionStart = null, presenting = false } = {}, p = state) {
     updateAllConnectors(p); // attached lines where their shapes are
     let katexCss = await embedKatexFonts(await fetchText('libs/katex.min.css', 'KaTeX CSS'));
     katexCss = katexCss.replace(/url\((?!["']?(?:data:|https?:))/g, `url(${localAssets ? 'libs/' : KATEX_CDN}`);
@@ -231,7 +232,7 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
     // the versions it holds: each object as it is in each (export/versions.js)
     const values = exportedValues(p, versions);
     const list = combos(values);
-    const menu = versionsMenu(p, values);
+    const menu = versionsMenu(p, values, { start: versionStart, presenting });
     const versionsCss = declaredVersions(p).length ? `<style>${VERSIONS_CSS}</style>` : '';
 
     // A page (types/page/): one long page, not slides.
@@ -249,18 +250,36 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
     const pages = expandSlides(p);
     // In each version: formula-driven settings at the starting values (sliders move them from there);
     // fields (\slidenumber ...) count the slides as presented.
+    // A slide skipped in a version (hidden:yes) is not in it: not counted, its notes none.
     const perCombo = withEachCombo(p, list, () => {
         applyFormulas(startingVariables(p), p);
-        return pages.map((page, idx) => withSlideContext({ source: page.source, number: idx + 1, total: pages.length },
-            () => slideParts(page.slide, p)));
+        const shown = pages.map(page => !slideSkipped(page.slide, p));
+        const total = shown.filter(Boolean).length;
+        let number = 0;
+        return {
+            shown,
+            notes: pages.map((page, idx) => (notes && shown[idx] ? slideNotes(page.slide, p) : '')),
+            parts: pages.map((page, idx) => (shown[idx]
+                ? withSlideContext({ source: page.source, number: ++number, total }, () => slideParts(page.slide, p))
+                : [])),
+        };
     });
-    const slidesMarkup = pages.map((page, idx) => slideOpen(page.slide, idx, page.source, p)
-        + mergeVariants(perCombo.map(c => c[idx]), list).join('') + '</div>').join('');
+    const slidesMarkup = pages.map((page, idx) => {
+        // in some versions only: tagged with those (export/versions.js), the viewer skips it in the others
+        const inCombos = list.filter((c, ci) => perCombo[ci].shown[idx]).map(comboKey);
+        let open = slideOpen(page.slide, idx, page.source, p);
+        if (inCombos.length < list.length) open = open.replace(/^<div /, `<div data-glv="${escapeHtml(inCombos.join(' '))}" `);
+        return open + mergeVariants(perCombo.map(c => c.parts[idx]), list).join('') + '</div>';
+    }).join('');
     // back to the values the editor shows (another project: the engine's theme back to the open one's)
     if (p === state) applyFormulas(); else syncThemeColors();
     const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim/.test(slidesMarkup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(slidesMarkup), p);
     // Speaker notes for the presenter view; "<" escaped so the JSON can't end the script.
-    const notesJson = JSON.stringify(pages.map(page => (notes && page.slide.notes) || '')).replace(/</g, '\\u003c');
+    // per version when they differ: { 'lang=fr': [...] } (present/viewer.js reads the one shown)
+    const notesByCombo = perCombo.map(c => c.notes);
+    const sameNotes = notesByCombo.every(n => JSON.stringify(n) === JSON.stringify(notesByCombo[0]));
+    const notesData = sameNotes ? notesByCombo[0] : Object.fromEntries(list.map((c, ci) => [comboKey(c), notesByCombo[ci]]));
+    const notesJson = JSON.stringify(notesData).replace(/</g, '\\u003c');
     const wanted = startAt !== null ? Number(startAt) : pages.findIndex(page => page.source === (Number(startSlide) || 0));
     const start = Math.max(0, Math.min(pages.length - 1, wanted));
 

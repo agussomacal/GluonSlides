@@ -13,6 +13,7 @@
 // ============================================================
 
 import { state } from '../../../core/state.js';
+import { slideTitle } from '../../../core/versionTexts.js';
 import { escapeHtml } from '../../../core/render.js';
 import { elementStep, elementUntil } from '../../../core/steps.js';
 import { stepperOf, stepperSteps } from '../../../core/stepper.js';
@@ -118,7 +119,7 @@ function renderSidebar(list) {
     const page = state.slides[0];
     if (input) {
         input.placeholder = 'Page title';
-        if (document.activeElement !== input) input.value = page ? page.title || '' : '';
+        if (document.activeElement !== input) input.value = page ? slideTitle(page) || '' : ''; // in the version shown
     }
     const items = pageOutline(page);
     list.innerHTML = '';

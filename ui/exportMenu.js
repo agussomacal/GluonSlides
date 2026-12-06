@@ -5,18 +5,19 @@
 // A file with versions (core/gl/versions.js) asks which values the
 // export holds: all ticked at first (the reader chooses at the top
 // right); one value of a version ticked: the file is in it, no menu for
-// it. The ticks are kept while the project is open.
+// it. The ticks are kept while the project is open. The PDF button asks
+// too: one PDF per version ticked (exportPdfChoice).
 // ============================================================
 
 import { state } from '../core/state.js';
-import { projectExportHtml } from '../export/index.js';
+import { projectExportHtml, projectExportPdf } from '../export/index.js';
 import { openMenu } from '../editor/inspector/contextMenu.js';
-import { declaredVersions } from '../core/gl/versions.js';
+import { declaredVersions, chosen } from '../core/gl/versions.js';
 import { escapeHtml } from '../core/render.js';
 import { languageName } from '../core/languages.js';
 
 export function exportHtmlChoice() {
-    if (declaredVersions(state).length) return askVersions();
+    if (declaredVersions(state).length) return askHtmlVersions();
     if (!['page', 'site'].includes(state.docType)) return projectExportHtml();
     const btn = document.querySelector('[data-action="export-html"]');
     const r = btn ? btn.getBoundingClientRect() : { left: 20, top: window.innerHeight - 120 };
@@ -27,19 +28,21 @@ export function exportHtmlChoice() {
     ]), 0);
 }
 
-/** The values ticked (kept per project while it is open): { name: [values] }. */
-function ticked() {
-    const kept = state._exportVersions || {};
+/** The values ticked: those kept (`kept`: { name: [values] }), else `fallback(version)`. */
+function ticked(kept, fallback) {
     return Object.fromEntries(declaredVersions(state).map(v => {
-        const vals = Array.isArray(kept[v.name]) ? v.values.filter(x => kept[v.name].includes(x)) : [...v.values];
-        return [v.name, vals.length ? vals : [...v.values]];
+        const vals = kept && Array.isArray(kept[v.name]) ? v.values.filter(x => kept[v.name].includes(x)) : fallback(v);
+        return [v.name, vals.length ? vals : fallback(v)];
     }));
 }
 
 const MODAL_ID = 'export-versions-modal';
 
-/** The dialog: a tick per value, then (a page) one file or a folder of files. */
-function askVersions() {
+/**
+ * The dialog: a tick per value of each version, then buttons
+ * ([{ id, label, primary, hint }]); onGo(buttonId, { name: [values] }).
+ */
+function askVersions({ title, intro, initial, buttons, onGo }) {
     let modal = document.getElementById(MODAL_ID);
     if (!modal) {
         modal = document.createElement('div');
@@ -56,25 +59,56 @@ function askVersions() {
             });
             const empty = declaredVersions(state).find(v => !versions[v.name].length);
             if (empty) { modal.querySelector('.modal-error').textContent = `Tick at least one ${empty.label}.`; return; }
-            state._exportVersions = versions;
             modal.classList.remove('show');
-            projectExportHtml({ files: go.dataset.exportGo === 'files', versions });
+            modal._onGo(go.dataset.exportGo, versions);
         });
     }
-    const t = ticked();
-    const folder = ['page', 'site'].includes(state.docType);
+    modal._onGo = onGo;
     modal.innerHTML = `<div class="modal export-versions">
-        <h2>Export HTML</h2>
-        <p>Which versions the file holds. With more than one, the reader chooses at the top right (in the language of their browser at first); with one, the file is in it.</p>
+        <h2>${escapeHtml(title)}</h2>
+        <p>${escapeHtml(intro)}</p>
         ${declaredVersions(state).map(v => `
             <div class="settings-section-title">${escapeHtml(v.label)}</div>
-            <div class="export-version-values">${v.values.map((val, i) => `<label><input type="checkbox" data-export-value="${escapeHtml(v.name)}" value="${escapeHtml(val)}"${t[v.name].includes(val) ? ' checked' : ''}> ${escapeHtml(v.name === 'lang' ? `${languageName(val)} (${val})` : val)}${i === 0 ? ' <span class="prop-hint">default</span>' : ''}</label>`).join('')}</div>`).join('')}
+            <div class="export-version-values">${v.values.map((val, i) => `<label><input type="checkbox" data-export-value="${escapeHtml(v.name)}" value="${escapeHtml(val)}"${initial[v.name].includes(val) ? ' checked' : ''}> ${escapeHtml(v.name === 'lang' ? `${languageName(val)} (${val})` : val)}${i === 0 ? ' <span class="prop-hint">default</span>' : ''}</label>`).join('')}</div>`).join('')}
         <div class="modal-error"></div>
         <div class="modal-actions">
             <button class="btn btn-secondary" data-export-cancel>Cancel</button>
-            ${folder ? '<button class="btn btn-secondary" data-export-go="files" title="To put online">A folder of files</button>' : ''}
-            <button class="btn btn-primary" data-export-go="one">${folder ? 'One file' : 'Export'}</button>
+            ${buttons.map(b => `<button class="btn ${b.primary ? 'btn-primary' : 'btn-secondary'}" data-export-go="${b.id}"${b.hint ? ` title="${escapeHtml(b.hint)}"` : ''}>${escapeHtml(b.label)}</button>`).join('')}
         </div>
     </div>`;
     modal.classList.add('show');
+}
+
+/** HTML with versions: which values the file holds (all at first); a page or site: one file or a folder. */
+function askHtmlVersions() {
+    const folder = ['page', 'site'].includes(state.docType);
+    askVersions({
+        title: 'Export HTML',
+        intro: 'Which versions the file holds. With more than one, the reader chooses at the top right (in the language of their browser at first); with one, the file is in it.',
+        initial: ticked(state._exportVersions, v => [...v.values]),
+        buttons: [
+            ...(folder ? [{ id: 'files', label: 'A folder of files', hint: 'To put online' }] : []),
+            { id: 'one', label: folder ? 'One file' : 'Export', primary: true },
+        ],
+        onGo: (id, versions) => {
+            state._exportVersions = versions;
+            projectExportHtml({ files: id === 'files', versions });
+        },
+    });
+}
+
+/** The PDF button: with versions, which ones (one PDF each: talk.fr.pdf); the version shown ticked at first. */
+export function exportPdfChoice() {
+    if (!declaredVersions(state).length) return projectExportPdf();
+    const shown = chosen(state);
+    askVersions({
+        title: 'Export PDF',
+        intro: 'A PDF for each version ticked: talk.pdf in the default, talk.fr.pdf in French…',
+        initial: ticked(state._pdfVersions, v => [shown[v.name]]),
+        buttons: [{ id: 'pdf', label: 'Export', primary: true }],
+        onGo: (id, versions) => {
+            state._pdfVersions = versions;
+            projectExportPdf({ versions });
+        },
+    });
 }

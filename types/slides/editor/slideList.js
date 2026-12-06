@@ -13,6 +13,7 @@ import { flashSaveIndicator, markDirty } from '../../../editor-core/saving.js';
 import { getSelectedElementIndices, getSelectedSlideIndices, isEditingMaster, session, setEditingGroup, setSelectedElementIndices, setSelectedSlideIndices } from '../../../editor-core/session.js';
 import { renderEditor } from '../../../editor/editor.js';
 import { layoutForNewSlide } from './layouts.js';
+import { slideTitle, setSlideTitle, slideSkipped, sectionTitle, nameTranslated } from '../../../core/versionTexts.js';
 const SLIDE_DRAG_THRESHOLD_PX = 5;
 
 // ---------- Thumbnails ----------
@@ -45,7 +46,7 @@ export function updateSlideTitleInput() {
     const input = document.getElementById('slide-title-input');
     if (!input) return;
     const slide = state.slides[session.currentSlideIndex];
-    const desired = slide ? (slide.title || '') : '';
+    const desired = slide ? (slideTitle(slide) || '') : ''; // in the version shown (core/versionTexts.js)
     if (document.activeElement !== input && input.value !== desired) {
         input.value = desired;
     }
@@ -56,15 +57,21 @@ function updateThumbLabels() {
         const slide = state.slides[idx];
         const labelRow = container.querySelector('.thumb-label-row');
         if (slide && labelRow) {
-            labelRow.innerHTML = `<span>${escapeHtml(slide.title)}</span><span>${idx + 1}</span>`;
+            labelRow.innerHTML = labelHtml(slide, idx);
         }
     });
+}
+
+/** A thumbnail's label: its name in the version shown (marked when not translated yet), its number. */
+function labelHtml(slide, idx) {
+    const missing = !nameTranslated(slide);
+    return `<span${missing ? ' class="version-untranslated-name" title="No name in the language shown yet"' : ''}>${escapeHtml(slideTitle(slide))}</span><span>${idx + 1}</span>`;
 }
 
 export function renameCurrentSlide(value) {
     const slide = state.slides[session.currentSlideIndex];
     if (!slide) return;
-    slide.title = value;
+    setSlideTitle(slide, value); // the version shown's (core/versionTexts.js)
     markDirty();
     updateThumbLabels();
 }
@@ -264,7 +271,7 @@ function sectionHeader(name, firstIndex) {
     header.dataset.section = name;
     let count = 0;
     for (let i = firstIndex; i < state.slides.length && state.slides[i].section === name; i++) count++;
-    header.innerHTML = `<span class="thumb-section-caret">▾</span><span class="thumb-section-name">${escapeHtml(name)}</span><span class="thumb-section-count">${count}</span>`;
+    header.innerHTML = `<span class="thumb-section-caret">▾</span><span class="thumb-section-name">${escapeHtml(sectionTitle(firstIndex) || name)}</span><span class="thumb-section-count">${count}</span>`;
     header.title = 'Click to fold or unfold this section';
     header.addEventListener('click', () => {
         if (collapsedSections.has(name)) collapsedSections.delete(name);
@@ -414,7 +421,9 @@ export function renderSidebar(thumbList) {
 
         const labelRow = document.createElement('div');
         labelRow.className = 'thumb-label-row';
-        labelRow.innerHTML = `<span>${escapeHtml(slide.title)}</span><span>${idx + 1}</span>`;
+        labelRow.innerHTML = labelHtml(slide, idx);
+        // skipped in the version shown (hidden:yes): greyed
+        if (slideSkipped(slide)) { container.classList.add('version-skipped'); container.title = 'Not in the version shown (hidden:yes)'; }
 
         const thumb = document.createElement('div');
         thumb.className = 'slide-thumb';

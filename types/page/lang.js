@@ -16,7 +16,8 @@
 // ============================================================
 
 import { registerDocType } from '../../core/gl/doctypes.js';
-import { chosen, inVersion } from '../../core/gl/versions.js';
+import { chosen, inVersion, readNameBlocks, nameBlockLines } from '../../core/gl/versions.js';
+import { bodyText } from '../../core/gl/doctypes.js';
 
 /** How tall an empty page is. */
 export const PAGE_MIN_HEIGHT = 600;
@@ -41,6 +42,7 @@ export const PageType = {
     container: 'page', // in messages: "appears before any .page"
     containers: ['page'],
     directives: ['page'],
+    bodyDirectives: ['page'], // its name in other versions (::lang:fr {Titre}) under it
 
     start(project) {
         project.slides = []; // the page (one): the document's containers are its slides
@@ -63,7 +65,8 @@ export const PageType = {
         }
         project.slides.push(page);
         ctx.container = page;
-        return null;
+        // its title in other versions (core/gl/versions.js)
+        return bodyText((text) => { const v = readNameBlocks(text, lineNo + 1); if (v.length) page.versions = v; });
     },
 
     finish(project) {
@@ -75,6 +78,7 @@ export const PageType = {
         return [
             '',
             `.page {${h.braceArg(page.title || '')}} id:${h.param(page.id ?? 1)}${page.reflow === 'no' ? ' reflow:no' : ''}`,
+            ...(page.versions && page.versions.length ? [h.indentBody(nameBlockLines(page.versions).join('\n'))] : []),
             ...h.withGlueSizes(page, [], () => h.elements(page.elements || [])),
         ];
     },

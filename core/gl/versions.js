@@ -209,7 +209,15 @@ function allBlocks(elements, out = []) {
 /** A block naming a version the project doesn't declare, or a value it doesn't have: an error saying so. */
 export function checkVersions(project, containers) {
     const declared = new Map(declaredVersions(project).map(v => [v.name, v]));
-    containers.forEach(c => allBlocks(c.elements).forEach(({ block }) => {
+    // a slide's (a page's) name, its section's, its notes
+    const named = [];
+    containers.forEach(c => {
+        const walk = (blocks) => (blocks || []).forEach(b => { named.push({ block: b }); walk(b.versions); });
+        walk(c.versions);
+        walk(c.sectionVersions);
+        try { walk(splitNotes(c.notes).versions); } catch (e) { /* plain notes */ }
+    });
+    [...named, ...containers.flatMap(c => allBlocks(c.elements))].forEach(({ block }) => {
         const at = block.lineNo ? `Line ${block.lineNo}: ` : '';
         const v = declared.get(block.name);
         if (!v) {
@@ -219,7 +227,7 @@ export function checkVersions(project, containers) {
         if (!v.values.includes(block.value)) {
             throw new Error(`${at}::${block.name}:${block.value} — “${block.value}” is not one of the project's ${v.label || v.name}: ${v.values.join(', ')}`);
         }
-    }));
+    });
 }
 
 /**
@@ -252,4 +260,93 @@ export function inVersion(el, choice, spec = {}) {
         }
     });
     return out;
+}
+
+// ---------- names (a slide's, a section's, a page's) and notes ----------
+//
+//   .section {Introduction}
+//   	::lang:fr {Introduction}
+//   .slide {Results} id:3
+//   	::lang:fr {Résultats}
+//   	::audience:general hidden:yes       (the slide skipped in that version)
+//   .notes
+//   	Start with the headline number.
+//   	::lang:fr
+//   		Commencer par le chiffre clé.
+//
+// A name's blocks: slide.versions (a section's on its first slide:
+// slide.sectionVersions; a page's: page.versions), the name in
+// params.title, so inVersion(slide, choice).title is the name shown and
+// _versionHidden a slide skipped. Notes keep their blocks in their text
+// (notesIn reads it in a version).
+
+/** A name block's settings: ' {Résultats} hidden:yes' -> { title, hidden }. */
+function readNameParams(rest, lineNo) {
+    const params = {};
+    let s = String(rest || '');
+    const brace = s.match(/^\s*\{((?:[^}\\]|\\.)*)\}/);
+    if (brace) {
+        params.title = brace[1].replace(/\\(.)/g, '$1');
+        s = s.slice(brace[0].length);
+    }
+    for (const [, k, quoted, bare] of s.matchAll(/(\w+):(?:"((?:[^"\\]|\\.)*)"|(\S*))/g)) {
+        if (k !== 'hidden') throw new Error(`Line ${lineNo}: a name's version takes its name in braces and hidden:yes, not ${k}`);
+        params[k] = quoted !== undefined ? quoted.replace(/\\(.)/g, '$1') : bare;
+    }
+    return params;
+}
+
+/** The ::name:value lines under a .slide / .section / .page line, as blocks. */
+export function readNameBlocks(text, lineNo = 0) {
+    const lines = String(text || '').split('\n');
+    while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+    if (!lines.some(l => l.trim())) return [];
+    const { base, versions } = splitVersionBlocks(lines, lineNo, (rest) => readNameParams(rest, lineNo));
+    const stray = base.findIndex(l => l.trim() !== '');
+    if (stray >= 0) throw new Error(`Line ${lineNo + stray}: under this line only its name in other versions (::lang:fr {Name}) can go`);
+    const textInside = (list) => (list || []).some(b => b.body !== undefined || textInside(b.versions));
+    if (textInside(versions)) throw new Error(`Line ${lineNo}: a name's version is one line (::lang:fr {Name}), with no text under it`);
+    return versions;
+}
+
+/** Name blocks as lines (unindented: the caller indents them). */
+export function nameBlockLines(versions) {
+    const out = [];
+    (versions || []).forEach(b => {
+        const p = b.params || {};
+        const title = p.title !== undefined ? ` {${String(p.title).replace(/([{}\\])/g, '\\$1')}}` : '';
+        out.push(`::${b.name}:${b.value}${title}${p.hidden ? ` hidden:${p.hidden}` : ''}`);
+        nameBlockLines(b.versions).forEach(l => out.push(`\t${l}`));
+    });
+    return out;
+}
+
+const plainParam = (x) => (/[\s"]/.test(String(x)) || String(x) === '' ? JSON.stringify(String(x)) : String(x));
+
+/** Notes as written (their blocks inside) -> { text, versions }. */
+export function splitNotes(notes) {
+    const lines = String(notes || '').split('\n');
+    if (!lines.some(l => BLOCK_RE.test(l) || /^\\::/.test(l))) return { text: String(notes || ''), versions: [] };
+    const { base, versions } = splitVersionBlocks(lines);
+    return { text: base.join('\n').replace(/^\n+|\s+$/g, ''), versions };
+}
+
+/** { text, versions } -> notes as written. */
+export function joinNotes(text, versions) {
+    const own = String(text || '').split('\n').map(escapeBlockLike);
+    const lines = [...(String(text || '').trim() ? own : []), ...versionBlockLines(versions, plainParam)];
+    return lines.join('\n').replace(/\s+$/, '');
+}
+
+/** The notes in version `choice`. */
+export function notesIn(notes, choice) {
+    const { text, versions } = splitNotes(notes);
+    if (!versions.length) return text;
+    return inVersion({ notes: text, versions }, choice, { body: 'notes' }).notes || '';
+}
+
+/** A slide (or page) in version `choice`: { title, hidden }. */
+export function slideIn(slide, choice) {
+    const v = inVersion(slide, choice);
+    return { title: v.title, hidden: Boolean(v._versionHidden) };
 }

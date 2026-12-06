@@ -55,8 +55,8 @@ import './types/site/editor/index.js'; // the site type's editor parts
 import { renameCurrentSlide } from './types/slides/editor/slideList.js';
 import { editMaster, newMaster, leaveMaster, deleteEditedMaster } from './types/slides/editor/masters.js';
 import { initGlInspector } from './editor/inspector/index.js';
-import { projectExportPdf } from './export/index.js';
-import { exportHtmlChoice } from './ui/exportMenu.js';
+import { exportHtmlChoice, exportPdfChoice } from './ui/exportMenu.js';
+import { openTranslations } from './editor/translations.js';
 import { startPresentation } from './ui/present.js';
 import { startPreview } from './ui/preview.js';
 import {
@@ -86,13 +86,14 @@ const clickActions = {
     'open-macros': openMacrosModal,
     'open-project-settings': openProjectSettings,
     'open-project-files': openProjectFiles,
+    'open-translations': openTranslations,
     'open-example': () => import('./ui/project.js').then(m => m.openExampleProject()),
     'save-macros': saveMacros,
     'open-bib': openBibModal,
     'save-bib': saveBib,
     'toggle-dark-mode': toggleDarkMode,
     'export-html': exportHtmlChoice,
-    'export-pdf': projectExportPdf,
+    'export-pdf': exportPdfChoice,
     'present': () => startPresentation(),
     'preview': () => startPreview(),
     'help': (arg) => runHelp(arg),

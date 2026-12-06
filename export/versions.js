@@ -104,9 +104,14 @@ const shown = (name, value) => (name === 'lang' ? languageName(value) : value);
  * markup, script, lang } (empty when the export holds one combination;
  * lang: the language first shown, for <html lang>). The script sets
  * window.GLUON_VERSION, <html data-glversion> (the combination's key)
- * and sends gluon-version on a change.
+ * and sends gluon-version on a change; window.GluonVersions { info,
+ * get(), set(choice, from) } lets the viewer change it (presenting: the
+ * presenter's menu, L, the other window's choice).
+ *   start       the choice to start in, before the reader's last and the
+ *               browser's (presenting: the editor's)
+ *   presenting  no menu at the top right (the presenter view has its own; L)
  */
-export function versionsMenu(p, values) {
+export function versionsMenu(p, values, { start = null, presenting = false } = {}) {
     const versions = declaredVersions(p).filter(v => values[v.name]);
     const first = Object.fromEntries(versions.map(v => [v.name, values[v.name][0]]));
     const lang = first.lang || '';
@@ -116,9 +121,10 @@ export function versionsMenu(p, values) {
         return { markup: '', script: versions.length ? fixed : '', lang };
     }
     const info = versions.map(v => ({ name: v.name, label: v.label || v.name, values: values[v.name] }));
-    const markup = `<div class="gl-versions">${info.filter(v => v.values.length > 1).map(v => `<select data-glversion-pick="${escapeHtml(v.name)}" aria-label="${escapeHtml(v.label)}" title="${escapeHtml(v.label)}">${v.values.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(shown(v.name, x))}</option>`).join('')}</select>`).join('')}</div>`;
+    const markup = presenting ? '' : `<div class="gl-versions">${info.filter(v => v.values.length > 1).map(v => `<select data-glversion-pick="${escapeHtml(v.name)}" aria-label="${escapeHtml(v.label)}" title="${escapeHtml(v.label)}">${v.values.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(shown(v.name, x))}</option>`).join('')}</select>`).join('')}</div>`;
     const script = `<script>(function () {
 var V = ${JSON.stringify(info).replace(/</g, '\\u003c')};
+var START = ${JSON.stringify(start || {}).replace(/</g, '\\u003c')};
 var html = document.documentElement;
 document.body.classList.add('gl-has-versions');
 var search = location.search;
@@ -130,6 +136,7 @@ var cur = {};
 V.forEach(function (v) {
     var has = function (x) { return v.values.indexOf(x) >= 0; };
     var pick = asked.get(v.name);
+    if (!has(pick)) pick = START[v.name];
     if (!has(pick)) pick = kept(v.name);
     if (!has(pick) && v.name === 'lang') {
         (navigator.languages || [navigator.language]).some(function (l) {
@@ -143,7 +150,7 @@ V.forEach(function (v) {
     cur[v.name] = has(pick) ? pick : v.values[0];
 });
 function key() { return V.map(function (v) { return v.name + '=' + cur[v.name]; }).join('&'); }
-function apply() {
+function apply(from) {
     var k = key();
     html.setAttribute('data-glversion', k);
     if (cur.lang) html.setAttribute('lang', cur.lang);
@@ -152,8 +159,18 @@ function apply() {
     });
     [].forEach.call(document.querySelectorAll('[data-glversion-pick]'), function (s) { s.value = cur[s.getAttribute('data-glversion-pick')]; });
     window.GLUON_VERSION = Object.assign({}, cur);
-    window.dispatchEvent(new CustomEvent('gluon-version', { detail: Object.assign({}, cur) }));
+    window.dispatchEvent(new CustomEvent('gluon-version', { detail: Object.assign({ __from: from || '' }, cur) }));
 }
+window.GluonVersions = {
+    info: V,
+    get: function () { return Object.assign({}, cur); },
+    key: key,
+    // choice: { name: value }; from: who changed it ('' here, 'message' from the other window)
+    set: function (choice, from) {
+        V.forEach(function (v) { if (choice && v.values.indexOf(choice[v.name]) >= 0) cur[v.name] = choice[v.name]; });
+        apply(from);
+    },
+};
 document.addEventListener('change', function (e) {
     var s = e.target.closest && e.target.closest('[data-glversion-pick]');
     if (!s) return;

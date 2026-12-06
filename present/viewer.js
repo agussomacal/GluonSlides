@@ -27,6 +27,8 @@
 //                           (also 'next', 'prev', 'blank', 'query')
 //   audience -> others      { type: 'gluon-position', slide, step, steps, total, blank }
 //   either -> app frame     { type: 'gluon-exit' } / { type: 'gluon-presenter-request', ... }
+//   versions (export/versions.js): presenter -> audience { type: 'gluon-control', action: 'version', choice },
+//                           audience -> others { type: 'gluon-version', choice }
 //   sliders (core/liveEngine.js): presenter -> audience { type: 'gluon-control', action: 'vars', vars },
 //                           audience -> presenter { type: 'gluon-vars', vars }; in this window
 //                           the events 'gluon-vars-out' (a slider moved here) and 'gluon-vars-in'
@@ -56,6 +58,21 @@
         const node = document.getElementById('gluon-notes');
         try { return node ? JSON.parse(node.textContent) : []; } catch (e) { return []; }
     }
+    /** The notes in the version shown (per version when they differ: export/html.js). */
+    function notesNow() {
+        if (Array.isArray(notes)) return notes;
+        const key = document.documentElement.getAttribute('data-glversion');
+        return notes[key] || Object.values(notes)[0] || [];
+    }
+
+    // ---------- Versions (export/versions.js): slides not in the one shown are skipped ----------
+    function skipped(i) { const s = slides[i]; return Boolean(s && s.hasAttribute('data-glv') && !s.classList.contains('gl-von')); }
+    /** The next slide shown from i in direction dir (1, -1), or -1. */
+    function nextShown(i, dir) { for (let j = i + dir; j >= 0 && j < total; j += dir) if (!skipped(j)) return j; return -1; }
+    function firstShown() { return skipped(0) ? nextShown(0, 1) : 0; }
+    function lastShown() { return skipped(total - 1) ? nextShown(total - 1, -1) : total - 1; }
+    function shownBefore(i) { let n = 0; for (let j = 0; j < i; j++) if (!skipped(j)) n++; return n; }
+    function shownTotal() { return shownBefore(total); }
 
     const first = slides[0];
     const slideW = parseFloat(first.style.width) || first.offsetWidth || 1920;
@@ -146,6 +163,7 @@
                 <button type="button" data-gp="reset" title="Reset the timer (R)">↺</button>
                 <span class="gp-clock" title="Time of day"></span>
                 <span class="gp-pos"></span>
+                <span class="gp-versions"></span>
                 <span class="gp-spacer"></span>
                 <span class="gp-audience"></span>
                 <button type="button" data-gp="prev" title="Back (←)">◀</button>
@@ -192,6 +210,17 @@
             }
             if (e.target.closest('.gp-current')) next();
         });
+        // the versions (a language): a menu each, changing the audience's too (L: the next language)
+        const gv = window.GluonVersions;
+        if (gv) {
+            const host = root.querySelector('.gp-versions');
+            const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+            host.innerHTML = gv.info.filter(v => v.values.length > 1).map(v => `<select data-gp-version="${esc(v.name)}" title="${esc(v.label)} (L: the next one)">${v.values.map(x => `<option value="${esc(x)}"${gv.get()[v.name] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`).join('');
+            host.addEventListener('change', (e) => {
+                const sel = e.target.closest('[data-gp-version]');
+                if (sel) { gv.set({ [sel.dataset.gpVersion]: sel.value }); sel.blur(); }
+            });
+        }
         if (window.ResizeObserver) new ResizeObserver(renderPresenter).observe(root);
         setInterval(tick, 500);
         tick();
@@ -220,7 +249,8 @@
 
     function nextPosition() {
         if (step < stepsOf(current)) return { slide: current, step: step + 1 };
-        if (current < total - 1) return { slide: current + 1, step: 1 };
+        const j = nextShown(current, 1);
+        if (j >= 0) return { slide: j, step: 1 };
         return null;
     }
 
@@ -230,8 +260,8 @@
         const n = nextPosition();
         showInStage(ui.next, n ? n.slide : null, n ? n.step : 1);
         const steps = stepsOf(current);
-        ui.pos.textContent = `Slide ${current + 1} / ${total}` + (steps > 1 ? ` · step ${step} / ${steps}` : '');
-        const text = notes[current] || '';
+        ui.pos.textContent = `Slide ${shownBefore(current) + 1} / ${shownTotal()}` + (steps > 1 ? ` · step ${step} / ${steps}` : '');
+        const text = notesNow()[current] || '';
         ui.notes.textContent = text;
         ui.notes.classList.toggle('empty', !text);
         if (!text) ui.notes.textContent = 'No notes for this slide.';
@@ -317,7 +347,7 @@
     function prev() {
         if (blank) { blank = null; render(); return; }
         if (step > 1) go(current, step - 1);
-        else if (current > 0) go(current - 1, stepsOf(current - 1));
+        else { const j = nextShown(current, -1); if (j >= 0) go(j, stepsOf(j)); }
     }
 
     function toggleBlank(color) {
@@ -355,7 +385,10 @@
     function goToTyped() {
         const n = parseInt(typed, 10);
         typed = '';
-        if (n >= 1 && n <= total) go(n - 1, 1);
+        // the n-th slide of the version shown
+        let index = -1;
+        for (let j = 0, seen = 0; j < total; j++) if (!skipped(j) && ++seen === n) { index = j; break; }
+        if (index >= 0) go(index, 1);
         else if (!Number.isNaN(n)) flashCounter(`No slide ${n}`);
     }
 
@@ -374,8 +407,9 @@
         if (k === 'Enter' && typed) { e.preventDefault(); goToTyped(); return; }
         if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N'].includes(k)) { e.preventDefault(); next(); }
         else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P'].includes(k)) { e.preventDefault(); prev(); }
-        else if (k === 'Home') { e.preventDefault(); go(0, 1); }
-        else if (k === 'End') { e.preventDefault(); go(total - 1, stepsOf(total - 1)); }
+        else if (k === 'Home') { e.preventDefault(); go(firstShown(), 1); }
+        else if (k === 'End') { e.preventDefault(); go(lastShown(), stepsOf(lastShown())); }
+        else if (k === 'l' || k === 'L') nextVersion();
         else if (k === 'b' || k === 'B' || k === '.') toggleBlank('black');
         else if (k === 'w' || k === 'W' || k === ',') toggleBlank('white');
         else if (k === 'f' || k === 'F') toggleFullscreen();
@@ -408,6 +442,35 @@
         });
     }
 
+    /** L: the next value of the version that has several (the language first). */
+    function nextVersion() {
+        const gv = window.GluonVersions;
+        if (!gv) return;
+        const many = gv.info.filter(v => v.values.length > 1);
+        const v = many.find(x => x.name === 'lang') || many[0];
+        if (!v) return;
+        const cur = gv.get()[v.name];
+        const value = v.values[(v.values.indexOf(cur) + 1) % v.values.length];
+        gv.set({ [v.name]: value });
+        flashCounter(`${v.label}: ${value}`);
+    }
+
+    // The version shown changed (here, or in the other window): a slide not in it left, the other window told.
+    window.addEventListener('gluon-version', (e) => {
+        const d = Object.assign({}, e.detail || {});
+        const from = d.__from;
+        delete d.__from;
+        if (ui) ui.root.querySelectorAll('[data-gp-version]').forEach(s => { s.value = d[s.dataset.gpVersion]; });
+        if (skipped(current)) {
+            const j = nextShown(current, 1) >= 0 ? nextShown(current, 1) : nextShown(current, -1);
+            if (j >= 0) { current = j; step = 1; }
+        }
+        render(from !== 'message');
+        if (from === 'message') return;
+        const msg = presenter ? { type: 'gluon-control', action: 'version', choice: d } : { type: 'gluon-version', choice: d };
+        partners().forEach(w => post(w, msg));
+    });
+
     // Sliders: values moved here go to the other windows, theirs come here.
     window.addEventListener('gluon-vars-out', (e) => {
         const vars = e.detail || {};
@@ -420,6 +483,10 @@
         if (!m || typeof m !== 'object') return;
         if ((presenter && m.type === 'gluon-vars') || (!presenter && m.type === 'gluon-control' && m.action === 'vars')) {
             window.dispatchEvent(new CustomEvent('gluon-vars-in', { detail: m.vars || {} }));
+            return;
+        }
+        if (window.GluonVersions && ((presenter && m.type === 'gluon-version') || (!presenter && m.type === 'gluon-control' && m.action === 'version'))) {
+            window.GluonVersions.set(m.choice || {}, 'message');
             return;
         }
         if (presenter && m.type === 'gluon-position') {
@@ -461,4 +528,6 @@
     const fromHash = /^#(?:presenter-?)?(\d+)(?:\.(\d+))?$/.exec(location.hash || '');
     if (fromHash) go(Number(fromHash[1]) - 1, Number(fromHash[2]) || 1);
     else go(current, Number(start.step) || 1);
+    // not in the version shown: the next one that is
+    if (skipped(current)) { const j = nextShown(current, 1) >= 0 ? nextShown(current, 1) : nextShown(current, -1); if (j >= 0) go(j, 1); }
 })();
