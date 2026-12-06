@@ -22,7 +22,7 @@
 // ============================================================
 
 import { state, forEachElementDeep } from './state.js';
-import { declaredVersions, applyingBlocks, splitNotes, toReview, setReview } from './gl/versions.js';
+import { declaredVersions, applyingBlocks, splitNotes, toReview, setReview, combos, comboKey, withChoice } from './gl/versions.js';
 import { versionView, versionKeyOwner, bodySpec, WORDS_PARAMS, flushVersionEdits } from './versionView.js';
 import { slideTitle, setSlideTitle, sectionTitle, setSectionTitle, slideNotes, setSlideNotes, nameReview, setNameReview, notesReview, setNotesReview } from './versionTexts.js';
 import { elementLang } from './gl/elements.js';
@@ -33,27 +33,13 @@ export function languages(p = state) {
     return v ? [...v.values] : [];
 }
 
-/** fn() with project p shown in `choice` (put back after). */
-function withChoice(p, choice, fn) {
-    const saved = p._versionChoice;
-    p._versionChoice = choice;
-    try { return fn(); } finally { p._versionChoice = saved; }
-}
-
-/** Every combination of the values: [{ name: value }]. */
-function combos(values) {
-    let out = [{}];
-    Object.entries(values).forEach(([name, vals]) => { out = out.flatMap(c => vals.map(v => ({ ...c, [name]: v }))); });
-    return out;
-}
-
 /** The other kinds of version's combinations (the defaults first): contexts a text may differ in. */
 function contexts(p) {
     const others = declaredVersions(p).filter(v => v.name !== 'lang');
     return combos(Object.fromEntries(others.map(v => [v.name, v.values])));
 }
 
-const contextKey = (c) => Object.entries(c).map(([k, v]) => `${k}=${v}`).join('&');
+const contextKey = comboKey;
 
 /** Does a lang block applying in `choice` give the name (title) / the body? */
 function langGives(holder, choice, test) {
@@ -166,7 +152,15 @@ function elementRows(p, elements, at, slideIndex, add) {
                 key: `e:${el.id}|${piece.sub}`, where: `${at} · ${piece.label}`, slideIndex, elementId: el.id,
                 read: (choice, isBase) => withChoice(p, choice, () => {
                     const owner = versionKeyOwner(el, piece.key, p);
-                    return { text: piece.get(versionView(el, p)), translated: isBase || Boolean(owner && owner.name === 'lang') };
+                    const text = piece.get(versionView(el, p));
+                    let translated = isBase || Boolean(owner && owner.name === 'lang');
+                    // a column / a cell: the language's block holds them all (the others copied when one is
+                    // written): translated when it has words of its own there (or the machine's, to review)
+                    if (translated && !isBase && (piece.key === 'columns' || piece.key === 'rows')) {
+                        const base = withChoice(p, { ...choice, lang: languages(p)[0] }, () => piece.get(versionView(el, p)));
+                        translated = text !== base || !/[\p{L}]/u.test(text) || toReview(owner, piece.sub);
+                    }
+                    return { text, translated };
                 }),
                 write: (choice, text, isBase) => withChoice(p, choice, () => {
                     const view = versionView(el, p);

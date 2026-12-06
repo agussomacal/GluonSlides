@@ -17,7 +17,9 @@
 //   versionsMenu(p, values)    the menu's markup and script (none for one combination)
 // ============================================================
 
-import { declaredVersions, chosen } from '../core/gl/versions.js';
+import { declaredVersions, chosen, combos, comboKey, withChoice } from '../core/gl/versions.js';
+
+export { combos, comboKey };
 import { languageName } from '../core/languages.js';
 import { escapeHtml } from '../core/render.js';
 
@@ -38,25 +40,9 @@ export function exportedValues(p, asked = null) {
     return out;
 }
 
-/** Every combination of the values: [{ name: value }] ([{}] without versions). */
-export function combos(values) {
-    let out = [{}];
-    Object.entries(values).forEach(([name, vals]) => {
-        out = out.flatMap(c => vals.map(v => ({ ...c, [name]: v })));
-    });
-    return out;
-}
-
-export const comboKey = (combo) => Object.entries(combo).map(([k, v]) => `${k}=${v}`).join('&');
-
 /** fn(combo) for each combination, the project shown in it (its choice put back after): the results. */
 export function withEachCombo(p, list, fn) {
-    const saved = p._versionChoice;
-    try {
-        return list.map(c => { p._versionChoice = c; return fn(c); });
-    } finally {
-        p._versionChoice = saved;
-    }
+    return list.map(c => withChoice(p, c, () => fn(c)));
 }
 
 /**

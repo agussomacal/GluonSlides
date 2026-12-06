@@ -28,9 +28,13 @@
 //   splitVersionBlocks(lines, lineNo)   { base: lines, versions } from a body
 //   versionBlockLines(versions)          the blocks as body lines
 //   checkVersions(project)               an undeclared name or value: an error
-//   inVersion(el, choice, spec)          the object as it is in a version
+//   inVersion(el, choice, spec)          the object as it is in a version (the deeper block wins)
+//   wordsBlock(el, project, gives)       where words typed in the version shown go
 //   declaredVersions(project)            [{ name, label, values }]
 //   defaultChoice(project)               { name: its first value }
+//   combos(values)                       every combination: [{ name: value }]
+//   comboKey(combo)                      'lang=fr&audience=expert'
+//   withChoice(project, choice, fn)      fn() with the project shown in a version
 //   toReview(block, piece) / setReview(block, piece, on)
 //                                        a machine translation not yet revised
 //
@@ -71,16 +75,70 @@ export function nonDefault(project) {
     return declaredVersions(project).filter(v => c[v.name] !== v.values[0]).map(v => ({ name: v.name, value: c[v.name], label: v.label }));
 }
 
-/** Its blocks that apply in `choice`, outer ones first. */
-export function applyingBlocks(el, choice) {
-    const out = [];
-    const walk = (blocks) => (blocks || []).forEach(b => {
-        if (choice[b.name] !== b.value) return;
-        out.push(b);
-        walk(b.versions);
+/** Every combination of the values ({ name: [values] }): [{ name: value }] ([{}] without versions). */
+export function combos(values) {
+    let out = [{}];
+    Object.entries(values).forEach(([name, vals]) => {
+        out = out.flatMap(c => vals.map(v => ({ ...c, [name]: v })));
     });
-    walk(el && el.versions);
     return out;
+}
+
+/** A combination as a key: 'lang=fr&audience=expert'. */
+export const comboKey = (combo) => Object.entries(combo).map(([k, v]) => `${k}=${v}`).join('&');
+
+/** fn() with the project shown in `choice` (project._versionChoice), put back after: its result. */
+export function withChoice(project, choice, fn) {
+    const saved = project._versionChoice;
+    project._versionChoice = choice;
+    try { return fn(); } finally { project._versionChoice = saved; }
+}
+
+/**
+ * Its blocks that apply in `choice`, in the order they apply: the less
+ * nested first (the deeper wins, wherever it is written), in the file's
+ * order among those as deep.
+ */
+export function applyingBlocks(el, choice) {
+    return applyingPaths(el, choice).map(path => path[path.length - 1]);
+}
+
+/** The applying blocks as paths (the blocks holding each, outermost first), in the order they apply. */
+function applyingPaths(el, choice) {
+    const out = [];
+    const walk = (blocks, path) => (blocks || []).forEach(b => {
+        if (choice[b.name] !== b.value) return;
+        const here = [...path, b];
+        out.push(here);
+        walk(b.versions, here);
+    });
+    walk(el && el.versions, []);
+    return out.map((path, i) => ({ path, i })).sort((a, b) => a.path.length - b.path.length || a.i - b.i).map(x => x.path);
+}
+
+/**
+ * Where words typed in the version shown go: the block showing them now
+ * (the last applying one `gives`) if it is for every version not at its
+ * default, else blocks for the ones missing made inside it (so they apply
+ * only there and win: the expert's French inside ::audience:expert);
+ * without one, targetBlock. null when every version is at its default.
+ */
+export function wordsBlock(el, project, gives) {
+    const nd = nonDefault(project);
+    if (!nd.length) return null;
+    const paths = applyingPaths(el, chosen(project)).filter(path => gives(path[path.length - 1]));
+    if (!paths.length) return targetBlock(el, project, true);
+    const path = paths[paths.length - 1];
+    let block = path[path.length - 1];
+    const covered = new Set(path.map(b => b.name));
+    nd.filter(x => !covered.has(x.name)).forEach(r => {
+        const inner = (block.versions || []).find(b => b.name === r.name && b.value === r.value);
+        if (inner) { block = inner; return; }
+        const made = { name: r.name, value: r.value, params: {} };
+        (block.versions = block.versions || []).push(made);
+        block = made;
+    });
+    return block;
 }
 
 /**
@@ -276,13 +334,7 @@ export function checkVersions(project, containers) {
  */
 export function inVersion(el, choice, spec = {}) {
     if (!el || !Array.isArray(el.versions) || !el.versions.length) return el;
-    const applying = [];
-    const walk = (blocks) => (blocks || []).forEach(b => {
-        if (choice[b.name] !== b.value) return;
-        applying.push(b);
-        walk(b.versions);
-    });
-    walk(el.versions);
+    const applying = applyingBlocks(el, choice);
     if (!applying.length) return el;
     const out = { ...el };
     applying.forEach(b => {

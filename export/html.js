@@ -234,6 +234,9 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
     const list = combos(values);
     const menu = versionsMenu(p, values, { start: versionStart, presenting });
     const versionsCss = declaredVersions(p).length ? `<style>${VERSIONS_CSS}</style>` : '';
+    // L switches the language (or the version with several values): said in the hint when there is one
+    const switchable = Object.entries(values).filter(([, vals]) => vals.length > 1).map(([name]) => name);
+    const langKey = switchable.length ? ` · L: ${switchable.includes('lang') ? 'language' : (declaredVersions(p).find(v => v.name === switchable[0]) || {}).label || 'version'}` : '';
 
     // A page (types/page/): one long page, not slides.
     if (p.docType === 'page') {
@@ -348,7 +351,7 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
                 .nav-hint, .gluon-blank, .gluon-counter, .gp, .gl-site-home { display: none !important; }
             }
         </style></head><body><div class="slide-wrapper">${slidesMarkup}</div>${site && site.home && site.place !== 'none' && mode !== 'presenter' ? `<a class="gl-site-home" href="${escapeHtml(site.home.href)}" title="Back to the site">⌂ ${escapeHtml(site.title)}</a>` : ''}${menu.markup}${menu.script}
-        <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide</div>
+        <div class="nav-hint">→ / Space: next · ←: back · S: presenter view · B: black screen · F: full screen · number + Enter: go to slide${langKey}</div>
         <script type="application/json" id="gluon-notes">${notesJson}<\/script>
         <script>window.GLUON_START = { slide: ${start}, step: ${Math.max(1, Number(startStep) || 1)} };${mode === 'presenter' ? " window.GLUON_MODE = 'presenter';" : ''}<\/script>
         <script>${viewerJs.replace(/<\/script/gi, '<\\/script')}<\/script>${linksScript()}${liveJs}</body></html>`;

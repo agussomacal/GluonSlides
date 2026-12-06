@@ -23,12 +23,13 @@
 // Columns and tables are edited in place (a cell, a column's text): in a
 // version other than the default the view hands out a working copy of
 // them, written into the version's block (the type's versionBody) when
-// the edit is marked done; the object's own untouched.
+// the edit is marked done; the object's own words untouched (what is not
+// words, a column's width, goes to the object: the type's shareFromVersion).
 // ============================================================
 
 import { state } from './state.js';
 import { elementLang, glSpecOf } from './gl/elements.js';
-import { chosen, nonDefault, applyingBlocks, targetBlock, inVersion, pruneBlocks, setReview } from './gl/versions.js';
+import { chosen, nonDefault, applyingBlocks, wordsBlock, inVersion, pruneBlocks, setReview } from './gl/versions.js';
 
 /** Settings that are words (translated with the text). */
 export const WORDS_PARAMS = ['label', 'placeholder', 'xlabel', 'ylabel'];
@@ -42,6 +43,7 @@ export function bodySpec(type) {
         parseBody: gl ? gl.parseBody : null,
         versionBody: gl ? gl.versionBody : null,
         readVersionBody: gl ? gl.readVersionBody : null,
+        shareFromVersion: gl ? gl.shareFromVersion : null,
     };
 }
 
@@ -134,18 +136,24 @@ export function versionView(el, p = state) {
     };
     let givenKeys = keysGiven();
     const given = (key) => (givenKeys.has(key) ? versionKeyOwner(el, key, p) : null);
+    const gives = (key) => (b) => (key === spec.body ? b.body !== undefined : Boolean(b.params && key in b.params));
     const refresh = () => { resolved = inVersion(el, choice, spec); givenKeys = keysGiven(); };
     // columns / cells in a version: a working copy, written into the block when changed
     let work = null;
     let baseline = null;
     let before = null; // the words as they were (review marks: what changed)
     const words = (value) => spec.versionBody({ type: el.type, [spec.body]: value });
+    let snapshot = null; // the working copy as handed out (or last flushed): unchanged, nothing shared
     const flush = () => {
         if (!work) return;
+        const whole = JSON.stringify(work);
+        if (whole === snapshot) return; // not edited through this view (an old one: its copy is stale)
+        snapshot = whole;
+        if (spec.shareFromVersion) spec.shareFromVersion(work, el); // what is not words (a column's width): shared
         const now = words(work);
         if (now === baseline) return;
         baseline = now;
-        const block = given(spec.body) || targetBlock(el, p, true);
+        const block = wordsBlock(el, p, gives(spec.body));
         if (!block) return;
         block.body = now;
         revised(block, spec.body, el.type, before, work);
@@ -165,6 +173,7 @@ export function versionView(el, p = state) {
                     if (work === undefined) return work;
                     baseline = words(work);
                     before = structuredClone(work);
+                    snapshot = JSON.stringify(work);
                     pending.push(flush);
                     if (pending.length > KEPT) pending.shift();
                 }
@@ -176,13 +185,14 @@ export function versionView(el, p = state) {
         },
         set(t, key, value) {
             if (typeof key !== 'string') return Reflect.set(t, key, value);
-            const owner = given(key);
-            const block = owner || (nd.length && isWordsKey(t.type, key) ? targetBlock(t, p, true) : null);
+            // words in a version: where wordsBlock says (never a block also showing another version's words)
+            const block = nd.length && isWordsKey(t.type, key) ? wordsBlock(t, p, gives(key)) : given(key);
             if (!block) return Reflect.set(t, key, value);
             const was = givenKeys.has(key) ? resolved[key] : t[key];
             setInBlock(block, key, value, spec, t.type);
+            if (key === spec.body && spec.shareFromVersion) spec.shareFromVersion(value, t);
             if (isWordsKey(t.type, key)) revised(block, key, t.type, was, value);
-            if (key === spec.body && wordsInBody(spec)) { work = value; baseline = words(value); before = structuredClone(value); }
+            if (key === spec.body && wordsInBody(spec)) { work = value; baseline = words(value); before = structuredClone(value); snapshot = JSON.stringify(value); }
             refresh();
             return true;
         },

@@ -11,6 +11,7 @@ import {visibleAtStep, slideStepCount} from '../core/steps.js';
 import {expandSlides} from '../core/bibPages.js';
 import {masterFor} from '../core/masters.js';
 import {withSlideContext, invalidateNumbering} from '../core/fields.js';
+import {slideSkipped} from '../core/versionTexts.js';
 
 // ---------- Raster fallback helpers ----------
 
@@ -126,7 +127,8 @@ async function exportAsRasterPdf(projectFolder, pdfFilename) {
     // and one page per build step.
     const imageDataList = [];
     invalidateNumbering();
-    const pages = expandSlides();
+    // slides skipped in the version shown (hidden:yes) left out, as in the vector PDF
+    const pages = expandSlides().filter(pg => !slideSkipped(pg.slide));
     for (let i = 0; i < pages.length; i++) {
         const { slide, source } = pages[i];
         const ctx = { source, number: i + 1, total: pages.length };

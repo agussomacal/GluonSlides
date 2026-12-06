@@ -36,6 +36,39 @@ check('…not found there: the words translated alone go between the marks (lowe
 const spaced = await tt.translateTexts(['a **bold** word'], async l => l.map(x => x.replace(/\{(\d)\}/g, ' {$1} ')));
 check('…spaces the model put around a mark glued to a word taken away', spaced[0] === 'a **bold** word', spaced[0]);
 
+const kept = (t) => JSON.stringify(tt.prepareText(t).segments);
+check('variables written .name kept (.err[%.1f], .res[pick].acc); a full stop or a file name not taken for one',
+    kept('Error .err[%.1f] on .res[pick].acc runs. See file.gl now.') === '["Error {0} on {1} runs. See file.gl now."]', kept('Error .err[%.1f] on .res[pick].acc runs. See file.gl now.'));
+check('…$5 and $10 is money, not math', kept('Price: $5 and $10 today') === '["Price: $5 and $10 today"]', kept('Price: $5 and $10 today'));
+check('…a $$ … $$, a fenced code block, a \\begin…\\end over several lines kept as written',
+    kept('Intro\n$$\nE = mc^2\n$$\n```\nfor item in items:\n```\n\\begin{align}\na &= b\n\\end{align}\nEnd') === '["Intro","End"]', '');
+
+// ---------- where words typed in a version go (Node) ----------
+const R = (f) => import(pathToFileURL(join(REPO_DIR, f)).href);
+await R('types/index.js'); await R('elements/lang.js');
+const { parseGl, serializeGl } = await R('core/gl/glformat.js');
+const { versionView } = await R('core/versionView.js');
+const twoKinds = (body) => parseGl(`.project {T}\n.version {lang} label:Language values:en,fr\n.version {audience} label:Audience values:general,expert\n.slide {S} id:1\n.element.text id:3 x:100 y:80 width:1200 height:120\n${body}\n`);
+let pj = twoKinds('\tThe model converges\n\t::lang:fr\n\t\tLe modèle converge\n\t::audience:expert\n\t\tExpert english');
+pj._versionChoice = { lang: 'fr', audience: 'expert' };
+versionView(pj.slides[0].elements[0], pj).content = 'Expert FR';
+let out1 = serializeGl(pj);
+check('French typed for experts: inside ::audience:expert (its English kept, the other French too)', out1.includes('\t::lang:fr\n\t\tLe modèle converge\n\t::audience:expert\n\t\tExpert english\n\t\t::lang:fr\n\t\t\tExpert FR'), out1.split('id:3')[1]);
+pj = twoKinds('\tThe model converges\n\t::audience:general\n\t\tPlain words');
+pj._versionChoice = { lang: 'fr' };
+versionView(pj.slides[0].elements[0], pj).content = 'Mots simples';
+out1 = serializeGl(pj);
+check('…French typed where a block for the default audience shows its words: inside it', out1.includes('\t::audience:general\n\t\tPlain words\n\t\t::lang:fr\n\t\t\tMots simples'), out1.split('id:3')[1]);
+pj = twoKinds('\tThe model converges\n\t::audience:expert\n\t\tExpert english\n\t\t::lang:fr\n\t\t\tExpert FR\n\t::lang:fr\n\t\tLe modèle converge');
+pj._versionChoice = { lang: 'fr', audience: 'expert' };
+check('the deeper block wins wherever it is written', versionView(pj.slides[0].elements[0], pj).content === 'Expert FR', versionView(pj.slides[0].elements[0], pj).content);
+const { translationEntries } = await R('core/translations.js');
+pj = parseGl('.project {T}\n.version {lang} label:Language values:en,fr\n.slide {S} id:1\n.element.table id:7 x:100 y:850 width:900 height:200\n\t| Model | Error |\n\t| A | 0.1 |\n');
+const cells = translationEntries(pj).filter(e => e.key.startsWith('e:7|'));
+cells[0].write('fr', 'Modèle');
+check('one cell translated: the others still missing (their words copied, not translated), a number counts as done',
+    JSON.stringify(cells.map(e => e.read('fr').translated)) === '[true,false,false,true]', JSON.stringify(cells.map(e => [e.key, e.read('fr').translated])));
+
 // ---------- the app ----------
 const browser = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
@@ -198,6 +231,16 @@ await page.waitForTimeout(200);
 gl = await file();
 check('…its marks taken away (the translation kept)', /id:5[\s\S]*?::lang:fr\n\t\t\.column\n\t\t\[fr\] Method/.test(gl), gl.split('id:5')[1]);
 check('…the badge follows', await app(() => (document.querySelector('.version-review-count') || {}).textContent) === '1 to review', await app(() => (document.querySelector('.version-review-count') || {}).textContent || ''));
+// a column's width changed while French is shown: shared (the words stay French)
+const widths = await app(async () => {
+    const { versionView, flushVersionEdits } = await import('/core/versionView.js');
+    const { state } = await import('/core/state.js');
+    const el = state.slides[0].elements.find(e => e.id === 5);
+    versionView(el, state).columns[0].width = 70;
+    flushVersionEdits();
+    return { own: el.columns[0].width, words: el.columns[0].content, fr: el.versions[0].body };
+});
+check('a column\'s width changed in French: the object\'s own (shared), its words untouched', widths.own === 70 && widths.words === 'Method' && widths.fr.includes('[fr] Method'), JSON.stringify(widths));
 // the export: no review: anywhere, the French there
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString({}));
 check('the export: the translations in, nothing of review', html.includes('[fr] Two') && !/review/i.test(html.replace(/preview/gi, '')), '');

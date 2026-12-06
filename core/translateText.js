@@ -62,10 +62,15 @@ function cutLine(s) {
         const ch = s[i];
         let m;
         // math
-        if ((m = at(/\$\$[\s\S]*?\$\$/y)) || (m = at(/\$(?:[^$\\\n]|\\.)+\$/y)) || (m = at(/\\\([\s\S]*?\\\)/y)) || (m = at(/\\\[[\s\S]*?\\\]/y))) {
+        // ($…$: no space just inside, no digit right after: "$5 and $10" is money, not math)
+        if ((m = at(/\$\$[\s\S]*?\$\$/y)) || (m = at(/\$(?=[^\s$])(?:[^$\\\n]|\\.)*?[^\s\\]\$(?!\d)/y)) || (m = at(/\$[^\s$\d]\$/y)) || (m = at(/\\\([\s\S]*?\\\)/y)) || (m = at(/\\\[[\s\S]*?\\\]/y))) {
             flush(); keep(m); i += m.length; continue;
         }
-        // code, HTML tags, addresses
+        // a variable written .name (.err_pct[%.1f], .res[pick].acc), not inside a word
+        if (ch === '.' && !/[\w.]/.test(s[i - 1] || '') && (m = at(/\.[A-Za-z_]\w*(?:\.\w+|\[[^\]\n]*\])*/y))) {
+            flush(); keep(m); i += m.length; continue;
+        }
+                // code, HTML tags, addresses
         if ((m = at(/`[^`\n]*`/y)) || (m = at(/<\/?[A-Za-z][^>\n]*>/y)) || (m = at(/https?:\/\/[^\s)\]]+/y))) {
             flush(); keep(m); i += m.length; continue;
         }
@@ -252,7 +257,22 @@ function rebuildPiece(pc, translated, failed) {
  */
 export function prepareText(text) {
     const segments = [];
+    // lines inside a fenced code block, a $$ … $$ or \begin…\end over several lines: kept as written
+    let fence = false, display = false, env = null;
+    const inBlock = (line) => {
+        const t = line.trim();
+        if (/^(```|~~~)/.test(t)) { fence = !fence; return true; }
+        if (fence) return true;
+        if (env) { if (t.includes(`\\end{${env}}`)) env = null; return true; }
+        const dollars = (line.match(/\$\$/g) || []).length;
+        if (display) { if (dollars % 2) display = false; return true; }
+        if (dollars % 2) { display = true; return true; }
+        const begin = t.match(/\\begin\{([^}]+)\}/);
+        if (begin && !t.includes(`\\end{${begin[1]}}`)) { env = begin[1]; return true; }
+        return false;
+    };
     const plan = String(text ?? '').split('\n').map(line => {
+        if (inBlock(line)) return { front: '', trail: '', piece: { raw: line }, line };
         const front = (line.match(FRONT_RE) || [''])[0];
         const rest = line.slice(front.length);
         const trail = (rest.match(/\s*$/) || [''])[0];

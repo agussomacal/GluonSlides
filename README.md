@@ -25,20 +25,21 @@ The builds aren't signed yet, so the first start shows a warning; the release pa
 ## Highlights
 
 - 🖱️ **Visual slide editor**: drag, resize, turn, multi-select, snap-to-grid and smart guides, align and distribute, layers and locking, groups, cut/copy/paste and full undo/redo.
-- 🧲 **Layouts and glue**: a glue is a box or a line that arranges the objects hanging from it (a row, a column, a grid); a layout is a set of glues. Pick one for a slide and its objects take their places, no positions to set by hand. Eleven come with the app; save your own for a project or for all of them ([details](docs/layouts.md)).
 - 📝 **Markdown + LaTeX in every text box**: `**bold**`, lists, inline and display math with KaTeX, your `macros.tex` macros, `\textcolor` and other LaTeX text commands, and a format bar over selected words.
 - 📚 **Bibliography and citations, as in LaTeX**: keep your BibTeX entries in the project's `bibliography.bib` (or drop in the one exported from Zotero or JabRef), cite with `\cite`, `\citet`, `\citep` (with autocomplete while typing), numeric or author–year style, and `\printbibliography` for the reference list: a long list continues on extra slides by itself. Missing keys are flagged before you present ([details](docs/user-guide.md#bibliography-bib)).
-- 📥 **Import your existing talks**: Beamer (`.tex` or the Overleaf `.zip`), Slidev, PowerPoint, Keynote and PDF become editable projects (Keynote's equations come over as LaTeX). Give the compiled PDF too and it is used as the ground truth for the layout and to recover missing figures. Pictures of equations can be read back to LaTeX (an optional component that runs on your computer).
-- 📊 **Columns and tables**: text in columns; tables from a CSV, pasted cells or drawn, and tables **linked** to a results file that update when your script rewrites it, like linked figures.
+- 🔤 **The Gluon format (`.gl`)**: the project is a readable text file, with a source view inside the app. Diff it, version it, generate it from a script.
+- 🧩 **Reusable pieces**: master slides, fields (`\slidenumber`, `\sectiontitle`, a table of contents), named styles, theme colours, macros (components with per-instance overrides).
+- 🧲 **Layouts and glue**: a glue is a box or a line that arranges the objects hanging from it (a row, a column, a grid); a layout is a set of glues. Pick one for a slide and its objects take their places, no positions to set by hand. Eleven come with the app; save your own for a project or for all of them ([details](docs/layouts.md)).
 - 📈 **Your data, straight in**: drop a CSV (or a JSON) of results on a slide and choose what it becomes: a **table**, a **plot** (lines, points, bars, histograms; one line per column, or one per run for long-format data like `run, step, loss`) or a **choice** of its columns or runs. Tick *let me choose while presenting* and a dropdown under the plot switches what is shown, live, in the exported HTML too. Everything stays **linked**: rerun your analysis and the table, the plot and the choices update. A **colour key** gives each run its colour in every plot, with a legend you click to show and hide runs. Files are copied into the project once (the same file is never copied twice), and **🗂 Project files** shows what uses each file and cleans up the rest. Try **📊 Example: results that update** on the start screen: rerun its script and watch the slides change ([details](docs/user-guide.md#tables)).
 - 🎚️ **Live numbers and interactive plots**: `\var{err}` shows a value from your results (a JSON or CSV file your script writes, followed like linked figures). **Plots** of formulas (written in Python or LaTeX) and data: curves, shaded areas, parametric curves, points with error bars, bars, histograms (also sampled from a formula), heatmaps, contour lines and vector fields, edited as cards or written as a **matplotlib script** (`plt.plot`, `np.random.normal`…), all driven by **sliders, checkboxes, number and text boxes, choices and timed animations** while you present and in the exported HTML. A choice can take its options from a file, and pick what is shown: a column (`y:"=run"`), the runs drawn (`show:"=pick"`), a value by key (`\var{results[opt].acc}`). Any object, and any setting of a plot, can follow a variable too: a position, size, rotation, opacity, visibility, a histogram's bins (`=860 + 300*mu`).
+- 📊 **Columns and tables**: text in columns; tables from a CSV, pasted cells or drawn, and tables **linked** to a results file that update when your script rewrites it, like linked figures.
 - ➡️ **Drawing**: shapes, lines, arrows, curves, freehand, and **connectors** that stay attached to shapes as they move.
-- ▶️ **Present from the app**: builds (objects that appear and disappear click by click), a presenter view with notes, next slide and timer, the audience on a second screen.
 - 📤 **Export to HTML and PDF**: an interactive HTML presentation, or a vector PDF; math, fonts and builds included.
 - 🌐 **Pages and sites, too**: a page scrolls instead of advancing, its objects fading in as the reader reaches them; a site ties pages and talks together with a menu (tabs on top or a list on the side). Objects link to other files and to named objects in them, and buttons do the same. Export as one HTML file holding everything (to send), or as a folder to put online; **▶ Preview** shows it at full, tablet or phone width without exporting.
+- 🗣️ **One file, several versions**: the same talk or page in several languages, or for several audiences (general, expert), without copies to keep in step. Each object says only what differs in a version (its words, a setting, hidden), and a selector in the toolbar chooses the one shown and edited. The **Translations** table lists every text with a column per language (and a CSV to hand to a translator); **Translate** fills in what is missing on your computer (offline models, downloaded once), each translation marked *to review* until you check it. Export one HTML file where the reader picks the language (their browser's at first), a PDF per language, or present and switch language live with **L** ([details](#one-file-several-versions)).
+- 📥 **Import your existing talks**: Beamer (`.tex` or the Overleaf `.zip`), Slidev, PowerPoint, Keynote and PDF become editable projects (Keynote's equations come over as LaTeX). Give the compiled PDF too and it is used as the ground truth for the layout and to recover missing figures. Pictures of equations can be read back to LaTeX (an optional component that runs on your computer).
+- ▶️ **Present from the app**: builds (objects that appear and disappear click by click), a presenter view with notes, next slide and timer, the audience on a second screen.
 - 🗂️ **Several projects in tabs**, with copy and paste between them (figures, tables, macros and styles come along).
-- 🧩 **Reusable pieces**: master slides, fields (`\slidenumber`, `\sectiontitle`, a table of contents), named styles, theme colours, macros (components with per-instance overrides).
-- 🔤 **The Gluon format (`.gl`)**: the project is a readable text file, with a source view inside the app. Diff it, version it, generate it from a script.
 - ❓ **Help built in**: a quick tour, a tutorial for each kind of file (slides, a page, a site) that teaches by doing, and keyboard shortcuts you can change.
 
 ## The Gluon (`.gl`) format
@@ -104,6 +105,29 @@ A site has no content of its own; it lists files that stay complete on their own
 ```
 
 The start screen makes either (**New slides**, **New page**, **New site**); in a site, **＋ New page** and **＋ New talk** add files next to it. More in the user guide ([slides and pages](docs/user-guide.md#slides-and-pages), sites in the same section) and the format reference ([`.page`](docs/gluon-format.md#page), [sites](docs/gluon-format.md#site)).
+
+## One file, several versions
+
+A file can declare versions (a language, an audience…), the first value the default. An object, a slide's name or the speaker notes say what differs under their own text; everything else is shared, so moving a box moves it in every version:
+
+```gl
+.project {Talk}
+.version {lang} label:Language values:en,fr
+.version {audience} label:Audience values:general,expert
+
+.slide {Results} id:3
+	::lang:fr {Résultats}
+.element.text id:5 x:100 y:80 width:1200 height:120
+	The model converges
+	::lang:fr
+		Le modèle converge
+	::audience:expert width:1400
+		The loss is convex, so gradient descent converges
+.element.figure id:6 x:100 y:300 width:800 height:500 filePath:figures/proof.png
+	::audience:general hidden:yes
+```
+
+Add languages in **Project settings → Versions**, then pick the one shown in the toolbar: what you type goes to it, and texts not translated yet are outlined (**N to translate**). The **🌐 Translations** table shows every piece of text side by side; **Translate** at the top of a language translates what is missing offline (math, citations and Markdown kept as written) and marks each result `review:` in the file until it is edited or accepted. Exports hold every version (the reader chooses at the top right) or only those you tick; the PDF makes one file per language (`talk.fr.pdf`). More in the user guide ([versions](docs/user-guide.md#versions-languages-and-audiences)) and the format reference ([`.version`](docs/gluon-format.md#version)).
 
 ## Documentation
 

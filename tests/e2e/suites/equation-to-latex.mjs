@@ -76,21 +76,21 @@ const clickConvert = async () => {
     await page.waitForTimeout(100);
 };
 await clickConvert();
-check('without the component: asks first', await page.locator('#equation-extra-modal').isVisible()
-    && (await page.locator('#equation-extra-modal').textContent()).includes('Needs 220 MB'));
-await page.locator('#equation-extra-modal [data-extra="no"]').click();
+check('without the component: asks first', await page.locator('#extra-download-modal').isVisible()
+    && (await page.locator('#extra-download-modal').textContent()).includes('Needs 220 MB'));
+await page.locator('#extra-download-modal [data-extra="no"]').click();
 await page.waitForTimeout(100);
 check('Cancel: nothing downloaded, the picture stays', !(await app(() => window.__calls.some(c => c[0] === 'install'))) && (await S())[0].type === 'figure');
 
 await clickConvert();
-await page.locator('#equation-extra-modal [data-extra="yes"]').click();
+await page.locator('#extra-download-modal [data-extra="yes"]').click();
 await page.waitForTimeout(300);
 const els = await S();
 const t = els[0];
 check('Download: installed, then read', JSON.stringify(await app(() => window.__calls.map(c => c[0]))) === '["read","read","install","read"]', JSON.stringify(await app(() => window.__calls)));
 check('the picture became the LaTeX text box', t.type === 'text' && t.content === '$\\displaystyle a+b=c$', JSON.stringify(t));
 check('…in its place, with its id and step', t.id === 5 && t.x === 100 && t.y === 200 && t.width === 600 && t.height === 120 && t.step === 2, JSON.stringify(t));
-check('the dialog is gone', !(await page.locator('#equation-extra-modal').count()));
+check('the dialog is gone', !(await page.locator('#extra-download-modal').count()));
 check('drawn on the canvas as math', await app(() => !!document.querySelector('#slide-canvas [data-element-id="5"] .katex, #slide-canvas [data-element-id="5"] mjx-container, #slide-canvas [data-element-id="5"] math')));
 
 await app(async () => (await import('/tests/e2e/page-api.js')).undo());

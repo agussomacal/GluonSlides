@@ -66,7 +66,9 @@
     }
 
     // ---------- Versions (export/versions.js): slides not in the one shown are skipped ----------
-    function skipped(i) { const s = slides[i]; return Boolean(s && s.hasAttribute('data-glv') && !s.classList.contains('gl-von')); }
+    const outOfVersion = (s) => Boolean(s && s.hasAttribute('data-glv') && !s.classList.contains('gl-von'));
+    // (a version with no slide at all: none skipped, rather than a blank screen)
+    function skipped(i) { return outOfVersion(slides[i]) && Array.prototype.some.call(slides, s => !outOfVersion(s)); }
     /** The next slide shown from i in direction dir (1, -1), or -1. */
     function nextShown(i, dir) { for (let j = i + dir; j >= 0 && j < total; j += dir) if (!skipped(j)) return j; return -1; }
     function firstShown() { return skipped(0) ? nextShown(0, 1) : 0; }

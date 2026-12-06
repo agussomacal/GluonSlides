@@ -46,6 +46,7 @@ import { provideElementHost } from '../elements/host.js';
 import { busy, placeholder, progressBar } from '../ui/busy.js';
 import { goToVariable } from '../ui/goToVariable.js';
 import { attachFormulaInput } from '../ui/formulaField.js';
+import { askAndDownload } from '../ui/extraDownload.js';
 import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
 import {
     session, getSelectedElementIndices, setSelectedElementIndices, setSelectedSlideIndices,
@@ -61,7 +62,7 @@ registerFieldKind('color', ({ name, field, value, disabled }) =>
     colorField({ 'data-prop': name, ...(disabled ? { disabled: 'disabled' } : {}) }, value, { allowNone: field.allowNone !== false }));
 
 // What elements' editing asks of the editor (elements/host.js).
-provideElementHost({ colorField, redrawCanvas, busy, placeholder, progressBar, goToVariable, attachFormulaInput });
+provideElementHost({ colorField, redrawCanvas, busy, placeholder, progressBar, goToVariable, attachFormulaInput, askAndDownload });
 
 // ---------- Toolbar (built from the registry, left-to-right) ----------
 

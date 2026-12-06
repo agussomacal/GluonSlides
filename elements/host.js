@@ -15,6 +15,7 @@ const host = {
     progressBar: () => {},                       // (container, { stage, done, total }) a progress bar drawn in container
     goToVariable: () => {},                      // (name) shows where a variable is defined
     attachFormulaInput: () => {},                // (field) a formula input gets suggestions
+    askAndDownload: () => Promise.resolve(false), // (api, { name, title, message }) asks, downloads an optional component: true once there
 };
 
 /** The editor's services for elements (any subset of the members above). */
@@ -32,3 +33,4 @@ export const placeholder = (...args) => host.placeholder(...args);
 export const progressBar = (...args) => host.progressBar(...args);
 export const goToVariable = (...args) => host.goToVariable(...args);
 export const attachFormulaInput = (...args) => host.attachFormulaInput(...args);
+export const askAndDownload = (...args) => host.askAndDownload(...args);

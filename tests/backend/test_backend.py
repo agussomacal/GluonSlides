@@ -1764,6 +1764,10 @@ class TranslatorTest(TempDirTest):
         self.assertEqual(self.t.sentences("The model converges. Then {0} drops! Really? e.g. this. 3 runs."),
                          ["The model converges.", "Then {0} drops!", "Really? e.g. this.", "3 runs."])
         self.assertEqual(self.t.sentences("  "), [])
+        self.assertEqual(self.t.sentences("See Fig. 3 for details. Then e.g. This one."),
+                         ["See Fig. 3 for details.", "Then e.g. This one."])  # not after an abbreviation
+        self.assertEqual(self.t._decode(["\u2581caf", "<0xC3>", "<0xA9>", "\u2581ok", "<unk>"]), "café ok")
+        self.assertEqual(self.t._joiner("ja"), "")
 
     def test_route_direct_through_english_or_none(self):
         fetch, _ = self.fake_web([("en", "fr"), ("fr", "en"), ("en", "es")])

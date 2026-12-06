@@ -209,6 +209,7 @@ export async function translateEntries(lang, todo, button = null) {
         if (!res || !res.success) throw new Error((res && res.error) || 'failed');
         return res.texts;
     };
+    const slidesBefore = state.slides; // an undo, another project while it translates: nothing written
     const label = button ? button.textContent : '';
     if (button) { button.disabled = true; button.textContent = button.classList.contains('tr-again') ? '…' : 'Translating…'; }
     let out;
@@ -220,6 +221,7 @@ export async function translateEntries(lang, todo, button = null) {
     } finally {
         if (button) { button.disabled = false; button.textContent = label; }
     }
+    if (state.slides !== slidesBefore) { flashSaveIndicator('The project changed while translating: nothing written (Translate again)'); return; }
     let n = 0;
     todo.forEach((e, i) => {
         const t = out[i];

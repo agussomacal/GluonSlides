@@ -86,6 +86,17 @@ export const ColumnsLang = registerElementLang({
         });
         return lines.join('\n');
     },
+    // in a version only the words are its own: the rest of an edit (a column's width) goes to the object, shared
+    shareFromVersion(value, el) {
+        if (!Array.isArray(value) || !Array.isArray(el.columns)) return;
+        value.forEach((c, i) => {
+            if (!el.columns[i] || !c) return;
+            Object.keys({ ...el.columns[i], ...c }).forEach(k => {
+                if (k === 'content') return;
+                if (c[k] === undefined) delete el.columns[i][k]; else el.columns[i][k] = c[k];
+            });
+        });
+    },
     readVersionBody(text, out) {
         const read = {};
         ColumnsLang.parseBody(text, read);

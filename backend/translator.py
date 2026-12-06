@@ -240,14 +240,35 @@ def _translator(a, b):
 _SENTENCE = re.compile(r"(?<=[.!?…])\s+(?=[\"'«“(\[]?[A-ZÀ-ÖØ-Þ0-9{])|(?<=[。！？])")
 
 
+# a full stop that doesn't end a sentence (Fig. 3, e.g. this, Dr. Smith)
+_ABBREV = re.compile(r"(?:^|\s)(?:e\.g|i\.e|etc|vs|cf|al|fig|figs|eq|eqs|sec|ch|no|vol|pp|dr|mr|mrs|ms|prof|st|approx|resp|ref|refs)\.$", re.I)
+
+
 def sentences(text):
-    """A text cut into sentences (the models translate one at a time best)."""
-    parts = [p for p in _SENTENCE.split(text) if p is not None]
-    return [p for p in (x.strip() for x in parts) if p] or ([text.strip()] if text.strip() else [])
+    """A text cut into sentences (the models translate one at a time best); not after an abbreviation."""
+    parts = [x.strip() for x in _SENTENCE.split(text) if x is not None]
+    out = []
+    for part in (x for x in parts if x):
+        if out and _ABBREV.search(out[-1]):
+            out[-1] = f"{out[-1]} {part}"
+        else:
+            out.append(part)
+    return out or ([text.strip()] if text.strip() else [])
+
+
+_BYTES = re.compile(r"(?:<0x[0-9A-Fa-f]{2}>)+")
 
 
 def _decode(tokens):
-    return "".join(tokens).replace("▁", " ").strip()
+    """SentencePiece pieces as text: ▁ a space, byte pieces (<0xE2>…) as their character, <unk> dropped."""
+    text = "".join(t for t in tokens if t not in ("<unk>", "<s>", "</s>"))
+    text = _BYTES.sub(lambda m: bytes(int(b, 16) for b in re.findall(r"<0x([0-9A-Fa-f]{2})>", m.group(0))).decode("utf-8", "replace"), text)
+    return text.replace("▁", " ").strip()
+
+
+def _joiner(lang):
+    """How sentences are put back together: no space in Chinese and Japanese."""
+    return "" if lang in ("zh", "zt", "ja") else " "
 
 
 def _one_step(a, b, texts):
@@ -266,7 +287,7 @@ def _one_step(a, b, texts):
         progress.report("Translating", min(i + batch, len(flat)), len(flat))
     joined, k = [], 0
     for c in cut:
-        joined.append(" ".join(out[k:k + len(c)]))
+        joined.append(_joiner(b).join(out[k:k + len(c)]))
         k += len(c)
     return joined
 
