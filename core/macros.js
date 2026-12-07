@@ -34,6 +34,21 @@ export function getMacro(name, p = state) {
     return (p.macros && p.macros[name]) || builtinMacro(name);
 }
 
+/**
+ * The project's own macro `name`, to change it: a built-in one (core/builtinMacros.js)
+ * is copied into the project first, so the app's stays as it is (the copy
+ * replaces it here, and is saved with the project). Null if there is none.
+ */
+export function ownMacro(name) {
+    if (state.macros && state.macros[name]) return state.macros[name];
+    const builtin = builtinMacro(name);
+    if (!builtin) return null;
+    const { instance, source, ...def } = structuredClone(builtin);
+    if (!state.macros) state.macros = {};
+    state.macros[name] = { ...def, source: 'project' };
+    return state.macros[name];
+}
+
 export function macroNames() {
     const names = new Set([...Object.keys(state.macros || {}), ...builtinMacroNames()]);
     return [...names].sort((a, b) => a.localeCompare(b));
@@ -207,7 +222,7 @@ function textBodyKey(type) {
 /** Copy of an element for storing in a definition / as an extra. */
 function cleanCopy(el) {
     const copy = structuredClone(el);
-    walk([copy], e => { delete e.id; delete e._origin; });
+    walk([copy], e => { delete e.id; delete e._origin; delete e._tone; });
     return copy;
 }
 
@@ -359,7 +374,7 @@ export function closeSessionsExcept(keepIds, slide) {
 
 /** Drops a session's bookkeeping from an element copy (e.g. on detach). */
 export function stripSessionKeys(elements) {
-    walk(elements, e => { delete e._origin; });
+    walk(elements, e => { delete e._origin; delete e._tone; }); // _tone: worked out again where it is drawn
 }
 
 // ---------- Library files ----------

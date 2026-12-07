@@ -200,6 +200,67 @@ const siteNavOn = await app(async () => {
     return [siteNav({ site: { items: [] }, poweredBy: true }, 'a.gl').poweredBy, siteNav({ site: { items: [] } }, 'a.gl').poweredBy];
 });
 check('a site passes its own to its pages', siteNavOn.join() === 'true,false', siteNavOn.join());
+const withSite = await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    const { getExportHtmlString } = await import('/export/html.js');
+    state.poweredBy = true; // the page's own on, the site's off: the site decides
+    const off = await getExportHtmlString({ site: { title: 'S', sections: [], tabs: [], poweredBy: false } });
+    state.poweredBy = false;
+    const on = await getExportHtmlString({ site: { title: 'S', sections: [], tabs: [], poweredBy: true } });
+    return [off.includes('gl-powered-by'), on.includes('gl-powered-by')];
+});
+check('a page exported with its site: the site\'s setting decides', withSite.join() === 'false,true', withSite.join());
+
+// Edit definition on the built-in: a copy in the project changes, never the app's own
+await app(async () => { await (await import('/ui/project.js')).createProject('Deck3'); });
+await page.waitForTimeout(200);
+const copied = await app(async () => {
+    const s = await import('/editor-core/session.js');
+    const ed = await import('/editor/editor.js');
+    const { state, serializeProject } = await import('/tests/e2e/page-api.js');
+    const { builtinMacro } = await import('/core/builtinMacros.js');
+    s.session.currentSlideIndex = 1; ed.renderEditor();
+    s.setSelectedElementIndices([0], 0);
+    ed.editSelectedDefinition();
+    s.activeElements().splice(0, 1); // the label deleted
+    (await import('/editor-core/saving.js')).markDirty();
+    ed.renderEditor();
+    return { own: state.macros['powered-by'] && state.macros['powered-by'].children.length, app: builtinMacro('powered-by').children.length, saved: /^\.define \{powered-by\}/m.test(serializeProject()) };
+});
+await page.keyboard.press('Escape');
+check('Edit definition of Powered by: a copy in the project, saved with it; the app\'s own unchanged', copied.own === 2 && copied.app === 3 && copied.saved, JSON.stringify(copied));
+await app(async () => { await (await import('/ui/project.js')).createProject('Deck4'); });
+const freshMacro = await app(async () => (await import('/core/macros.js')).getMacro('powered-by').children.length);
+check('…another project: the app\'s own', freshMacro === 3, freshMacro);
+const made = await app(async () => {
+    const s = await import('/editor-core/session.js');
+    const { state } = await import('/tests/e2e/page-api.js');
+    s.session.currentSlideIndex = 0;
+    state.slides[0].elements.push({ id: 900, type: 'shape', x: 10, y: 10, width: 100, height: 100 });
+    (await import('/editor/editor.js')).renderEditor();
+    s.setSelectedElementIndices([state.slides[0].elements.length - 1], state.slides[0].elements.length - 1);
+    return (await import('/editor/macroOps.js')).makeMacroFromSelection('powered-by');
+});
+check('a macro of the project named powered-by can be made (it replaces the app\'s)', made && made.success, JSON.stringify(made));
+
+// detached: the pictures follow what is behind them again (no _tone kept)
+const detached = await app(async () => {
+    const { detachSelected } = await import('/editor/macroOps.js');
+    const s = await import('/editor-core/session.js');
+    const { state } = await import('/tests/e2e/page-api.js');
+    const { builtinInstance } = await import('/core/builtinMacros.js');
+    delete state.macros['powered-by'];
+    state.slides[0].elements = [builtinInstance('powered-by', 1920, 1080)];
+    state.slides[0].elements[0].id = 901;
+    (await import('/editor/editor.js')).renderEditor();
+    s.setSelectedElementIndices([0], 0);
+    detachSelected();
+    const keys = [];
+    const walk = (els) => els.forEach(e => { keys.push(...Object.keys(e).filter(k => k.startsWith('_'))); if (e.children) walk(e.children); });
+    walk(state.slides[0].elements);
+    return [state.slides[0].elements[0].type, keys.join()];
+});
+check('detached Powered by: a group, no session keys (_tone) kept', detached[0] === 'group' && !detached[1].includes('_tone'), JSON.stringify(detached));
 
 check('no errors', errors.length === 0, errors.join(' | '));
 console.log(out.join('\n'));

@@ -242,8 +242,8 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
     const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim|data-glstepper/.test(markup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(markup));
     const bg = p.isDarkMode ? '#0f172a' : '#f1f5f9';
     const nav = siteMarkup(site);
-    // Powered by under the page, small (Project settings; a site's: its pages)
-    const footnote = p.poweredBy || (site && site.poweredBy) ? poweredByFooter({ dark: p.isDarkMode }) : '';
+    // Powered by under the page, small (Project settings): exported with a site, the site's setting decides
+    const footnote = (site ? site.poweredBy : p.poweredBy) ? poweredByFooter({ dark: p.isDarkMode }) : '';
     const ink = p.isDarkMode ? '#e2e8f0' : '#0f172a', bar = p.isDarkMode ? '#1e293b' : '#ffffff', muted = p.isDarkMode ? '#94a3b8' : '#64748b';
     return `<!DOCTYPE html><html lang="${escapeHtml(menu.lang || 'en')}" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(p.projectName || 'Page')}</title>
         ${styles}

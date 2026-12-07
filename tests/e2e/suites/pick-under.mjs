@@ -92,6 +92,15 @@ check('…past the last, the first', JSON.stringify(await selectedIds()) === '[1
 await page.keyboard.press('Shift+Tab');
 check('Shift+Tab: the previous (around the start to the last)', JSON.stringify(await selectedIds()) === '[14]', JSON.stringify(await selectedIds()));
 
+// a dialog open: Tab is the dialog's, the selection behind it kept
+await app(async () => (await import('/ui/projectSettings.js')).openProjectSettings('presentation'));
+await page.waitForTimeout(200);
+await app(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+await page.keyboard.press('Tab');
+check('a dialog open: Tab leaves the selection alone', JSON.stringify(await selectedIds()) === '[14]', JSON.stringify(await selectedIds()));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(150);
+
 // typing in the properties panel: Tab moves between its fields
 await app(async () => { const { setSelectedElementIndices } = await import('/editor-core/session.js'); setSelectedElementIndices([0], 0); (await import('/tests/e2e/editor-api.js')).renderEditor(); });
 await page.focus('#prop-x');

@@ -35,7 +35,8 @@ import './pickUnder.js'; // an object under others: right-click → Select, Tab 
 import { renderAddElementToolbar } from './toolbar.js';
 import { initDrawingTools, startTool } from './tools.js';
 import { makeMacroFromSelection, detachSelected, resetSelectedInstances } from './macroOps.js';
-import { resetWorkingElement } from '../core/macros.js';
+import { resetWorkingElement, ownMacro, getMacro } from '../core/macros.js';
+import { builtinMacro } from '../core/builtinMacros.js';
 import { colorField } from '../ui/colorPicker.js';
 import {
     withDefaults, forDrawing, withoutStyle, isStyleKey, inheritsKey, inheritedFrom,
@@ -114,8 +115,8 @@ export async function addElement(type, variantId = null, { at = null } = {}) {
 function viewCentre() {
     if (isEditingGroup()) return null;
     const canvas = document.getElementById('slide-canvas');
-    const ws = document.getElementById('workspace-area') || canvas.parentElement;
     if (!canvas || !canvas.offsetWidth) return { x: state.slideWidth / 2, y: state.slideHeight / 2 };
+    const ws = document.getElementById('workspace-area') || canvas.parentElement;
     const c = canvas.getBoundingClientRect();
     const w = ws.getBoundingClientRect();
     const left = Math.max(c.left, w.left), right = Math.min(c.right, w.right);
@@ -151,6 +152,15 @@ function placeNewElement(el, { centre = null, corner = null, cascade = false }) 
     for (let i = 0; i < 20 && (centre || cascade) && others.some(o => Math.abs(Number(o.x) - el.x) < 1 && Math.abs(Number(o.y) - el.y) < 1); i++) {
         el.x += 30;
         el.y += 30;
+    }
+    const group = isEditingGroup() && activeGroup();
+    if (group) { // inside the group's frame (a click outside it gives a point outside)
+        const macro = group.type === 'macro' && getMacro(group.ref);
+        const fw = Number(group.frameWidth) || (macro && macro.width) || Number(group.width) || w;
+        const fh = Number(group.frameHeight) || (macro && macro.height) || Number(group.height) || h;
+        el.x = Math.max(0, Math.min(el.x, fw - w));
+        el.y = Math.max(0, Math.min(el.y, fh - h));
+        return;
     }
     if (isEditingGroup()) return;
     const grows = !!(getDocType(state.docType) || {}).size; // a page: as tall as its content
@@ -1473,6 +1483,12 @@ export function enterSelectedGroup() {
 export function editSelectedDefinition() {
     const el = activeElements()[session.selectedElementIndex];
     if (!el || el.type !== 'macro') return false;
+    const builtin = !(state.macros && state.macros[el.ref]) && builtinMacro(el.ref);
+    if (builtin) { // the app's own: changed in a copy kept in this project
+        ownMacro(el.ref);
+        markDirty();
+        flashSaveIndicator(`${el.ref} comes with the app: your changes go to a copy in this project`);
+    }
     enterGroup(el.id, 'definition');
     renderEditor();
     return true;

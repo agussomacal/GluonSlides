@@ -30,7 +30,7 @@ export async function makeMacroFromSelection(name) {
         state.imports = [...state.imports, DEFAULT_LIBRARY];
         await loadImportedLibraries();
     }
-    if (getMacro(name)) return { success: false, error: `A macro named "${name}" already exists.` };
+    if (state.macros && state.macros[name]) return { success: false, error: `A macro named "${name}" already exists.` }; // a built-in one: replaced by it
 
     const elements = activeElements();
     const indices = getSelectedElementIndices();

@@ -229,6 +229,23 @@ const seen = await app((id) => {
 }, n.id);
 check('a page scrolled down: the new text where you look, free', seen && !n.on, JSON.stringify(n));
 
+// ---------- a group entered: kept inside its frame ----------
+const inGroup = await app(async () => {
+    await (await import('/ui/project.js')).openSampleProject();
+    const { state } = await import('/tests/e2e/page-api.js');
+    state.slides[0].elements = [{ id: 70, type: 'group', x: 100, y: 100, width: 400, height: 200, frameWidth: 400, frameHeight: 200,
+        children: [{ id: 71, type: 'shape', x: 0, y: 0, width: 100, height: 100 }] }];
+    const ed = await import('/editor/editor.js');
+    (await import('/editor/groupOps.js')).enterGroup(70);
+    ed.renderEditor();
+    ed.addElement('shape', null, { at: { x: -300, y: 900 } }); // a click outside the group
+    const { activeElements } = await import('/editor-core/session.js');
+    const el = activeElements().at(-1);
+    return { n: activeElements().length, x: el.x, y: el.y, w: el.width, h: el.height };
+});
+check('a group entered, a click outside it: the object inside its frame', inGroup.n === 2 && inGroup.x >= 0 && inGroup.y >= 0 && inGroup.x + inGroup.w <= 400 + 0.5 && inGroup.y + inGroup.h <= Math.max(200, inGroup.h) + 0.5, JSON.stringify(inGroup));
+await page.keyboard.press('Escape');
+
 check('no errors', errors.length === 0, errors.join(' | '));
 printed = true;
 console.log(out.join('\n'));

@@ -105,7 +105,7 @@ window.addEventListener('keydown', (e) => {
     const focus = document.activeElement;
     if (isTyping(focus)) return;
     if (focus && focus !== document.body && !focus.closest('#slide-canvas')) return; // moving between buttons
-    if (document.querySelector('.modal.show, .present-frame') || !currentSlide()) return;
+    if (document.querySelector('.modal-backdrop.show, .modal.show, #palette.show, .present-frame') || !currentSlide()) return; // a dialog open
     if (!document.getElementById('slide-canvas') || !document.getElementById('slide-canvas').offsetParent) return; // the editor not shown
     if (cycleSelection(e.shiftKey ? -1 : 1)) e.preventDefault();
 });
