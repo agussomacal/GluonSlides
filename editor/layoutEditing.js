@@ -220,12 +220,17 @@ function noteFreed(els, why) {
  * glue it was dropped on, the glue of the object selected (just after
  * it), or the first glue that takes it. Returns { on, after } or null.
  */
-export function hangNew(el, { dropped = false, selected = null } = {}) {
+export function hangNew(el, { dropped = false, selected = null, at = null } = {}) {
     const slide = hangSlide();
     if (!slide || !canHang(el) || el.type === 'glue') return null;
     const glues = gluesOf(slide);
     if (!glues.length) return null;
     let g = el.on ? findGlue(glues, el.on) : null;
+    // added at a point (right-click → Add here): the glue there, or none
+    if (!g && at) {
+        g = glueAt(slide, at.x, at.y);
+        return g ? { on: glueRef(g), after: membersOf(slide, g).pop() || null } : null;
+    }
     if (!g && dropped) { const c = centre(el); g = glueAt(slide, c.x, c.y); }
     if (!g && selected && selected.on) g = findGlue(glues, selected.on);
     if (!g) g = glueFor(slide, el);

@@ -72,7 +72,8 @@ function menuElement() {
     menu = document.createElement('div');
     menu.id = MENU_ID;
     document.body.appendChild(menu);
-    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) hideMenu(); });
+    // (the path: an entry that redrew the menu, a category's list, is gone from it by now)
+    document.addEventListener('click', (e) => { if (!e.composedPath().includes(menu)) hideMenu(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideMenu(); });
     return menu;
 }
@@ -90,9 +91,15 @@ function menuButton({ icon = '', label, run, disabled = false, current = false, 
     return b;
 }
 
-/** Opens the menu at { x, y } with entries [{ icon, label, run, disabled }] ('-': a line between; { heading }: a title over the next ones). */
-export function openMenu(at, entries) {
+/**
+ * Opens the menu at { x, y } with entries [{ icon, label, run, disabled }]
+ * ('-': a line between; { heading }: a title over the next ones). `scroll`:
+ * a long list, scrolled (at most about ten entries tall).
+ */
+export function openMenu(at, entries, { scroll = false } = {}) {
     const m = menuElement();
+    m.classList.toggle('scroll', scroll);
+    m.scrollTop = 0;
     m.replaceChildren(...entries.filter(Boolean).map(item => {
         if (item === '-') { const hr = document.createElement('div'); hr.className = 'gl-menu-sep'; return hr; }
         if (item.heading) { const h = document.createElement('div'); h.className = 'gl-menu-heading'; h.textContent = item.heading; return h; }
@@ -105,11 +112,12 @@ export function openMenu(at, entries) {
 }
 
 // More entries for a right-click on the canvas: fn({ el, at, event }) -> [entries] (editor/linkClipboard.js: links);
-// first: above the others (editor/pickUnder.js: the objects under the pointer)
+// first: above the others (editor/addHere.js: Add here); last: below them (editor/pickUnder.js: the objects under the pointer)
 const extraItems = [];
 const firstItems = [];
-export function addCanvasMenuItems(fn, { first = false } = {}) {
-    (first ? firstItems : extraItems).push(fn);
+const lastItems = [];
+export function addCanvasMenuItems(fn, { first = false, last = false } = {}) {
+    (first ? firstItems : last ? lastItems : extraItems).push(fn);
 }
 
 /** Installs the menu; `onGoTo(target)` opens the inspector at a target. */
@@ -127,7 +135,7 @@ export function initContextMenu({ onGoTo }) {
         const entries = target.thumb ? [] : firstItems.flatMap(fn => fn({ el, at, event: e }) || []);
         entries.push({ icon: '📄', label: 'Go to Gluon file', run: () => onGoTo(target) });
         elementItems(el).forEach(item => entries.push({ icon: item.icon || '', label: item.label, run: () => item.run(el, at) }));
-        if (!target.thumb) extraItems.forEach(fn => entries.push(...(fn({ el, at, event: e }) || [])));
+        if (!target.thumb) [...extraItems, ...lastItems].forEach(fn => entries.push(...(fn({ el, at, event: e }) || [])));
         if (target.thumb) {
             // a slide's thumbnail: a new slide right after it
             const index = state.slides.findIndex(s => s.id === target.slideId);

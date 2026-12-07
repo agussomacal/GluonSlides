@@ -1,9 +1,11 @@
 // ============================================================
 // editor/pickUnder.js — Reaching an object under others.
 //
-//   right-click   the menu starts with "Select": every object under the
+//   right-click   the menu ends with "Select": every object under the
 //                 pointer, the top one first (by name, or its kind and
-//                 its first words); the one chosen is selected
+//                 its first words); the one chosen is selected. More
+//                 than three: "Select among N overlapping objects ▸",
+//                 their list in a scrolled menu
 //   Tab           an object selected: the next one in drawing order (the
 //                 one drawn over it), Shift+Tab the previous; around the
 //                 end to the start. Objects completely hidden by others
@@ -16,7 +18,7 @@
 import { ElementRegistry } from '../core/registry.js';
 import { renderEditor, activeContainer } from './editor.js';
 import { pageHook } from './docEditor.js';
-import { addCanvasMenuItems } from './inspector/contextMenu.js';
+import { addCanvasMenuItems, openMenu } from './inspector/contextMenu.js';
 import { activeElements, currentSlide, getSelectedElementIndices, setSelectedElementIndices } from '../editor-core/session.js';
 
 const LABEL_LENGTH = 34;
@@ -72,25 +74,28 @@ export function cycleSelection(delta) {
     return true;
 }
 
-// right-click: the objects under the pointer, when there is more than one
-addCanvasMenuItems(({ event }) => {
+// right-click: the objects under the pointer, when there is more than one, at the end of the menu;
+// more than three: one entry opening their list (scrolled)
+const LIST_INLINE = 3;
+addCanvasMenuItems(({ event, at }) => {
     if (!event || !event.target.closest || !event.target.closest('#slide-canvas')) return [];
     if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return []; // a menu opened without a pointer
     const under = objectsAt(event.clientX, event.clientY);
     if (under.length < 2) return [];
     const selected = new Set(getSelectedElementIndices());
-    return [
-        { heading: 'Select' },
-        ...under.map(({ el, index }, i) => ({
-            icon: selected.has(index) ? '✓' : (i === 0 ? '▣' : '▢'),
-            label: objectLabel(el),
-            title: i === 0 ? 'On top' : `Under ${i} other${i > 1 ? 's' : ''}`,
-            current: selected.has(index),
-            run: () => selectObject(index),
-        })),
-        '-',
-    ];
-}, { first: true });
+    const items = under.map(({ el, index }, i) => ({
+        icon: selected.has(index) ? '✓' : (i === 0 ? '▣' : '▢'),
+        label: objectLabel(el),
+        title: i === 0 ? 'On top' : `Under ${i} other${i > 1 ? 's' : ''}`,
+        current: selected.has(index),
+        run: () => selectObject(index),
+    }));
+    if (under.length <= LIST_INLINE) return ['-', { heading: 'Select' }, ...items];
+    return ['-', {
+        icon: '⧉', label: `Select among ${under.length} overlapping objects ▸`,
+        run: () => openMenu(at, [{ heading: `${under.length} objects here, the top one first` }, ...items], { scroll: true }),
+    }];
+}, { last: true });
 
 const isTyping = (node) => node && (node.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName));
 
@@ -100,7 +105,7 @@ window.addEventListener('keydown', (e) => {
     const focus = document.activeElement;
     if (isTyping(focus)) return;
     if (focus && focus !== document.body && !focus.closest('#slide-canvas')) return; // moving between buttons
-    if (document.querySelector('.modal.show, .present-frame') || !currentSlide()) return;
+    if (document.querySelector('.modal-backdrop.show, .modal.show, #palette.show, .present-frame') || !currentSlide()) return; // a dialog open
     if (!document.getElementById('slide-canvas') || !document.getElementById('slide-canvas').offsetParent) return; // the editor not shown
     if (cycleSelection(e.shiftKey ? -1 : 1)) e.preventDefault();
 });

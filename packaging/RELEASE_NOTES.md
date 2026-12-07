@@ -1,17 +1,13 @@
-## What's new in 0.6.0
+## What's new in 0.6.1
 
-**Pages and sites, not only slides.** The start screen makes three kinds of file. A **page** is one long sheet that scrolls (a write-up, a project page, an interactive post): a minimap and an outline to move around, objects that fade in as the reader reaches them, and a **scroll stepper** whose steps and variables follow the scrolling (plots that change as the text goes on). On a phone the exported page is laid out again so it stays readable. A **site** ties pages and talks together: its files as cards to order and group, and a menu (tabs on top, a list on the side, or none) on every exported page.
+**New objects where you want them.** The toolbar and the search box (Ctrl+K) put a new object in the middle of what you are looking at, free to drag where it goes (on a long page it no longer lands far below, out of sight). Or **right-click → ＋ Add here**: choose a kind, then what to add, or search for it, and it appears where you clicked; clicked inside a glue, it hangs from that glue.
 
-**One file, several versions.** The same talk or page in several languages, or for several audiences (general, expert), without copies to keep in step: each object says only what differs in a version, and a selector in the toolbar chooses the one shown and edited. The **🌐 Translations** table lists every text with a column per language (and a CSV for a translator); **Translate** fills in what is missing on your computer (offline models, downloaded once), each result marked *to review* until you check it, and marked again if the original changes. Export one HTML file where the reader picks the language, a PDF per language, or present and switch language live with **L**.
+**Objects hidden under others.** Right-click where objects overlap and the menu ends with **Select**: every object under the pointer, the top one first (a scrollable list when there are many). Or select an object and press **Tab** / **Shift+Tab** to go to the next / previous one, even one hidden completely.
 
-- **Links and buttons**: any object can link to another file, to a named object in it, or to an address; `[words](target)` in a text; a **button** element. Copy a link from a tab, a site's card or an object, and paste it on an object, as a button or as a text.
-- **Export as one file or a folder**: HTML is one file holding the project and every file it links to (to send); a page or a site can also be a folder of files to put online, links rewritten. **▶ Preview** (F5) shows a page or a site as exported, at full, tablet or phone width, without writing anything.
-- **The search box, Ctrl+K** (or the field at the top right): type what you want and press Enter: an object to add (*grid* finds the table), a command, a settings tab, a slide, a named object, a variable, a macro, or *how …* for a short **Show me how** tour that opens the settings and menus for you.
-- **Tutorials for slides, a page and a site**, in English, French and Spanish (opened in your computer's language), each also an example of a file in several languages.
-- **Theme libraries**: a `.gl` imported by several files can hold their colours, defaults and styles, so a page and a talk share one look. Headings' sizes and colour are set once for the project (`.markdown`).
-- **From the command line**: `gluonslides build Talk.gl` writes the HTML (`--pdf` the PDF too, `--files` a folder of files) without opening the window, refreshing linked figures and data first, so a script can rebuild the slides when its results change.
-- In the source view of a page, the line under the cursor scrolls the page to its object.
-- Fixes: plots stay inside their rectangle (a plot and its thumbnail no longer share a clip); an object whose position or size isn't a number is repaired instead of lost.
+- **Powered by GluonSlides**: a built-in macro in every project's Macros menu (the icon and name, linked to the project's page, black or white by what is behind it). A new presentation starts with it in the middle of its second slide, after a blank first one: delete it or move it to the end. A new page or site shows it small under the exported page, like a footnote (Project settings → Presentation to turn it off).
+- Fixes: the format bar over selected words (bold, colours…) closes with Esc or a click elsewhere; it could stay on screen until the app was closed.
+
+Everything new in 0.6.0 (pages and sites, one file in several versions and languages, links and buttons, the search box…) is described on [its release page](https://github.com/agussomacal/GluonSlides/releases/tag/v0.6.0).
 
 ## Download
 

@@ -66,6 +66,7 @@ function addEntries() {
             kind: macro ? 'Macro' : 'Add', icon: e.icon, title: e.label,
             hint: macro ? 'place an instance' : e.categoryLabel,
             keywords: [...(KEYWORDS[`${e.type}:${e.variant}`] || []), ...(KEYWORDS[e.type] || []), e.categoryLabel, e.type],
+            add: { type: e.type, variant: e.variant }, // right-click → Add here → Search (editor/addHere.js)
             run: () => addElement(e.type, e.variant),
         };
     });

@@ -466,7 +466,10 @@ export async function openLibraryFile(file) {
 /** Opens the inspector on the file defining macro `name`, at its .define line. */
 export function openMacroDefinition(name) {
     const macro = state.macros && state.macros[name];
-    if (!macro) return;
+    if (!macro) {
+        flashSaveIndicator(builtinMacro(name) ? `${name} comes with the app (a macro of the same name in the project replaces it)` : `No macro called ${name} (is its file imported?)`);
+        return;
+    }
     if (!isOpen) openGlInspector({});
     hasUnappliedDraft = false;
     activeFile = macro.source === 'project' ? 'project' : macro.source;

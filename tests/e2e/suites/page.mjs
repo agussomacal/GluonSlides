@@ -146,9 +146,9 @@ const added = await app(async () => {
     await (await import('/tests/e2e/editor-api.js')).addElement('shape');
     const { state, session } = await import('/tests/e2e/page-api.js');
     const el = state.slides[0].elements[session.selectedElementIndex];
-    return { y: el.y, seenTop: (1000 - 28) / scale };
+    return { y: el.y, h: el.height, seenTop: (1000 - 28) / scale, seenBottom: (1000 - 28 + ws.clientHeight) / scale };
 });
-check('a new object goes where the page is scrolled to', Math.abs(added.y - (added.seenTop + 60)) < 2, JSON.stringify(added));
+check('a new object goes in the middle of the part of the page shown', Math.abs(added.y + added.h / 2 - (added.seenTop + added.seenBottom) / 2) < 30, JSON.stringify(added));
 
 // ---------- export ----------
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
