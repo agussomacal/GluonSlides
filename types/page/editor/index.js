@@ -7,7 +7,7 @@
 // sidebar is its minimap (the whole page small, the part shown framed:
 // minimap.js) over its outline (its headings: texts starting with #); an
 // object can appear when scrolled into view (its step: 2); a new
-// object goes where the page is scrolled to (placeNew); in a scroll
+// object goes in the middle of what is shown (editor/editor.js); in a scroll
 // stepper (elements/stepper), it appears at one of its steps, and the
 // stepper's variables follow the canvas's scrolling (page-scrolled).
 // ============================================================
@@ -142,15 +142,6 @@ function renderSidebar(list) {
     }));
 }
 
-/** A new object: at the left margin, a little below the top of what is shown. */
-function placeNew() {
-    const ws = document.getElementById('workspace-area');
-    const top = ws ? Math.max(0, (ws.scrollTop - MARGIN) / canvasScale()) : 0;
-    const x = Math.round(state.slideWidth * 0.05);
-    const y = Math.round(top + 60);
-    return { x, y };
-}
-
 /** Where the exported page ends: a line under the lowest object. */
 function decorateCanvas(canvas) {
     const page = state.slides[0];
@@ -268,7 +259,6 @@ registerDocEditor('page', {
     refreshCurrentPage: redrawMinimap,
     fitSidebar: fitMinimap,
     fitCanvas,
-    placeNew,
     decorateCanvas,
     decorateElement,
     panelElement,

@@ -70,12 +70,13 @@ function entriesByCategory() {
 
 /**
  * Every entry the toolbar offers, flat: { type, variant, label, icon,
- * category, categoryLabel } (the Ctrl+K box lists them, ui/paletteSources.js).
+ * category, categoryLabel, categoryIcon } (the Ctrl+K box lists them,
+ * ui/paletteSources.js; right-click → Add here, editor/addHere.js).
  */
 export function toolbarEntries() {
     return [...entriesByCategory()].flatMap(([id, entries]) => {
-        const meta = CATEGORIES.find(c => c.id === id) || { label: id };
-        return entries.map(e => ({ type: e.type, variant: e.variant, label: e.label, icon: e.icon, category: id, categoryLabel: meta.label }));
+        const meta = CATEGORIES.find(c => c.id === id) || { label: id, icon: (entries[0] || {}).icon };
+        return entries.map(e => ({ type: e.type, variant: e.variant, label: e.label, icon: e.icon, category: id, categoryLabel: meta.label, categoryIcon: meta.icon }));
     });
 }
 

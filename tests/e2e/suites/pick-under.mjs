@@ -1,5 +1,5 @@
 // Reaching an object under others (editor/pickUnder.js): right-click →
-// Select lists what is under the pointer, top first; Tab / Shift+Tab go
+// Select (at the end of the menu) lists what is under the pointer, top first; Tab / Shift+Tab go
 // through the objects in drawing order; the page tutorial's three stacked
 // cards each reachable.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
@@ -58,7 +58,8 @@ let [x, y] = await at(600, 400);
 await page.mouse.click(x, y, { button: 'right' });
 await page.waitForTimeout(150);
 let items = await menu();
-check('right-click on stacked objects: Select, the top one first, then the menu', JSON.stringify(items.slice(0, 5)) === JSON.stringify(['#Select', '▣Front card', '▢Text Box: The middle card, with … in it and…', '▢Back card', '-']) && items.includes('📄Go to Gluon file'), JSON.stringify(items));
+const fromSelect = (list) => list.slice(list.indexOf('#Select'));
+check('right-click on stacked objects: Select at the end, the top one first', JSON.stringify(fromSelect(items)) === JSON.stringify(['#Select', '▣Front card', '▢Text Box: The middle card, with … in it and…', '▢Back card']) && items[0] === '📄Go to Gluon file', JSON.stringify(items));
 await page.click('#gl-context-menu.open button:has-text("Back card")');
 await page.waitForTimeout(150);
 check('choosing one selects it (the one at the back)', JSON.stringify(await selectedIds()) === '[11]', JSON.stringify(await selectedIds()));
@@ -66,7 +67,7 @@ check('…its properties shown', await app(() => document.querySelector('[data-p
 await page.mouse.click(x, y, { button: 'right' });
 await page.waitForTimeout(150);
 items = await menu();
-check('…marked in the list next time', items[3] === '✓Back card', JSON.stringify(items.slice(0, 4)));
+check('…marked in the list next time', fromSelect(items)[3] === '✓Back card', JSON.stringify(fromSelect(items)));
 await page.keyboard.press('Escape');
 
 [x, y] = await at(1400, 800);
@@ -123,7 +124,7 @@ await page.waitForTimeout(200);
 await page.mouse.click(x, y, { button: 'right' });
 await page.waitForTimeout(150);
 items = await menu();
-const listed = items.slice(1, items.indexOf('-'));
+const listed = items.slice(items.indexOf('#Select') + 1);
 check('page tutorial: the three stacked cards listed, the top one first', listed.length === 3 && /Step 3/.test(listed[0]) && /Step 2/.test(listed[1]) && /Step 1/.test(listed[2]), JSON.stringify(listed));
 await page.click(`#gl-context-menu.open button:has-text("${listed[2].replace(/^▢/, '').slice(0, 20)}")`);
 await page.waitForTimeout(150);

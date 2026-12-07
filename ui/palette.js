@@ -60,6 +60,9 @@ function remember(entry) {
 let box = null;
 let shown = [];
 let at = 0;
+// opened for one thing (right-click → Add here → Search): { only(entry), pick(entry), placeholder }
+let mode = null;
+const PLACEHOLDER = 'Add, do, find, or how to… (table, present, a slide\'s name, how languages)';
 
 function list() {
     return box.querySelector('.palette-list');
@@ -67,7 +70,7 @@ function list() {
 
 function draw() {
     const q = box.querySelector('.palette-input').value;
-    shown = paletteEntries(q);
+    shown = mode ? rank(q, collect().filter(mode.only)).slice(0, MAX) : paletteEntries(q);
     at = Math.min(at, Math.max(0, shown.length - 1));
     list().innerHTML = shown.length
         ? shown.map((e, i) => `
@@ -84,17 +87,19 @@ function draw() {
 
 export function closePalette() {
     if (box) box.classList.remove('show');
+    mode = null;
 }
 
 async function choose(i) {
     const entry = shown[i];
     if (!entry) return;
+    const pick = mode && mode.pick;
     closePalette();
     remember(entry);
     // the box gone before it runs: shortcuts and dialogs see the window as usual
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     await new Promise(r => setTimeout(r, 0));
-    try { await entry.run(); } catch (e) { console.error('palette:', e); }
+    try { await (pick ? pick(entry) : entry.run()); } catch (e) { console.error('palette:', e); }
 }
 
 function make() {
@@ -135,10 +140,15 @@ function make() {
     });
 }
 
-/** Opens the box, `query` already typed. */
-export function openPalette(query = '') {
+/**
+ * Opens the box, `query` already typed. For one thing: `only(entry)` the
+ * entries listed, `pick(entry)` instead of running the one chosen.
+ */
+export function openPalette(query = '', { only = null, pick = null, placeholder = null } = {}) {
     if (!box) make();
+    mode = only ? { only, pick } : null;
     const input = box.querySelector('.palette-input');
+    input.placeholder = placeholder || PLACEHOLDER;
     input.value = query;
     at = 0;
     box.classList.add('show');

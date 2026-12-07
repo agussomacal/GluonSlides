@@ -66,7 +66,7 @@ const S = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/
 
 check('a PNG picture: "Convert to LaTeX" in the menu', (await menuItems(5)).some(t => t.includes('Convert to LaTeX')));
 check('a PDF picture: not offered', !(await menuItems(6)).some(t => t.includes('Convert to LaTeX')));
-check('a shape: Go to Gluon file, Follow a variable and Copy link, no Convert to LaTeX', JSON.stringify(await menuItems(7)) === JSON.stringify(['📄Go to Gluon file', 'ƒFollow a variable…', '🔗Copy link to this object']), JSON.stringify(await menuItems(7)));
+check('a shape: Go to Gluon file, Follow a variable and Copy link, Add here, no Convert to LaTeX', JSON.stringify(await menuItems(7)) === JSON.stringify(['📄Go to Gluon file', 'ƒFollow a variable…', '🔗Copy link to this object', '＋Add here ▸']), JSON.stringify(await menuItems(7)));
 
 // Without the component: asks; Cancel leaves the picture.
 const clickConvert = async () => {

@@ -30,6 +30,7 @@ import { invalidateNumbering } from '../core/fields.js';
 import { initMarqueeSelection } from './marquee.js';
 import './formatBar.js'; // bold / colour / highlight over selected words while editing text
 import './textAutocomplete.js'; // \ and \cite{ suggestions while typing on the canvas
+import './addHere.js'; // right-click → Add here: an object where the click was
 import './pickUnder.js'; // an object under others: right-click → Select, Tab / Shift+Tab
 import { renderAddElementToolbar } from './toolbar.js';
 import { initDrawingTools, startTool } from './tools.js';
@@ -58,7 +59,7 @@ import { getGridSvgDataUri, updateDimensionsCSS, syncSlideSizeSelect, syncGridSi
 import { pageHook } from './docEditor.js';
 import { linkBadge, followLink } from './links.js';
 import { objectNames } from '../core/links.js';
-import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
+import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
 
 // Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
 registerFieldKind('color', ({ name, field, value, disabled }) =>
@@ -76,8 +77,13 @@ export function renderToolbarButtons() {
 
 // ---------- Element lifecycle ----------
 
-/** Adds an element of `type`, optionally using one of its toolbar variants. */
-export async function addElement(type, variantId = null) {
+/**
+ * Adds an element of `type`, optionally using one of its toolbar variants.
+ * Where: `at` (a point on the canvas, right-click → Add here: its top-left
+ * corner there, hung from the glue there if any); else in the middle of what
+ * the canvas shows, free (the toolbar, the search box).
+ */
+export async function addElement(type, variantId = null, { at = null } = {}) {
     if (!currentSlide()) return;
     const def = ElementRegistry.get(type);
     if (!def) {
@@ -95,13 +101,61 @@ export async function addElement(type, variantId = null) {
         if (!picked || !currentSlide()) return;
     }
 
-    const elements = activeElements(); // inside the group being edited, if any
-    const stagger = elements.length * 30;
-    const offset = isEditingGroup() ? 20 : 200;
-    // where the document type puts it (a page: where it is scrolled to), else staggered
-    const spot = (!isEditingGroup() && pageHook('placeNew', def)) || { x: offset + stagger, y: offset + stagger };
-    // on a slide with a layout: in the next slot (core/layouts.js), not at a spot
-    insertNewElement(def, variantId, { ...spot, ...picked }, { layout: true });
+    if (at) {
+        insertNewElement(def, variantId, picked, { corner: at, hangAt: at });
+        return;
+    }
+    const centre = viewCentre();
+    if (centre) insertNewElement(def, variantId, picked, { centre });
+    else insertNewElement(def, variantId, { x: 20, y: 20, ...picked }, { cascade: true }); // in a group being edited
+}
+
+/** The middle of what the canvas shows, in slide units (a long page: the part scrolled to); null inside a group. */
+function viewCentre() {
+    if (isEditingGroup()) return null;
+    const canvas = document.getElementById('slide-canvas');
+    const ws = document.getElementById('workspace-area') || canvas.parentElement;
+    if (!canvas || !canvas.offsetWidth) return { x: state.slideWidth / 2, y: state.slideHeight / 2 };
+    const c = canvas.getBoundingClientRect();
+    const w = ws.getBoundingClientRect();
+    const left = Math.max(c.left, w.left), right = Math.min(c.right, w.right);
+    const top = Math.max(c.top, w.top), bottom = Math.min(c.bottom, w.bottom);
+    const scale = c.width / canvas.offsetWidth || 1;
+    if (right <= left || bottom <= top) return { x: state.slideWidth / 2, y: state.slideHeight / 2 };
+    return { x: ((left + right) / 2 - c.left) / scale, y: ((top + bottom) / 2 - c.top) / scale };
+}
+
+/** A point on the canvas (screen x, y) in the units of what is being edited (the slide, or the group entered). */
+export function canvasPoint(clientX, clientY) {
+    const box = activeContainer();
+    const r = box.getBoundingClientRect();
+    const scale = r.width / (box.offsetWidth || 1) || 1;
+    return { x: Math.round((clientX - r.left) / scale), y: Math.round((clientY - r.top) / scale) };
+}
+
+/**
+ * Puts new element `el` at `centre` (its middle there) or `corner` (its
+ * top-left), not exactly over another new one (+30, +30), on the slide (a
+ * page grows downwards: only its top and sides). Not inside a group.
+ */
+function placeNewElement(el, { centre = null, corner = null, cascade = false }) {
+    const w = Number(el.width) || 0, h = Number(el.height) || 0;
+    if (centre) { el.x = Math.round(centre.x - w / 2); el.y = Math.round(centre.y - h / 2); }
+    if (corner) {
+        // on the grid, as when dragged (not inside a group)
+        const { stepX, stepY } = gridSteps();
+        el.x = isEditingGroup() ? corner.x : snapToGridPoint(corner.x, stepX);
+        el.y = isEditingGroup() ? corner.y : snapToGridPoint(corner.y, stepY);
+    }
+    const others = activeElements();
+    for (let i = 0; i < 20 && (centre || cascade) && others.some(o => Math.abs(Number(o.x) - el.x) < 1 && Math.abs(Number(o.y) - el.y) < 1); i++) {
+        el.x += 30;
+        el.y += 30;
+    }
+    if (isEditingGroup()) return;
+    const grows = !!(getDocType(state.docType) || {}).size; // a page: as tall as its content
+    el.x = Math.max(0, Math.min(el.x, state.slideWidth - w));
+    el.y = Math.max(0, grows ? el.y : Math.min(el.y, state.slideHeight - h));
 }
 
 /** Adds an element of `type` with `props` (e.g. a pasted image), selected; on a slide with a layout, in the slot under it. */
@@ -111,8 +165,13 @@ export function insertElement(type, props) {
     insertNewElement(def, null, { ...props, _dropped: props && props.x !== undefined }, { layout: true });
 }
 
-/** Builds an element from defaults + variant preset + `props`, adds and selects it. */
-function insertNewElement(def, variantId, props, { layout = false } = {}) {
+/**
+ * Builds an element from defaults + variant preset + `props`, adds and
+ * selects it. Placed at `centre` / `corner` (placeNewElement); hung from a
+ * glue: `layout` (the slot under it, a pasted picture's), `hangAt` (the
+ * glue at that point, if any).
+ */
+function insertNewElement(def, variantId, props, { layout = false, centre = null, corner = null, cascade = false, hangAt = null } = {}) {
     const variant = variantId && Array.isArray(def.variants)
         ? def.variants.find(v => v.id === variantId)
         : null;
@@ -137,12 +196,14 @@ function insertNewElement(def, variantId, props, { layout = false } = {}) {
         else if (projectStyle('text').textAlign === undefined) el.textAlign = 'left';
     }
 
+    if (!(variant && variant.placed) && (centre || corner || cascade)) placeNewElement(el, { centre, corner, cascade });
+
     const elements = activeElements();
     let at = elements.length;
-    if (layout) {
+    if (layout || hangAt) {
         // on a slide with glues (its layout's, its own, its master's): hung from one (editor/layoutEditing.js)
         const sel = elements[session.selectedElementIndex];
-        const hang = hangNew(el, { dropped: Boolean(props && props._dropped), selected: sel });
+        const hang = hangNew(el, hangAt ? { at: hangAt } : { dropped: Boolean(props && props._dropped), selected: sel });
         if (hang) {
             el.on = hang.on;
             if (hang.after && elements.includes(hang.after)) at = elements.indexOf(hang.after) + 1;
