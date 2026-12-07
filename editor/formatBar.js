@@ -155,3 +155,8 @@ document.addEventListener('selectionchange', () => {
     if (rect.width || rect.height) show(rect);
 });
 window.addEventListener('scroll', hide, true);
+// Esc, or a press anywhere else: gone. Leaving the text (Esc, a click on the
+// canvas, the toolbar…) redraws it, and the selection goes with no
+// selectionchange: the bar would stay. Selecting words again shows it again.
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); }, true);
+document.addEventListener('mousedown', (e) => { if (bar && !bar.hidden && !bar.contains(e.target)) hide(); }, true);

@@ -177,6 +177,29 @@ if (p) {
     check('table cell shown', false, await app(() => document.querySelector('#slide-canvas').innerHTML.slice(0, 300)));
 }
 
+// leaving the text with the bar up: it goes (Esc, a click on the canvas)
+const barUp = () => app(() => { const b = document.querySelector('.format-bar'); return !!b && !b.hidden; });
+const selectAllInBox = async () => {
+    await app(async () => { const { state } = await import('/core/state.js'); state.slides[0].elements = [{ type: 'text', id: 9, x: 200, y: 200, width: 900, height: 200, content: 'Make this word red', fontSize: 40 }]; (await import('/tests/e2e/editor-api.js')).renderEditor(); });
+    await page.waitForTimeout(200);
+    await (await page.$('#slide-canvas .element-text')).dblclick();
+    await page.waitForTimeout(200);
+    await app(() => { const el = document.querySelector('#slide-canvas .element-text[contenteditable="true"]'); const r = document.createRange(); r.selectNodeContents(el); getSelection().removeAllRanges(); getSelection().addRange(r); });
+    await page.waitForTimeout(150);
+};
+await selectAllInBox();
+const upBefore = await barUp();
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
+check('Esc with words selected: the format bar goes', upBefore && !(await barUp()));
+await selectAllInBox();
+const corner = await page.$eval('#slide-canvas', n => { const b = n.getBoundingClientRect(); return [b.right - 20, b.bottom - 20]; });
+await page.mouse.click(...corner);
+await page.waitForTimeout(200);
+check('a click elsewhere on the canvas: the format bar goes', !(await barUp()));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();
