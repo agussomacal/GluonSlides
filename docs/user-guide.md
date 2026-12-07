@@ -46,7 +46,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
 
 ### Basics
 
-Select an object with a click; **Ctrl+click** (or dragging a rectangle on an empty part of the slide) selects several. Drag to move, drag the handles to resize (**Shift** keeps the proportions), the round handle above to turn. **Double-click** a text to edit it (the double-clicked word is selected), a group or a macro instance to edit inside it; **Esc** or a click outside finishes. The **properties panel** on the right shows what is selected; with nothing selected it shows the slide (title, section, master, speaker notes). **Right-click** a slide or an object for *Go to Gluon file*; a slide's thumbnail for *Add a slide after this one*; an object for *Hang from …* a glue or *Free it* ([layouts](#layouts-and-glue)); a picture for *Convert to LaTeX*.
+Select an object with a click; **Ctrl+click** (or dragging a rectangle on an empty part of the slide) selects several. **An object under others**: right-click where they overlap, and the menu starts with **Select**, every object under the pointer from the top one down (by name, or kind and first words); or select any object and press **Tab** for the next one in drawing order (the one drawn over it), **Shift+Tab** for the previous, around to the start, which also reaches an object hidden completely. Drag to move, drag the handles to resize (**Shift** keeps the proportions), the round handle above to turn. **Double-click** a text to edit it (the double-clicked word is selected), a group or a macro instance to edit inside it; **Esc** or a click outside finishes. The **properties panel** on the right shows what is selected; with nothing selected it shows the slide (title, section, master, speaker notes). **Right-click** a slide or an object for *Go to Gluon file*; a slide's thumbnail for *Add a slide after this one*; an object for *Hang from …* a glue or *Free it* ([layouts](#layouts-and-glue)); a picture for *Convert to LaTeX*.
 
 Everything can be undone (**Ctrl+Z** / **Ctrl+Shift+Z**), objects and slides can be cut, copied and pasted (also between projects, see [tabs](#several-projects-tabs)), and the project is saved by itself as you work.
 
@@ -589,5 +589,7 @@ These keys are fixed (listed in the dialog too):
 | Shift while resizing or drawing | keep proportions, 45° angles, 15° turns |
 | Alt while dragging | place freely, without guides or grid |
 | Ctrl+click | add to the selection |
+| Tab / Shift+Tab | an object selected: the next / previous object (drawing order) |
+| Right-click → Select | an object under others (all those under the pointer) |
 | Double-click | edit a text, a cell or a column; enter a group or a macro instance |
 | While presenting | see [Presenting](#presenting-builds-and-speaker-notes) |

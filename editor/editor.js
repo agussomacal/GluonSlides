@@ -30,6 +30,7 @@ import { invalidateNumbering } from '../core/fields.js';
 import { initMarqueeSelection } from './marquee.js';
 import './formatBar.js'; // bold / colour / highlight over selected words while editing text
 import './textAutocomplete.js'; // \ and \cite{ suggestions while typing on the canvas
+import './pickUnder.js'; // an object under others: right-click → Select, Tab / Shift+Tab
 import { renderAddElementToolbar } from './toolbar.js';
 import { initDrawingTools, startTool } from './tools.js';
 import { makeMacroFromSelection, detachSelected, resetSelectedInstances } from './macroOps.js';

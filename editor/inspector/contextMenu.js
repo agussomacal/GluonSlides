@@ -77,9 +77,11 @@ function menuElement() {
     return menu;
 }
 
-function menuButton({ icon = '', label, run, disabled = false }) {
+function menuButton({ icon = '', label, run, disabled = false, current = false, title = '' }) {
     const b = document.createElement('button');
     b.type = 'button';
+    if (current) b.className = 'current';
+    if (title) b.title = title;
     b.innerHTML = '<span></span><span></span>';
     b.children[0].textContent = icon;
     b.children[1].textContent = label;
@@ -88,11 +90,12 @@ function menuButton({ icon = '', label, run, disabled = false }) {
     return b;
 }
 
-/** Opens the menu at { x, y } with entries [{ icon, label, run, disabled }] ('-': a line between). */
+/** Opens the menu at { x, y } with entries [{ icon, label, run, disabled }] ('-': a line between; { heading }: a title over the next ones). */
 export function openMenu(at, entries) {
     const m = menuElement();
     m.replaceChildren(...entries.filter(Boolean).map(item => {
         if (item === '-') { const hr = document.createElement('div'); hr.className = 'gl-menu-sep'; return hr; }
+        if (item.heading) { const h = document.createElement('div'); h.className = 'gl-menu-heading'; h.textContent = item.heading; return h; }
         return menuButton(item);
     }));
     m.classList.add('open');
@@ -101,10 +104,12 @@ export function openMenu(at, entries) {
     m.style.top = `${Math.min(at.y, window.innerHeight - h - 4)}px`;
 }
 
-// More entries for a right-click on the canvas: fn({ el, at }) -> [entries] (editor/linkClipboard.js: links)
+// More entries for a right-click on the canvas: fn({ el, at, event }) -> [entries] (editor/linkClipboard.js: links);
+// first: above the others (editor/pickUnder.js: the objects under the pointer)
 const extraItems = [];
-export function addCanvasMenuItems(fn) {
-    extraItems.push(fn);
+const firstItems = [];
+export function addCanvasMenuItems(fn, { first = false } = {}) {
+    (first ? firstItems : extraItems).push(fn);
 }
 
 /** Installs the menu; `onGoTo(target)` opens the inspector at a target. */
@@ -119,7 +124,8 @@ export function initContextMenu({ onGoTo }) {
         e.preventDefault();
         const el = targetElement(target);
         const at = { x: e.clientX, y: e.clientY };
-        const entries = [{ icon: '📄', label: 'Go to Gluon file', run: () => onGoTo(target) }];
+        const entries = target.thumb ? [] : firstItems.flatMap(fn => fn({ el, at, event: e }) || []);
+        entries.push({ icon: '📄', label: 'Go to Gluon file', run: () => onGoTo(target) });
         elementItems(el).forEach(item => entries.push({ icon: item.icon || '', label: item.label, run: () => item.run(el, at) }));
         if (!target.thumb) extraItems.forEach(fn => entries.push(...(fn({ el, at, event: e }) || [])));
         if (target.thumb) {

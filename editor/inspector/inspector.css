@@ -41,6 +41,8 @@
 }
 
 #gl-context-menu button:disabled { opacity: 0.45; cursor: default; background: transparent; }
+#gl-context-menu .gl-menu-heading { padding: 5px 10px 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted, #94a3b8); }
+#gl-context-menu button.current { font-weight: 600; }
 #gl-context-menu .gl-menu-sep { height: 1px; margin: 4px 6px; background: var(--border-color, #334155); }
 
 #gl-inspector-drawer {
