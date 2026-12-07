@@ -72,7 +72,8 @@ check('macros.gl has the definition', /^\.define \{card\} width:400 height:300\n
 // 3. Insert from the Macros menu
 await page.click('[data-category="macros"] > .toolbar-btn');
 const items = await page.$$eval('[data-category="macros"] .toolbar-menu button', ns => ns.map(n => n.textContent.trim()));
-check('Macros menu lists card', items.length === 1 && items[0].includes('card'), items.join(','));
+// with the app's own (core/builtinMacros.js), after it in name order
+check('Macros menu lists card (and the built-in powered-by)', items.length === 2 && items[0].includes('card') && items[1].includes('powered-by'), items.join(','));
 await page.click('[data-category="macros"] .toolbar-menu button');
 st = await S();
 check('second instance inserted', st.els.length === 2 && st.els[1].ref === 'card' && st.els[1].width === 400);

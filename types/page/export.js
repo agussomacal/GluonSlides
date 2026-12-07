@@ -25,6 +25,7 @@ import { narrowLayout, NARROW } from '../../core/reflow.js';
 import { withEachCombo, mergeVariants, comboKey } from '../../export/versions.js';
 import { registerDocExport } from '../../export/doctypes.js';
 import { langTitles } from '../../core/gl/versions.js';
+import { poweredByFooter, POWERED_BY_CSS } from '../../core/builtinMacros.js';
 
 /** The page's markup: its objects, those that appear on scrolling marked data-step. */
 export function pageMarkup(p) {
@@ -241,6 +242,8 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
     const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim|data-glstepper/.test(markup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(markup));
     const bg = p.isDarkMode ? '#0f172a' : '#f1f5f9';
     const nav = siteMarkup(site);
+    // Powered by under the page, small (Project settings; a site's: its pages)
+    const footnote = p.poweredBy || (site && site.poweredBy) ? poweredByFooter({ dark: p.isDarkMode }) : '';
     const ink = p.isDarkMode ? '#e2e8f0' : '#0f172a', bar = p.isDarkMode ? '#1e293b' : '#ffffff', muted = p.isDarkMode ? '#94a3b8' : '#64748b';
     return `<!DOCTYPE html><html lang="${escapeHtml(menu.lang || 'en')}" data-equations="${p.equations === 'text' ? 'text' : 'center'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(p.projectName || 'Page')}</title>
         ${styles}
@@ -293,6 +296,7 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
                 .gl-site-side nav { display: none; flex-basis: 100%; margin-top: 8px; }
                 .gl-site-toggle:checked ~ .gl-site-side nav { display: flex; }
             }
+            ${footnote ? POWERED_BY_CSS : ''}
             ${narrowRules}
             @page { size: ${p.slideWidth}px ${p.slideHeight}px; margin: 0; }
             @media print {
@@ -303,7 +307,7 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
                 .gl-page { position: relative; transform: none !important; }
                 .gl-page .gl-unrevealed { opacity: 1; translate: none; }
             }
-        </style></head><body class="gluon-page${nav.side ? ' gl-has-side' : ''}">${nav.top}${nav.side}<main class="gl-site-main"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>${nav.bottom}</main>
+        </style></head><body class="gluon-page${nav.side ? ' gl-has-side' : ''}">${nav.top}${nav.side}<main class="gl-site-main"><div class="gl-page-frame" id="gl-page-frame">${markup}</div>${nav.bottom}${footnote}</main>
         ${menu.markup}${menu.script}${pageScript({ ...p, slideHeight: firstHeight }, narrow, layouts)}${linksScript()}${liveJs}</body></html>`;
 }
 

@@ -2,7 +2,8 @@
 in nine colours (the 3 x 3 colour-anticolour pairs carried by gluons),
 carrying a basket by its strings, with someone waving in it.
 
-    python packaging/make_icon.py      # writes packaging/icon.png (1024 px) and icon.svg
+    python packaging/make_icon.py      # writes packaging/icon.png (1024 px), icon.svg and icon-dark.png
+                                       # (the person in white, for dark backgrounds)
 
 The layout is random but fixed (seed), so it always draws the same icon.
 The icon is dedicated to the public domain (CC0 1.0): see packaging/ICON-LICENSE.
@@ -51,6 +52,7 @@ def pack_sphere(n, ball_r, rng, tries=400000):
 
 
 INK = (0.07, 0.08, 0.11)
+INK_ON_DARK = (1.0, 1.0, 1.0)
 STRING = (0.30, 0.30, 0.34)
 BASKET = (0.55, 0.36, 0.20)
 
@@ -74,11 +76,11 @@ def balloon(cr, x, y, r, colour, depth, stretch=1.12):
     cr.restore()
 
 
-def person_in_basket(cr, cx, top, w):
-    """Basket (a trapezoid) with a black silhouette: head and shoulders over
-    the rim, one arm waving."""
+def person_in_basket(cr, cx, top, w, ink=INK):
+    """Basket (a trapezoid) with a silhouette (black; white in the version for
+    dark backgrounds): head and shoulders over the rim, one arm waving."""
     h = w * 0.6
-    cr.set_source_rgb(*INK)
+    cr.set_source_rgb(*ink)
     head_r = w * 0.13
     hx, hy = cx - w * 0.04, top - w * 0.30
     cr.arc(hx, hy, head_r, 0, 2 * math.pi)
@@ -115,7 +117,7 @@ def person_in_basket(cr, cx, top, w):
         cr.stroke()
 
 
-def draw(cr, size, count=360, ball=0.08, seed=11, camera=3.2, tall=1.18, taper=0.45, n_strings=6):
+def draw(cr, size, count=360, ball=0.08, seed=11, camera=3.2, tall=1.18, taper=0.45, n_strings=6, ink=INK):
     rng = random.Random(seed)
     balls = pack_sphere(count, ball, rng)
     colours = [NINE[k % 9] for k in range(len(balls))]
@@ -150,13 +152,13 @@ def draw(cr, size, count=360, ball=0.08, seed=11, camera=3.2, tall=1.18, taper=0
     for z, px, py, pr, c in proj:
         depth = (zmax - z) / (zmax - zmin or 1)
         balloon(cr, cx + px * scale, cy + py * scale, pr * scale, c, depth)
-    person_in_basket(cr, cx, basket_top, basket_w)
+    person_in_basket(cr, cx, basket_top, basket_w, ink)
 
 
 
-def render(path_png=None, path_svg=None, size=1024):
+def render(path_png=None, path_svg=None, size=1024, ink=INK):
     surface = cairo.SVGSurface(str(path_svg), size, size) if path_svg else cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
-    draw(cairo.Context(surface), size)
+    draw(cairo.Context(surface), size, ink=ink)
     if path_png:
         surface.write_to_png(str(path_png))
     surface.finish()
@@ -165,4 +167,6 @@ def render(path_png=None, path_svg=None, size=1024):
 if __name__ == "__main__":
     render(path_png=HERE / "icon.png")
     render(path_svg=HERE / "icon.svg")
-    print(f"Wrote {HERE / 'icon.png'} and {HERE / 'icon.svg'}")
+    # for dark backgrounds (the Powered by macro, core/builtinMacros.js): the same icon, the person in white
+    render(path_png=HERE / "icon-dark.png", ink=INK_ON_DARK)
+    print(f"Wrote {HERE / 'icon.png'}, {HERE / 'icon.svg'} and {HERE / 'icon-dark.png'}")

@@ -23,16 +23,20 @@ import { parseGlLibrary, serializeGlLibrary, parseGlParams, encodeGlParamValue }
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, pruneBlocks } from './gl/versions.js';
 import { setLibraryTheme, clearLibraryThemes, libraryTheme } from './theme.js';
 import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
+import { builtinMacro, builtinMacroNames } from './builtinMacros.js';
+import { backdropTone } from './backdrop.js';
 
 export const DEFAULT_LIBRARY = 'macros.gl';
 export const MACRO_NAME_RE = /^[A-Za-z][\w-]*$/;
 
+/** Macro `name`: the project's (or a library's it imports), else the app's own (core/builtinMacros.js). */
 export function getMacro(name, p = state) {
-    return (p.macros && p.macros[name]) || null;
+    return (p.macros && p.macros[name]) || builtinMacro(name);
 }
 
 export function macroNames() {
-    return Object.keys(state.macros || {}).sort((a, b) => a.localeCompare(b));
+    const names = new Set([...Object.keys(state.macros || {}), ...builtinMacroNames()]);
+    return [...names].sort((a, b) => a.localeCompare(b));
 }
 
 /** Calls fn(el) for every element of a list, descending into groups. */
@@ -150,9 +154,17 @@ export function resolveInstance(inst, p = state) {
             }
         }
     }
+    const shown = [...dropHidden(children), ...structuredClone(inst.extras || [])];
+    // pictures in two versions (a figure's fileDark): the background behind the instance chooses, for all its parts (core/backdrop.js)
+    let twoTone = false;
+    walk(shown, c => { if (c.fileDark) twoTone = true; });
+    if (twoTone) {
+        const tone = backdropTone(inst, p);
+        walk(shown, c => { if (c._tone === undefined) c._tone = tone; });
+    }
     return {
         macro,
-        children: [...dropHidden(children), ...structuredClone(inst.extras || [])],
+        children: shown,
         missingTargets,
         error: null,
     };

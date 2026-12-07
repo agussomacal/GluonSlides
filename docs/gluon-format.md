@@ -108,6 +108,7 @@ The header. One per file.
 | `author` | text | | shown by `\author` |
 | `date` | `YYYY-MM-DD`, `today`, or any text | | shown by `\date` (`today`: the current day) |
 | `equations` | `text` | (centred) | display equations follow the text's alignment instead of being centred |
+| `poweredby` | `yes` | (none) | a page, a site: "Powered by GluonSlides" small under each exported page, linked to the repository (a new page or site starts with it) |
 
 ### `.import`
 
@@ -623,6 +624,8 @@ A picture: PNG, JPEG, GIF, WebP, SVG, or a PDF / EPS page. Stored by path only; 
 | `filePath` | path | the project's copy (in `figures/`), relative to the project folder |
 | `originalPath` | path | where it was imported from |
 | `sync` | `yes` | the copy is refreshed when the original changes (a plot your script rewrites) |
+| `fileDark` | path | a version of the picture for dark backgrounds (a logo drawn in white), shown when `tone` says dark |
+| `tone` | `auto` (default), `light`, `dark` | the background behind it, for `fileDark`: `auto` looks at what lies under the picture's centre on its slide and master (the topmost object with an opaque fill; else the page, dark in night mode) |
 | `bg`, `borderCol`, `borderWidth`, `borderStyle` | | box; the built-in look is a light placeholder with a dashed border, so write `bg:transparent borderWidth:0` for a plain picture |
 
 The picture is fitted inside the box, keeping its proportions.
@@ -1065,6 +1068,16 @@ A step starts when its part's top reaches the middle of the window; `p` is 0 whe
 ```
 
 An override of a name the definition no longer has is shown as a warning in the editor, and a missing definition as a placeholder; neither is an error.
+
+An instance's `tone` (`auto`, `light`, `dark`) says the background behind it to its pictures that have a `fileDark`: all its parts use the same version, chosen from what lies under the instance's centre.
+
+**Built-in macros** come with the app, in every project, and are not written into its files: `powered-by` ("Powered by", the GluonSlides icon and name, linked to the repository; their black or white drawings by the background, `tone`). A project or a library it imports that defines a macro of the same name uses its own. Their pictures are named `gluon:<name>` (no file).
+
+```gl
+.project {Deck}
+.slide {Thanks} id:9
+.macro.powered-by id:30 x:1300 y:740 width:520 height:262 link:https://github.com/agussomacal/GluonSlides
+```
 
 ## What goes in text
 

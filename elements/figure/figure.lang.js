@@ -5,7 +5,10 @@
 //   .element.figure x:100 y:100 width:800 height:600 filePath:figures/plot.png originalPath:/home/me/plot.png sync:yes
 //
 // filePath: the copy in the project's figures/ folder; originalPath: the
-// file it came from, followed while sync is yes.
+// file it came from, followed while sync is yes. fileDark: a version for
+// dark backgrounds, shown when tone (auto: the background behind it,
+// core/backdrop.js) says dark. gluon:<name>: an image of the app's own
+// (core/builtinMacros.js), no file.
 // ============================================================
 
 import { registerElementLang, BOX, BOX_STYLE } from '../../core/gl/elements.js';
@@ -17,12 +20,14 @@ export const FigureLang = registerElementLang({
         filePath: { kind: 'file', label: 'File' },
         originalPath: { kind: 'file', label: 'Original file' },
         sync: { kind: 'yesno', label: 'Follow the original file' },
+        fileDark: { kind: 'file', label: 'File for dark backgrounds' },
+        tone: { kind: 'choice', label: 'Background', values: ['auto', 'light', 'dark'], labels: ['Automatic', 'Light', 'Dark'], default: 'auto' },
         ...BOX_STYLE,
     },
     body: null,
     serializeBody: () => null,
     parseBody: () => {}, // indented lines under a figure are ignored
-    files: (el) => (el.filePath ? [el.filePath] : []),
+    files: (el) => [el.filePath, el.fileDark].filter(f => f && !/^gluon:/.test(f)), // gluon:…: the app's own images, no file
 
     defaults: ({ scale, dark }) => ({
         x: 0, y: 0,

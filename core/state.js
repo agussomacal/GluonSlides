@@ -9,6 +9,7 @@
 import { ElementRegistry } from './registry.js';
 import {serializeGl, parseGl, looksLikeGl, GL_FORMAT_VERSION} from './gl/glformat.js';
 import { getDocType, docTypes, DEFAULT_DOC_TYPE } from './gl/doctypes.js';
+import { builtinInstance } from './builtinMacros.js';
 
 export const PROJECT_SCHEMA_VERSION = GL_FORMAT_VERSION;
 
@@ -243,6 +244,7 @@ export function currentSnapshot() {
         author: state.author,
         date: state.date,
         equations: state.equations,
+        poweredBy: state.poweredBy,
         masters: state.masters,
         slides: state.slides,
         site: state.site,
@@ -274,6 +276,7 @@ export function serializeProject() {
         author: state.author,
         date: state.date,
         equations: state.equations,
+        poweredBy: state.poweredBy,
         masters: state.masters,
         slides: state.slides,
         site: state.site, // a site's list (types/site/)
@@ -311,8 +314,12 @@ export function applyDocumentSize(p = state) {
     if (size && Number.isFinite(size.width)) p.slideWidth = size.width;
 }
 
-/** A new document's data, of type `docType` (core/gl/doctypes.js: its newFile), for applyProjectData. */
-export function newProjectData(docType = DEFAULT_DOC_TYPE, name = 'Untitled Project') {
+/**
+ * A new document's data, of type `docType` (core/gl/doctypes.js: its newFile),
+ * for applyProjectData. `starter`: a file the user creates (New): what its
+ * type starts one with (a presentation: Powered by on its second slide).
+ */
+export function newProjectData(docType = DEFAULT_DOC_TYPE, name = 'Untitled Project', { starter = false } = {}) {
     const type = getDocType(docType);
     return {
         docType,
@@ -324,7 +331,7 @@ export function newProjectData(docType = DEFAULT_DOC_TYPE, name = 'Untitled Proj
         isDarkMode: false,
         citestyle: 'numeric',
         nextId: 1,
-        ...(type && type.newFile ? type.newFile(name) : { slides: [{ title: 'Page 1', elements: [] }] }),
+        ...(type && type.newFile ? type.newFile(name, starter ? { starter, builtinInstance } : {}) : { slides: [{ title: 'Page 1', elements: [] }] }),
     };
 }
 
@@ -333,7 +340,7 @@ export function newProjectData(docType = DEFAULT_DOC_TYPE, name = 'Untitled Proj
  * Use before starting a new project (or the sample) so nothing leaks
  * over from a previously opened one.
  */
-export function resetProjectState({ name = 'Untitled Project', path = null, folder = null, docType = DEFAULT_DOC_TYPE } = {}) {
+export function resetProjectState({ name = 'Untitled Project', path = null, folder = null, docType = DEFAULT_DOC_TYPE, starter = false } = {}) {
     state.projectName = name;
     state.projectPath = path;
     state.projectFolder = folder;
@@ -356,7 +363,7 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state._libraryImports = {};
     state._libraryThemes = {}; // imported libraries' palette, defaults, styles (core/theme.js)
     state.theme = null;
-    applyProjectData(newProjectData(docType, name));
+    applyProjectData(newProjectData(docType, name, { starter }));
     resetMacros();
     state.rawBib = '';
     state.bibEntries = {};
@@ -392,6 +399,7 @@ export function applyProjectData(data, p = state) {
     p.date = data.date || '';
     // Display equations: 'center' (as in LaTeX) or 'text' (follow the text's alignment).
     p.equations = data.equations === 'text' ? 'text' : 'center';
+    p.poweredBy = !!data.poweredBy; // Powered by under the exported page (a page, a site)
     if (p === state) document.documentElement.dataset.equations = p.equations;
     const name = data.name || data.projectName;
     if (name) p.projectName = name;

@@ -61,7 +61,7 @@ export function projectFromText(content, { path = null, folder = null } = {}) {
 /** The .gl text of a new document of type `docType` (slides, page, site) named `name` (a site's New page / New talk). */
 export function newProjectText(docType, name) {
     const p = emptyProject({ name });
-    applyProjectData(newProjectData(docType, name), p);
+    applyProjectData(newProjectData(docType, name, { starter: true }), p);
     return serializeGl({ ...p, projectName: name, macros: [], layouts: [] });
 }
 

@@ -14,6 +14,7 @@ import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from 
 import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage, buildStaticElement, exportElementMarkup } from './render.js';
 import { resolveInstance, withinMacro } from './macros.js';
 import { connectorExportSpec } from './connectors.js';
+import { backdropTone } from './backdrop.js';
 
 import { state } from './state.js';
 
@@ -39,6 +40,7 @@ function make(mode, p) {
             return { content: bibliographyPageContent({ ...el }, 0, p), more: Math.max(0, pages.length - 1) };
         },
         image: (path) => projectImage(path, p),
+        tone: (el) => backdropTone(el, p),
         data: (path) => dataTable(path, p),
         element: (child, className = 'group-child') => buildStaticElement(child, className, p),
         elementHtml: (child) => exportElementMarkup(child, p),

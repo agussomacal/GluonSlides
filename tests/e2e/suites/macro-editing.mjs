@@ -158,7 +158,11 @@ check('names listed in properties', (await page.textContent('#properties-body'))
 
 // 11. Thumbnail icon in the Macros menu
 await page.click('[data-category="macros"] > .toolbar-btn');
-check('macro menu shows a thumbnail', (await page.$$('[data-category="macros"] .toolbar-menu .macro-thumb .group-child')).length === 3);
+const cardThumb = await page.$$eval('[data-category="macros"] .toolbar-menu button', ns => {
+    const b = ns.find(n => n.textContent.includes('card')); // the built-in powered-by is listed too
+    return b ? b.querySelectorAll('.macro-thumb .group-child').length : -1;
+});
+check('macro menu shows a thumbnail', cardThumb === 3, String(cardThumb));
 await page.click('[data-category="macros"] > .toolbar-btn'); // close the menu
 
 // 12. Autocomplete (project tab)

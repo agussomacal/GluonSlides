@@ -232,7 +232,7 @@ export async function createProject(name, parent = null, docType = DEFAULT_DOC_T
     clearFigureCache();
     const api = await whenApiReady(RECENTS_QUICK_WAIT_MS);
     if (!api) {
-        resetProjectState({ name: name || 'Untitled Project', docType });
+        resetProjectState({ name: name || 'Untitled Project', docType, starter: true });
         enterEditor();
         return { success: true };
     }
@@ -242,7 +242,7 @@ export async function createProject(name, parent = null, docType = DEFAULT_DOC_T
 
     // Reset *before* the first save so the new file never contains the
     // previously opened project.
-    resetProjectState({ name: name || 'Untitled Project', path: res.path, folder: res.folder, docType });
+    resetProjectState({ name: name || 'Untitled Project', path: res.path, folder: res.folder, docType, starter: true });
     await saveMacrosFiles();
     await api.save_text_file(state.projectFolder, 'bibliography.bib', '');
 

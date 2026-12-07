@@ -183,6 +183,7 @@ export function siteNav(siteProject, current, titleOf = () => null, titlesOf = (
         sections,
         prev: inOrder && at > 0 ? link(files[at - 1]) : null,
         next: inOrder && at >= 0 && at < files.length - 1 ? link(files[at + 1]) : null,
+        poweredBy: !!siteProject.poweredBy, // Powered by under each page (types/page/export.js)
     };
 }
 

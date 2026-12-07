@@ -1,4 +1,7 @@
-<p align="center"><img src="packaging/icon.png" alt="GluonSlides icon: a balloon made of many small coloured balloons carrying a basket" width="160"></p>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="packaging/icon-dark.png"><img src="packaging/icon.png" alt="GluonSlides icon: a balloon made of many small coloured balloons carrying a basket" height="140"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="packaging/wordmark-dark.svg"><img src="packaging/wordmark.svg" alt="GluonSlides" height="140"></picture>
+</p>
 
 # GluonSlides
 

@@ -42,8 +42,8 @@ export const PageType = {
     noun: 'page',
     kind: 'page', icon: '▯', words: ['document', 'post', 'scroll'],
     onePage: true, // one page per file: its title is the file's
-    can: { preview: true, pdf: true, folder: true, reflow: true },
-    newFile: (name) => ({ slides: [{ id: 1, title: name, elements: [] }], slideWidth: 1200 }),
+    can: { preview: true, pdf: true, folder: true, reflow: true, footer: true },
+    newFile: (name, h = {}) => ({ slides: [{ id: 1, title: name, elements: [] }], slideWidth: 1200, poweredBy: !!h.starter }), // made by the user: Powered by under it, small (Project settings)
     container: 'page', // in messages: "appears before any .page"
     containers: ['page'],
     directives: ['page'],
