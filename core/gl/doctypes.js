@@ -39,8 +39,13 @@
 //   can            what it does: { present (full screen, click by click),
 //                  preview (▶ Preview, as exported), pdf, folder (Export
 //                  HTML asks: one file or a folder of files), reflow
-//                  (laid out again on a phone) }
-//   newFile(name)  a new file's own data: { slides, slideWidth, site… }
+//                  (laid out again on a phone), footer (Powered by
+//                  under the exported page: Project settings) }
+//   newFile(name, h)  a new file's own data: { slides, slideWidth, site… };
+//                  h.starter: one the user makes (New), with what the
+//                  type starts one with; h.builtinInstance(name, w, h):
+//                  an instance of a macro of the app's, centred
+//                  (core/builtinMacros.js)
 //   keeps          the project's keys it holds besides the format's
 //                  (a site: ['site'], its list of files)
 // })

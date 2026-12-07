@@ -16,7 +16,8 @@ export const SlidesType = {
     noun: 'slide',
     kind: 'presentation', icon: '▭', words: ['slides', 'deck', 'talk'],
     can: { present: true, pdf: true },
-    newFile: () => ({ slides: [{ title: 'Title Slide', elements: [] }] }),
+    // a blank slide; made by the user (New: h.builtinInstance), Powered by in the middle of the next (deleted, or left as the last slide)
+    newFile: (name, h = {}) => ({ slides: [{ title: 'Title Slide', elements: [] }, ...(h.builtinInstance ? [{ title: 'GluonSlides', elements: [h.builtinInstance('powered-by', 1920, 1080)].filter(Boolean) }] : [])] }),
     container: 'slide', // in messages: "appears before any .slide"
     containers: ['slide', 'master'],
     directives: ['master', 'section', 'slide', 'notes'],

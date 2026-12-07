@@ -21,6 +21,8 @@ const PROJECT_PARAMS = ['type', 'glversion', 'width', 'height', 'grid', 'darkmod
 export const PROJECT_TEXT_PARAMS = ['author', 'date'];
 /** Display equations follow the text's alignment (written only then; centred otherwise). */
 const EQUATIONS_PARAM = 'equations';
+/** Powered by GluonSlides under the exported page (a page, a site's pages; written only then). */
+const POWERED_BY_PARAM = 'poweredby';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
 // the language's own directives; each document type adds its own (core/gl/doctypes.js)
@@ -252,7 +254,8 @@ export function serializeGl(project) {
     (project.imports || []).forEach(file => lines.push(`.import {${encodeBraceArg(file)}}`));
     // Optional header values, written only when set (for \author, \date).
     const extra = PROJECT_TEXT_PARAMS.filter(k => project[k]).map(k => ` ${k}:${encodeParamValue(project[k])}`).join('')
-        + (project.equations === 'text' ? ` ${EQUATIONS_PARAM}:text` : '');
+        + (project.equations === 'text' ? ` ${EQUATIONS_PARAM}:text` : '')
+        + (project.poweredBy ? ` ${POWERED_BY_PARAM}:yes` : '');
     lines.push(`.project${headerArgs} ${header}${extra}`);
     lines.push(...versionLines(project, encodeParamValue)); // its versions (a language, an audience…: core/gl/versions.js)
 
@@ -880,6 +883,7 @@ function applyProjectParams(project, name, params) {
     if (params.nextid) project.nextId = Math.max(1, Number(params.nextid) || 1);
     PROJECT_TEXT_PARAMS.forEach(k => { if (params[k]) project[k] = params[k]; });
     if (params[EQUATIONS_PARAM] === 'text') project.equations = 'text';
+    if (params[POWERED_BY_PARAM] === 'yes') project.poweredBy = true;
 }
 
 function buildElement(type, params) {

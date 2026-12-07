@@ -17,6 +17,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "core" / "builtinAssets.js"
+ICON_SMALL_PX = 64  # a page's footnote (types/page/export.js): ~28 px high, sharp on a retina screen
 ICON_PX = 320  # the icon is shown small (a corner of the last slide): sharp up to ~160 px on a 1920 px slide, twice that on a retina screen
 
 
@@ -41,6 +42,8 @@ ASSETS = {
     "wordmark-dark": lambda: svg_uri(HERE / "wordmark-dark.svg"),
     "icon": lambda: png_uri(HERE / "icon.png", ICON_PX),
     "icon-dark": lambda: png_uri(HERE / "icon-dark.png", ICON_PX),
+    "icon-small": lambda: png_uri(HERE / "icon.png", ICON_SMALL_PX),
+    "icon-small-dark": lambda: png_uri(HERE / "icon-dark.png", ICON_SMALL_PX),
 }
 
 

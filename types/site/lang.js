@@ -37,9 +37,9 @@ export const SiteType = {
     label: 'site',
     noun: 'file',
     kind: 'site', icon: '⧉', words: ['website', 'pages', 'menu'],
-    can: { preview: true, folder: true }, // no PDF: its pages each have theirs
+    can: { preview: true, folder: true, footer: true }, // no PDF: its pages each have theirs
     keeps: ['site'], // what it holds besides the format's (its list of files)
-    newFile: () => ({ slides: [], site: { menu: { place: 'top' }, items: [] } }),
+    newFile: (name, h = {}) => ({ slides: [], site: { menu: { place: 'top' }, items: [] }, poweredBy: !!h.starter }), // made by the user: Powered by under its pages
     container: 'entry', // in messages
     containers: [],
     directives: ['menu', 'home', 'section', 'entry'],

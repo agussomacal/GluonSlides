@@ -48,6 +48,27 @@ const menu = await app(async () => {
 });
 check('powered-by is in every project\'s Macros menu', menu && menu.ref === 'powered-by', JSON.stringify(menu));
 check('placed with its link to the repository', menu && menu.link === 'https://github.com/agussomacal/GluonSlides');
+const label = await app(async () => {
+    const { getMacro } = await import('/core/macros.js');
+    const t = getMacro('powered-by').children.find(c => c.name === 'label');
+    const { inVersion } = await import('/core/gl/versions.js');
+    const { bodySpec } = await import('/core/versionView.js');
+    return ['fr', 'es'].map(lang => inVersion(t, { lang }, bodySpec('text')).content.trim());
+});
+check('"Powered by" in French and Spanish', label.join('|') === 'Propulsé par|Hecho con', label.join('|'));
+
+// a new presentation: a blank slide, then Powered by in the middle of the second
+const fresh = await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    return JSON.parse(JSON.stringify(state.slides));
+});
+const centred = fresh[1] && fresh[1].elements[0];
+check('a new presentation: a blank first slide', fresh.length === 2 && fresh[0].elements.length === 0, String(fresh.length));
+check('…and Powered by in the middle of the second, with its link', centred && centred.type === 'macro' && centred.ref === 'powered-by'
+    && centred.x + centred.width / 2 === 960 && centred.y + centred.height / 2 === 540 && /GluonSlides$/.test(centred.link), JSON.stringify(centred));
+const sample = await app(async () => { await (await import('/ui/project.js')).openSampleProject(); return (await import('/tests/e2e/page-api.js')).state.slides.length; });
+check('the sample project: no Powered by slide', sample === 1, String(sample));
+await app(async () => { await (await import('/ui/project.js')).createProject('Deck'); (await import('/tests/e2e/page-api.js')).state.slides.splice(1); });
 
 // placed on a white slide: the light drawings
 await app(async (preset) => {
@@ -156,6 +177,29 @@ await app(async () => {
 await render(); await page.waitForTimeout(200);
 const mine = await app(() => [...document.querySelectorAll('#slide-canvas img')].length === 0 && document.querySelector('#slide-canvas').textContent.includes('Mine'));
 check('a project macro called powered-by is used instead', mine);
+
+// a page: Powered by under it, small, when exported (on for a new page; Project settings)
+await app(async () => { await (await import('/ui/project.js')).createProject('Notes', null, 'page'); });
+const pageGl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
+check('a new page: poweredby:yes in its file', /^\.project[^\n]* poweredby:yes/m.test(pageGl), pageGl.split('\n').find(l => l.startsWith('.project')));
+let pageHtml = await app(async () => (await import('/export/html.js')).getExportHtmlString());
+const small = await app(async () => (await import('/core/builtinAssets.js')).BUILTIN_ASSETS['icon-small']);
+check('the page exported: the footnote, linked, with the small icon', /<footer class="gl-powered-by"><a href="https:\/\/github\.com\/agussomacal\/GluonSlides"/.test(pageHtml) && pageHtml.includes(small) && !pageHtml.includes(lightIcon));
+check('…"Powered by" in the reader\'s language', /data-gl-tr="\{&quot;fr&quot;:&quot;Propulsé par&quot;/.test(pageHtml));
+await app(async () => (await import('/ui/projectSettings.js')).openProjectSettings('presentation'));
+await page.waitForTimeout(200);
+const box = await page.$('[data-project-check="poweredBy"]');
+check('Project settings of a page: the Powered by box, ticked', !!box && await box.isChecked());
+if (box) await box.uncheck();
+await page.waitForTimeout(100);
+pageHtml = await app(async () => (await import('/export/html.js')).getExportHtmlString());
+check('unticked: no footnote, not in the file', !pageHtml.includes('gl-powered-by') && !(await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject())).includes('poweredby'));
+await page.keyboard.press('Escape');
+const siteNavOn = await app(async () => {
+    const { siteNav } = await import('/types/site/site.js');
+    return [siteNav({ site: { items: [] }, poweredBy: true }, 'a.gl').poweredBy, siteNav({ site: { items: [] } }, 'a.gl').poweredBy];
+});
+check('a site passes its own to its pages', siteNavOn.join() === 'true,false', siteNavOn.join());
 
 check('no errors', errors.length === 0, errors.join(' | '));
 console.log(out.join('\n'));

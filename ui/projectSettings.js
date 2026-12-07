@@ -23,6 +23,7 @@ import {
     palette, setPalette, paletteUsage, renamePaletteColor, removePaletteColor, COLOR_NAME_RE,
 } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
+import { docCan } from '../core/gl/doctypes.js';
 import { markdownStyle, BROWSER_HEADINGS } from '../core/markdownStyle.js';
 import { declaredVersions, undeclaredInMacros } from '../core/gl/versions.js';
 import { addVersion, addValue, renameValue, moveValue, removeValue, removeVersion, setVersionLabel, blocksFor, dropFromMacro } from '../core/versionEdits.js';
@@ -454,7 +455,11 @@ function presentationTab() {
                 <option value="center"${state.equations !== 'text' ? ' selected' : ''}>Centred, as in LaTeX</option>
                 <option value="text"${state.equations === 'text' ? ' selected' : ''}>Aligned with the text (left in a left-aligned box)</option>
             </select>
-        </div>`;
+        </div>${docCan(state.docType, 'footer') ? `
+        <div class="prop-group">
+            <label class="prop-check"><input type="checkbox" id="project-powered-by" data-project-check="poweredBy"${state.poweredBy ? ' checked' : ''}> Powered by GluonSlides under the exported page</label>
+            <p class="prop-hint">Small, at the very end, linked to the GluonSlides project.</p>
+        </div>` : ''}`;
 }
 
 function bodyHtml() {
@@ -533,6 +538,13 @@ function wire(m) {
         }
         // Presentation tab: author / date. Never redrawn while typing or on
         // blur (a redraw would replace the button being clicked, e.g. Today).
+        const check = e.target.closest('[data-project-check]');
+        if (check) {
+            if (e.type !== 'change') return;
+            state[check.dataset.projectCheck] = check.checked;
+            commit({ redrawDialog: false });
+            return;
+        }
         const field = e.target.closest('[data-project-field]');
         if (field) {
             if (e.type !== 'input') return;

@@ -108,6 +108,7 @@ The header. One per file.
 | `author` | text | | shown by `\author` |
 | `date` | `YYYY-MM-DD`, `today`, or any text | | shown by `\date` (`today`: the current day) |
 | `equations` | `text` | (centred) | display equations follow the text's alignment instead of being centred |
+| `poweredby` | `yes` | (none) | a page, a site: "Powered by GluonSlides" small under each exported page, linked to the repository (a new page or site starts with it) |
 
 ### `.import`
 

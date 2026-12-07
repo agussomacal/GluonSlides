@@ -385,7 +385,7 @@ Editing on the canvas:
 - **Edit definition (all instances)** opens the macro itself: every instance follows. Element names (used by overrides) can be renamed there.
 - **Go to definition** opens the `.define` block in the inspector; the instance's properties also list its element names.
 
-**Powered by** (in the **Macros ▾** menu of every project): "Powered by", the GluonSlides icon and name, for the last slide. A click on it, presenting or in the exported file, opens the project's page. Its drawings are black on a light background and white on a dark one, chosen by what is behind it (the slide, its master, a shape under it, night mode); *Background* in its properties sets *Light* or *Dark* yourself, for a photograph behind it. It is the app's own: nothing is added to your files, and a macro of yours called `powered-by` replaces it.
+**Powered by** (in the **Macros ▾** menu of every project): "Powered by", the GluonSlides icon and name, for the last slide. A click on it, presenting or in the exported file, opens the project's page. Its drawings are black on a light background and white on a dark one, chosen by what is behind it (the slide, its master, a shape under it, night mode); *Background* in its properties sets *Light* or *Dark* yourself, for a photograph behind it. It is the app's own: nothing is added to your files, and a macro of yours called `powered-by` replaces it. A new presentation starts with it in the middle of its second slide, after a blank first one: delete that slide, or move it to the end. A new page or site has it small under each exported page instead, like a footnote; Project settings → Presentation → *Powered by GluonSlides under the exported page* turns it off (`poweredby:yes` in the `.project` line).
 
 ```
 # macros.gl
