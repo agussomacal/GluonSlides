@@ -14,6 +14,7 @@
 // automatically (debounced) when auto-apply is on.
 // ============================================================
 
+import { builtinMacro } from '../../core/builtinMacros.js';
 import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady } from '../../core/state.js';
 import { looksLikeGl } from '../../core/gl/glformat.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
@@ -483,6 +484,7 @@ function goToDefinition(ref) {
     if (ref.kind === 'file') { openLibraryFile(ref.name); return; }
     if (ref.kind === 'macro') {
         if (state.macros && state.macros[ref.name]) openMacroDefinition(ref.name);
+        else if (builtinMacro(ref.name)) flashSaveIndicator(`${ref.name} comes with the app (a macro of the same name in the project replaces it)`);
         else flashSaveIndicator(`No macro called ${ref.name} (is its file imported?)`);
         return;
     }

@@ -6,8 +6,8 @@
 
 import { escapeHtml } from '../../core/draw.js';
 
-/** The picture's URL ('' none yet): the project's copy, else the original's. */
-const srcOf = (el, rx) => rx.image(el.filePath || el.originalPath || '');
+/** The picture's URL ('' none yet): the project's copy, else the original's; on a dark background its dark version, when it has one. */
+const srcOf = (el, rx) => rx.image((el.fileDark && rx.tone && rx.tone(el) === 'dark') ? el.fileDark : (el.filePath || el.originalPath || ''));
 
 export const FigureRender = {
     className: 'element-shape', // the box's class (text-styles.css)

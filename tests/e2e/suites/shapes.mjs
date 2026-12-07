@@ -13,7 +13,8 @@ await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js
 
 // Toolbar layout
 const toolbar = await page.$$eval('[data-role="add-element"]', ns => ns.map(n => n.dataset.type || `[${n.dataset.category}]`));
-check('toolbar: [text], [fields], [shapes], [lines], Figure, [plots], [interactive], [glue]', JSON.stringify(toolbar) === '["[text]","[fields]","[shapes]","[lines]","figure","[plots]","[interactive]","[glue]"]', JSON.stringify(toolbar));
+// [macros]: always there, the app's own macros (core/builtinMacros.js: Powered by)
+check('toolbar: [text], [fields], [shapes], [lines], Figure, [plots], [interactive], [macros], [glue]', JSON.stringify(toolbar) === '["[text]","[fields]","[shapes]","[lines]","figure","[plots]","[interactive]","[macros]","[glue]"]', JSON.stringify(toolbar));
 await page.click('[data-category="text"] .toolbar-split-caret');
 const textItems = await page.$$eval('[data-category="text"] .toolbar-menu [data-index]', ns => ns.map(n => n.textContent.trim().replace(/^\S+\s+/, '')));
 check('Text ▾: text box, columns, tables', JSON.stringify(textItems) === JSON.stringify(['Text Box', 'Two columns', 'Two columns, wide left (60/40)', 'Three columns', 'Table (draw it)', 'Table from a CSV file…', 'Table from pasted cells…']), JSON.stringify(textItems));

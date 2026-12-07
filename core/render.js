@@ -5,6 +5,7 @@
 // ============================================================
 
 import { parseLink, exportHref } from './links.js';
+import { builtinImage } from './builtinMacros.js';
 import { state } from './state.js';
 import { resolveCitations } from './citations.js';
 import { resolveFields } from './fields.js';
@@ -79,6 +80,8 @@ export function setImageSource(fn) {
  * (p.images: path -> URL, core/project.js).
  */
 export function projectImage(path, p = state) {
+    const own = builtinImage(path); // gluon:… (core/builtinMacros.js)
+    if (own) return own;
     if (p !== state) return (p.images && p.images.get(path)) || '';
     return imageSource(path) || '';
 }

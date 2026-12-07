@@ -6,7 +6,7 @@
 // definition. A provider of the code editor.
 // ============================================================
 
-import { state } from '../../../core/state.js';
+import { getMacro, macroNames } from '../../../core/macros.js';
 import { paramCompletions } from '../../../code-editor/params.js';
 import { elementProps, valuesFor } from './format.js';
 import { definitionRefAt } from '../glNavigation.js';
@@ -19,7 +19,7 @@ function enclosingMacro(ctx) {
         const line = ctx.getLine(i);
         if (line.trim() === '' || indentOf(line) >= here) continue;
         const m = line.trim().match(/^\.macro\.([\w-]+)/);
-        return m ? (state.macros || {})[m[1]] || null : null;
+        return m ? getMacro(m[1]) : null; // the app's own too (core/builtinMacros.js)
     }
     return null;
 }
@@ -35,7 +35,7 @@ function findNamed(elements, name) {
 
 export const macrosProvider = {
     name: 'macros',
-    directives: () => Object.keys(state.macros || {}).sort()
+    directives: () => macroNames()
         .map(name => ({ text: `.macro.${name} `, displayText: `.macro.${name}  (macro)` })),
     complete(ctx) {
         // ::name inside a macro instance

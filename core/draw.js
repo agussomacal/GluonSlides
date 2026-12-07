@@ -23,6 +23,8 @@
 //   rx.pagedText(el)  { content, more }: a text's first page and how many
 //                more it continues on (an automatic reference list)
 //   rx.image(path)  a project image (figures/…) as a URL ('' until loaded)
+//   rx.tone(el)  'light' | 'dark': the background behind el (its tone
+//                said, else what lies under it on the slide being drawn)
 //   rx.data(path)  a project data file as a table (null while it loads)
 //   rx.element(child, className)  a child element drawn (a group's, a
 //                macro's), not interactive; rx.elementHtml(child) exported

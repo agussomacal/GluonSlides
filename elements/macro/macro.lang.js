@@ -20,7 +20,11 @@ const OVERRIDE_RE = /^::([A-Za-z][\w-]*)\s*(.*)$/;
 
 export const MacroLang = registerElementLang({
     type: 'macro',
-    params: { ...BOX },
+    params: {
+        ...BOX,
+        // its pictures drawn in two versions (fileDark): auto, the background behind it decides (core/backdrop.js)
+        tone: { kind: 'choice', label: 'Background', values: ['auto', 'light', 'dark'], labels: ['Automatic', 'Light', 'Dark'], default: 'auto' },
+    },
     body: 'overrides',
     directive: (el) => `macro.${el.ref}`,
 

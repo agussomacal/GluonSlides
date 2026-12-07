@@ -62,7 +62,8 @@ const MacroElement = {
             iconNode: () => macroThumbnail(name),
             preset: () => {
                 const m = getMacro(name);
-                return { ref: name, width: m.width, height: m.height, overrides: [], extras: [] };
+                // m.instance: what a built-in macro's instances start with (its link: core/builtinMacros.js)
+                return { ref: name, width: m.width, height: m.height, overrides: [], extras: [], ...(m.instance || {}) };
             },
         }));
     },

@@ -124,7 +124,9 @@ export async function hydrateFigures(slides, projectFolder) {
                 }
             }
             if (el.type !== 'figure') return;
+            if (el.fileDark && !/^gluon:/.test(el.fileDark) && !figureSources.has(el.fileDark)) pending.set(el.fileDark, el.fileDark);
             const key = figureKey(el);
+            if (/^gluon:/.test(key)) return; // the app's own images (core/builtinMacros.js): nothing to load
             if (typeof el.src === 'string' && el.src) {
                 if (key && !figureSources.has(key)) figureSources.set(key, el.src);
                 delete el.src;

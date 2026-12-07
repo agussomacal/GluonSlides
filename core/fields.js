@@ -90,6 +90,12 @@ function currentContext(p = state) {
     return contextForSlide(Math.max(0, (p === state ? editedSlide() : 0) || 0), p);
 }
 
+/** The slide being drawn (its index in p.slides): what is behind an object (core/backdrop.js). */
+export function currentSlideSource(p = state) {
+    if (context) return context.source;
+    return Math.max(0, (p === state ? editedSlide() : 0) || 0);
+}
+
 /** Markdown-safe text (field values are plain text: a $ is a dollar, not math). */
 function plain(s) {
     return String(s ?? '').replace(/([\\`*_[\]<>#|$])/g, '\\$1');
