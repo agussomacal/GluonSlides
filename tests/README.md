@@ -63,6 +63,7 @@ It prints one line per check, `PASS name` or `FAIL name — details`, plus any J
 
 | Suite | What it checks |
 |---|---|
+| `pick-under` | An object under others: right-click → Select lists those under the pointer, top first (names, kind and first words), choosing selects it, marked next time, not shown for one; Tab / Shift+Tab through the objects in drawing order and around, not while typing in a field or a text; the page tutorial's stacked cards |
 | `page` | The page document type: New page on the start screen, its .gl (type:page, one .page), its height following its content, the outline, a canvas that fits the width and scrolls, "Appears when scrolled into view", new objects where it is scrolled to, the exported page (scaled to a narrow window, reveals on scrolling), `.page` in the source view, recents by type |
 | `theme-library` | A library holding a palette, defaults and styles shared by a page and a deck: the project's own win and are the only ones it writes; a library's style is not deleted from a project, and edited it is saved in the library |
 | `welcome` | The start window: recent projects appear however and whenever the Python bridge becomes ready (empty bridge at start, missed ready event, slow or failing first call, no bridge at all), opening a recent project, Open before the bridge is ready, names shown as text |

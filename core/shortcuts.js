@@ -53,6 +53,8 @@ export const FIXED = [
     ['Ctrl+click', 'Add to the selection; on a variable\'s name (source view, formulas): go to its definition'],
     ['Shift (resizing, drawing)', 'Keep proportions; 45° lines; 15° turns'],
     ['Alt (dragging)', 'Place freely, without guides or grid'],
+    ['Tab / Shift+Tab', 'An object selected: the next / previous one (drawing order: what is under or over it)'],
+    ['Right-click → Select', 'An object under others: the list of those under the pointer'],
     ['Tab / Shift+Tab, Enter', 'In tables and columns: next / previous cell or column, the cell below'],
     ['Enter / double-click', 'Finish a curve or polygon'],
     ['While presenting', '→ Space: next · ←: back · Home/End · B/W: black/white · S: presenter view · Esc: stop'],
