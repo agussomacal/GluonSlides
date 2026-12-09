@@ -68,7 +68,7 @@ const GL = `.project {Live} version:2 width:1920 height:1080 grid:0 nextid:50
 .slide {Gauss} id:1
 .element.text id:2 x:100 y:60 width:1700 height:120 fontSize:40
 	Error \\var{alpha}[%.1%], $\\mu = \\var{mu}[%.2f]$, n = \\var{n}, missing \\var{nope}, code \`\\var{n}\`
-.element.slider id:3 x:100 y:900 width:700 height:80 var:mu min:-3 max:3 step:0.1 value:0 label:"$\\mu$"
+.element.slider id:3 x:100 y:900 width:700 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\\mu$"
 .element.plot id:4 x:100 y:200 width:1200 height:650 lang:python xmin:-5 xmax:5 xlabel:"$x$"
 	.curve color:@primary width:4 label:"$\\mathcal{N}(\\mu, 1)$"
 	y = exp(-(x - mu)**2 / 2) / sqrt(2*pi)
@@ -142,7 +142,7 @@ const again = await app(async (s) => {
     const p = parseProjectContent(s);
     const plot = p.slides[0].elements.find(e => e.type === 'plot');
     const slider = p.slides[0].elements.find(e => e.type === 'slider');
-    return { code: plot.code, vars: p.vars, slider: [slider.var, slider.min, slider.max, slider.step, slider.value, slider.label] };
+    return { code: plot.code, vars: p.vars, slider: [slider.var, slider.min, slider.max, slider.increment, slider.value, slider.label] };
 }, saved);
 check('…read back the same', again.code.startsWith('.curve color:@primary') && again.vars.alpha === 0.05 && JSON.stringify(again.slider) === JSON.stringify(['mu', -3, 3, 0.1, 0, '$\\mu$']), JSON.stringify(again));
 

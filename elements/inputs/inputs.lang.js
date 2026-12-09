@@ -4,7 +4,7 @@
 // no DOM.
 //
 //   .element.checkbox  id:3 var:show_fit value:yes label:"Show the fit"
-//   .element.numberbox id:4 var:n min:1 max:1000 step:1 value:100 label:"Samples"
+//   .element.numberbox id:4 var:n min:1 max:1000 increment:1 value:100 label:"Samples"
 //   .element.textbox   id:5 var:method value:"Adam" label:"Optimiser"
 //   .element.choice    id:6 var:opts options:"Adam, SGD, NGD" value:"Adam" multiple:no label:"Methods"
 //   .element.choice    id:7 var:run source:data/runs.csv use:header original:"/home/me/exp/runs.csv"
@@ -55,10 +55,10 @@ export const NumberboxLang = registerElementLang({
         value: { kind: 'number', label: 'Starts at' },
         min: { kind: 'number', label: 'From' },
         max: { kind: 'number', label: 'To' },
-        step: { kind: 'number', label: 'Step' },
+        increment: { kind: 'number', label: 'Increment' },
     },
     body: null,
-    defaults: defaultsOf([380, 70], (fresh) => ({ var: fresh('n'), value: 10, min: 0, max: 100, step: 1, label: '$n$' })),
+    defaults: defaultsOf([380, 70], (fresh) => ({ var: fresh('n'), value: 10, min: 0, max: 100, increment: 1, label: '$n$' })),
 });
 
 export const TextboxLang = registerElementLang({

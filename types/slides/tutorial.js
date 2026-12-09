@@ -245,8 +245,8 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	.vline x:mu color:@primary label:"μ"
 	.curve color:@muted dash:dashed label:"$\mathcal{N}(0, 1)$" lang:latex
 	\frac{1}{\sqrt{2\pi}} e^{-x^2/2}
-.element.slider id:103 x:120 y:870 width:520 height:70 var:mu min:-3 max:3 step:0.1 value:0 label:"$\mu$" format:%.1f fontSize:30
-.element.slider id:104 x:680 y:870 width:520 height:70 var:sigma min:0.5 max:3 step:0.1 value:1 label:"$\sigma$" format:%.1f fontSize:30
+.element.slider id:103 x:120 y:870 width:520 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$" format:%.1f fontSize:30
+.element.slider id:104 x:680 y:870 width:520 height:70 var:sigma min:0.5 max:3 increment:0.1 value:1 label:"$\sigma$" format:%.1f fontSize:30
 .element.text id:105 style:hint x:1260 y:200 width:580 height:760
 	**Click a slider, then drag it**: the curve and the numbers in the title follow, here, while presenting and in the exported HTML. (A first click selects it; **Shift**+drag moves it.)
 
@@ -384,7 +384,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .element.path id:126 from:{Mover}@auto to:{Target}@left route:curved end:arrow stroke:@dark strokeWidth:5 x:390 y:340 width:510 height:300
 	0 0
 	1 1
-.element.slider id:122 x:120 y:880 width:620 height:70 var:t min:0 max:1 step:0.01 value:0.3 label:"$t$" format:%.2f fontSize:30
+.element.slider id:122 x:120 y:880 width:620 height:70 var:t min:0 max:1 increment:0.01 value:0.3 label:"$t$" format:%.2f fontSize:30
 .element.checkbox id:123 x:800 y:880 width:420 height:70 var:show_box value:yes label:"Show the box" fontSize:30
 	::lang:fr label:"Afficher la boîte"
 	::lang:es label:"Mostrar el recuadro"

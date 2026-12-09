@@ -145,7 +145,7 @@ export const PAGE_TUTORIAL_GL = String.raw`# GluonSlides page tutorial
 .element.plot id:41 x:60 y:2990 width:640 height:400 lang:python xmin:-4 xmax:4 ymin:-1.5 ymax:1.5 legend:no fontSize:22
 	.curve color:@primary width:4
 	y = sin(k*x)
-.element.slider id:42 x:60 y:3410 width:640 height:70 var:k min:0.5 max:4 step:0.1 value:1 label:"$k$" format:%.1f fontSize:26
+.element.slider id:42 x:60 y:3410 width:640 height:70 var:k min:0.5 max:4 increment:0.1 value:1 label:"$k$" format:%.1f fontSize:26
 .element.text id:43 style:hint x:740 y:2990 width:400 height:420
 	**Drag the slider**: the curve follows, now $k = .k[%.1f]$, and so it will on the exported page.
 

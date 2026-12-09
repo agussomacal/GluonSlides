@@ -19,7 +19,7 @@ function markup(el, value, rx) {
     const shown = el.showValue === 'no' ? '' : `<span class="gl-var gl-slider-value" data-glvar="${escapeHtml(name)}"${el.format ? ` data-glfmt="${escapeHtml(el.format)}"` : ''}>${escapeHtml(formatValue(value, el.format))}</span>`;
     return `<div class="gl-slider" style="position:absolute; inset:0; display:flex; align-items:center; gap:${fs * 0.5}px; font-size:${fs}px;">
         ${label ? `<span class="gl-slider-label">${label}</span>` : ''}
-        <input type="range" data-glslider="${escapeHtml(name)}" min="${num(el.min, 0)}" max="${num(el.max, 1)}" step="${num(el.step, 0.01) || 'any'}" value="${value}"
+        <input type="range" data-glslider="${escapeHtml(name)}" min="${num(el.min, 0)}" max="${num(el.max, 1)}" step="${num(el.increment, 0.01) || 'any'}" value="${value}"
                style="flex:1; min-width:0; accent-color:${escapeHtml(accent)}; height:${fs * 0.9}px; cursor:pointer;">
         ${shown}
     </div>`;

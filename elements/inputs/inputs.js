@@ -7,7 +7,7 @@
 // chosen there doesn't change the file; `value` is where they start.
 //
 //   .element.checkbox  id:3 var:show_fit value:yes label:"Show the fit"
-//   .element.numberbox id:4 var:n min:1 max:1000 step:1 value:100 label:"Samples"
+//   .element.numberbox id:4 var:n min:1 max:1000 increment:1 value:100 label:"Samples"
 //   .element.textbox   id:5 var:method value:"Adam" label:"Optimiser"
 //   .element.choice    id:6 var:opts options:"Adam, SGD, NGD" value:"Adam" multiple:no label:"Methods"
 //   .element.choice    id:7 var:run source:data/runs.csv use:header original:"/home/me/exp/runs.csv"

@@ -36,7 +36,7 @@ const checkboxMarkup = (el, on, rx) => {
 };
 
 
-const numberMarkup = (el, v, rx) => frame(el, rx, `<input type="number" data-glinput="${escapeHtml(el.var || 'n')}" data-gltype="number" value="${escapeHtml(v)}"${el.min !== undefined && el.min !== '' ? ` min="${el.min}"` : ''}${el.max !== undefined && el.max !== '' ? ` max="${el.max}"` : ''} step="${el.step || 'any'}"
+const numberMarkup = (el, v, rx) => frame(el, rx, `<input type="number" data-glinput="${escapeHtml(el.var || 'n')}" data-gltype="number" value="${escapeHtml(v)}"${el.min !== undefined && el.min !== '' ? ` min="${el.min}"` : ''}${el.max !== undefined && el.max !== '' ? ` max="${el.max}"` : ''} step="${el.increment || 'any'}"
     style="flex:1; min-width:0; font:inherit; padding:0.1em 0.3em; border:1px solid currentColor; border-radius:0.2em; background:transparent; color:inherit; ${accentStyle(el, rx)}">`);
 
 

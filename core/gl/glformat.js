@@ -413,6 +413,8 @@ function serializeElementDirective(el) {
         // a formula of the variables is written as it was typed (core/bindings.js)
         if (formula(key)) { parts.push(formula(key)); return; }
         const v = el[key];
+        // shown at a later click: increment: written (else step: alone reads as the increment, above)
+        if (key === 'increment' && (v === undefined || v === null || v === '') && Number(el.step) > 1) { parts.push('increment:any'); return; }
         if (v === undefined || v === null || v === '') return;
         if (typeof v === 'string' && v.startsWith('data:')) return;
         parts.push(`${key}:${encodeParamValue(v)}`);
@@ -929,6 +931,12 @@ function buildElement(type, params) {
             el[key] = raw;
         }
     });
+    // a slider's or number box's increment was step: before increment: (it read as both that and the
+    // click it appears at): a file without increment: means the increment
+    if (spec.registered && spec.props.includes('increment') && params.increment === undefined && params.step !== undefined) {
+        el.increment = Number(params.step) || 0;
+        delete el.step;
+    }
     if (spec.afterParse) spec.afterParse(el);
     return el;
 }
