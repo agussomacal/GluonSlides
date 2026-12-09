@@ -56,17 +56,18 @@ async function embedKatexFonts(css) {
 
 /**
  * Sliders, plots and values in text that follow them (core/liveEngine.js,
- * inlined: the file works offline), with the variables' starting values.
+ * inlined: the file works offline), with the variables' starting values on
+ * the slide shown first (`startSlide`, its index in p.slides).
  * Nothing when the presentation has none.
  */
-async function liveScript(needed, needsMatplotlib = false, p = state) {
+async function liveScript(needed, needsMatplotlib = false, p = state, startSlide = 0) {
     if (!needed) return '';
     // the matplotlib reader after the engine: its imports are then names already there
     const strip = (js) => js.replace(/^import [^;]*;\s*$/gm, '').replace(/^export /gm, '');
     const engine = strip(await fetchText('core/liveEngine.js', 'the plot engine'))
         // in a block of its own: its names can't collide with the engine's
         + (needsMatplotlib ? `\n{\n${strip(await fetchText('core/mplEngine.js', 'the matplotlib reader'))}\n}` : '');
-    const vars = JSON.stringify(startingVariables(p)).replace(/</g, '\\u003c');
+    const vars = JSON.stringify(startingVariables(p, startSlide)).replace(/</g, '\\u003c');
     // only the computed ones (a name used): constants are in vars already
     const computed = Object.fromEntries(Object.entries(p.vars || {}).filter(([, v]) => typeof v === 'string' && /[A-Za-z_]/.test(v.replace(/'[^']*'|"[^"]*"/g, ''))));
     const defs = JSON.stringify(computed).replace(/</g, '\\u003c');
@@ -130,8 +131,24 @@ window.addEventListener('gluon-stepper', (e) => {
     liveUpdate(root, vars);
 });
 window.addEventListener('gluon-vars-in', (e) => { Object.assign(vars, e.detail || {}); recompute(); liveUpdate(root, vars); });
+// Arriving on a slide: its inputs start where they are set to, at each visit (core/variables.js
+// slideInputValues); a variable no input of the slide sets keeps its value.
+let shownSlide = null;
+function arrive() {
+    const viewer = window.GluonViewer;
+    if (!viewer) return;
+    const pos = viewer.position();
+    const key = pos.source !== undefined ? pos.source : pos.slide; // a slide's continuation pages: the same visit
+    if (key === shownSlide) return;
+    shownSlide = key;
+    const slide = document.getElementById('slide-' + pos.slide);
+    const starts = slide ? controlStarts(slide) : {};
+    if (!Object.keys(starts).length) return;
+    Object.assign(vars, starts);
+    recompute();
+}
 // The presenter view redraws its copies of the slides: their inputs work too; a new slide or step: its animations.
-window.addEventListener('gluon-rendered', () => { bindSliders(root, vars, moved); liveUpdate(root, vars); syncAnimations(); });
+window.addEventListener('gluon-rendered', () => { arrive(); bindSliders(root, vars, moved); liveUpdate(root, vars); syncAnimations(); });
 syncAnimations();
 // Printed (the PDF): each page shows the values where the animations end at that step,
 // after those of the slides before it.
@@ -145,7 +162,12 @@ syncAnimations();
         const index = Number(page.dataset.printSlide);
         const step = Number(page.dataset.printStep) || 1;
         const original = document.getElementById('slide-' + index);
-        if (index !== slideOf) { if (slideEnd) carried = slideEnd; slideOf = index; slideEnd = null; }
+        if (index !== slideOf) {
+            if (slideEnd) carried = slideEnd;
+            slideOf = index;
+            slideEnd = null;
+            if (original) carried = Object.assign({}, carried, controlStarts(original)); // its inputs' starts
+        }
         const pageVars = Object.assign({}, carried);
         const all = Object.assign({}, carried);
         if (original) original.querySelectorAll('[data-glanim]').forEach(node => {
@@ -208,7 +230,7 @@ export async function getExportHtmlString({ startSlide = 0, startAt = null, star
     const shared = {
         styles: `<style>${katexCss}</style><style>${textStyles}</style><style>${fontCss}</style>${versionsCss}`,
         katexCss, textStyles, fontCss, versionsCss, values, list, menu, langKey,
-        liveScript: (needed, mpl) => liveScript(needed, mpl, p),
+        liveScript: (needed, mpl) => liveScript(needed, mpl, p, startSlide),
         fetchText,
     };
     const type = docExport(p.docType);

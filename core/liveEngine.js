@@ -10,6 +10,7 @@
 //   liveUpdate(root, vars)         after a slider moved: the values shown in
 //                                  text (data-glvar) and the plots redrawn
 //   bindSliders(root, vars, cb)    sliders (input[data-glslider]) set vars
+//   controlStarts(root)            where the controls of a slide start
 //
 // Formulas are read by a small parser for each language (lang:python,
 // lang:latex) into one expression tree, evaluated by a closure tree:
@@ -2327,6 +2328,27 @@ function readControl(node) {
     }
     if (type === 'choices') return [...node.selectedOptions].map(o => o.value);
     return node.value;
+}
+
+/** Where the controls in `root` start, as the page writes them (not where they were moved): { name: value }. */
+export function controlStarts(root) {
+    const out = {};
+    within(root, 'input[data-glslider]').forEach(node => { out[node.getAttribute('data-glslider')] = Number(node.defaultValue); });
+    within(root, '[data-glinput]').forEach(node => {
+        const type = node.getAttribute('data-gltype');
+        let value;
+        if (type === 'bool') value = node.defaultChecked;
+        else if (node.tagName === 'SELECT') {
+            const picked = [...node.options].filter(o => o.defaultSelected).map(o => o.value);
+            value = type === 'choices' ? picked : (picked[0] ?? (node.options[0] ? node.options[0].value : ''));
+        } else if (type === 'number') {
+            value = Number(node.defaultValue);
+            if (node.defaultValue === '' || !Number.isFinite(value)) return;
+        } else if (node.tagName === 'INPUT') value = node.defaultValue;
+        else return; // a colour key's legend: its keys, not a start
+        out[node.getAttribute('data-glinput')] = value;
+    });
+    return out;
 }
 
 /** A colour key's legend with only:"=pick": the keys not listed now hidden. */

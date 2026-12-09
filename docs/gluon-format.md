@@ -302,7 +302,7 @@ A JSON file holds an object; nested objects give dotted names (`{"fit": {"a": 2}
 
 **Records.** `res.adam` is a field by its name; `res[pick]` the field whose name is the value of `pick` (a choice). `keys(res)` lists the field names, `len(res)`, `sum(res)`, `mean(res)`, `max(res)`, `min(res)` work on its values, `'adam' in res` asks for a field. A formula writing `res.pick` where `res` has no field `pick` but a variable `pick` exists says *did you mean res[pick]?*.
 
-**Who wins.** When the same name comes from several places: a file wins over a constant written here, an input ([slider](#slider), choice…) over both (a constant written here is then its default); a computation is computed over them.
+**Who wins.** When the same name comes from several places: a file wins over a constant written here, an input ([slider](#slider), choice…) over both (a constant written here is then its default); a computation is computed over them. Several inputs of one name on different slides each start where they say, each time their slide is shown: on a slide, a variable is at the start of its last input on that slide or one before it (a variable only met later starts at its first input's start). A value moved by hand carries to the next slides until one with an input of that name.
 
 **In text.** `.name` shows a variable (`.err_pct[%.1f]` with a number format, `.show[on|off]` with words for true and false, `.res[pick].acc` picked by another): a dot after a space, the start of a line or a bracket, then a name. Only an existing variable becomes its value: `.gl`, `data.csv`, `e.g.` stay text (the editor underlines an unknown `.word` faintly); a trailing full stop is not part of the name; `\.name` writes `.name` as it is; in `` `code` `` nothing is replaced. The older `\var{name}` still works.
 
@@ -882,7 +882,7 @@ A slider that sets a variable. Plots that use it are redrawn and values in text 
 |---|---|---|---|
 | `var` | a name | | the variable it sets |
 | `min`, `max`, `step` | numbers | `0`, `1`, `0.01` | the range and its steps |
-| `value` | number | `min` | where it starts (moving it doesn't change the file) |
+| `value` | number | `min` | where it starts, each time its slide is shown (moving it doesn't change the file; see [who wins](#variables)) |
 | `label` | text (Markdown and math) | | shown before it |
 | `format` | `%.2f`, `%.3e`, `%d`, `%.1%`… | a short number | how the value after it is shown |
 | `showValue` | `yes` / `no` | `yes` | show the value after it |

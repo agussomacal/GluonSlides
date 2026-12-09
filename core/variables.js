@@ -9,6 +9,9 @@
 //                                       original when a script rewrites it
 //   a slider (elements/slider)          its value; moved while presenting
 //
+// A slide's inputs start where they are set to each time it is shown: on a
+// slide, a variable is at its last input up to that slide (slideInputValues).
+//
 // In text a value is drawn in a marker (a span, or KaTeX's \htmlData in
 // math) so a slider can change it in place, in the editor and in an
 // exported HTML (core/liveEngine.js liveUpdate).
@@ -21,9 +24,10 @@ import { formatValue, compileFormula, parseTracks, variableValue, evaluateDefini
 import { dataTable } from './plotData.js';
 import { palette, resolveColor } from './colors.js';
 import { chosen } from './gl/versions.js'; // a version's name: a variable, at the value shown
+import { currentSlideSource } from './fields.js'; // the slide drawn (or edited): its inputs' values
 
 const fileState = new Map();   // `${folder}\u0000${file}` -> { values, mtime, error }
-const live = {};               // slider positions moved in the editor (not saved)
+const live = {};               // inputs moved on the canvas, per slide: { slide: { name: value } } (not saved)
 
 const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
 
@@ -166,10 +170,9 @@ export function colorKeyEntries(el, p = state) {
     });
 }
 
-/** Each input's variable and its starting value, over the whole project. */
-export function sliderValues(p = state) {
-    const out = {};
-    const visit = (els) => forEachElementDeep(els || [], el => {
+/** The starting values the inputs among `els` give their variables, written into `out`. */
+function inputStartsOf(els, p, out) {
+    forEachElementDeep(els || [], el => {
         if (INPUT_TYPES.includes(el.type) && el.var) out[el.var] = inputStart(el, p);
         // a colour key: name.key = its colour; name.shown = the keys on (all, at the start)
         if (el.type === 'colorkey' && el.var) {
@@ -178,11 +181,33 @@ export function sliderValues(p = state) {
             out[`${el.var}.shown`] = entries.map(e => e.key);
         }
     });
-    (p.slides || []).forEach(s => visit(s.elements));
-    (p.masters || []).forEach(m => visit(m.elements));
+    return out;
+}
+
+/** Each input's variable and its starting value, over the whole project (the last input of a name winning). */
+export function sliderValues(p = state) {
+    const out = {};
+    (p.slides || []).forEach(s => inputStartsOf(s.elements, p, out));
+    (p.masters || []).forEach(m => inputStartsOf(m.elements, p, out));
     return out;
 }
 export const inputValues = sliderValues;
+
+/**
+ * The inputs' values on slide `slide` (its index in p.slides), as when arriving
+ * there in order: a slide's inputs start where they are set to, at each visit
+ * (export/html.js does the same while presenting). Each variable at the start
+ * of its last input on a slide up to this one, this slide's own winning; one
+ * only met later, at the start of the first.
+ */
+export function slideInputValues(p = state, slide = currentSlideSource(p)) {
+    const out = {};
+    (p.masters || []).forEach(m => inputStartsOf(m.elements, p, out));
+    const slides = p.slides || [];
+    for (let i = slides.length - 1; i > slide; i--) inputStartsOf(slides[i].elements, p, out);
+    for (let i = 0; i <= Math.min(slide, slides.length - 1); i++) inputStartsOf(slides[i].elements, p, out);
+    return out;
+}
 
 /** Starting values of variables only animations (and a page's scroll steppers) set: their value at the start. */
 export function animationValues(p = state) {
@@ -211,16 +236,17 @@ let lastErrors = {};
  * them in the order they need (a written constant gives way to an input of
  * its name); records also as dotted names and dotted names as records.
  */
-export function allVariables(p = state) {
-    // what inputs were moved to on the canvas: the open project's only
-    const r = evaluateDefinitions(p.vars || {}, { ...chosen(p), ...fileValues(p), ...animationValues(p), ...sliderValues(p), ...(p === state ? live : {}) });
+export function allVariables(p = state, slide = currentSlideSource(p)) {
+    // what inputs were moved to on the canvas, on this slide: the open project's only
+    const moved = p === state ? (live[slide] || {}) : {};
+    const r = evaluateDefinitions(p.vars || {}, { ...chosen(p), ...fileValues(p), ...animationValues(p), ...slideInputValues(p, slide), ...moved });
     if (p === state) lastErrors = r.errors;
     return r.values;
 }
 
-/** Starting values (no input moved): what an export starts with. */
-export function startingVariables(p = state) {
-    return evaluateDefinitions(p.vars || {}, { ...chosen(p), ...fileValues(p), ...animationValues(p), ...sliderValues(p) }).values;
+/** Starting values (no input moved) on slide `slide`: what an export starts with there. */
+export function startingVariables(p = state, slide = currentSlideSource(p)) {
+    return evaluateDefinitions(p.vars || {}, { ...chosen(p), ...fileValues(p), ...animationValues(p), ...slideInputValues(p, slide) }).values;
 }
 
 /** What is wrong with the written variables: { name: message } (cycles, unknown names…). */
@@ -239,8 +265,9 @@ export function asExpression(value) {
     return lit(value);
 }
 
-export function setLiveValue(name, value) {
-    live[name] = value;
+/** An input moved on the canvas: its value on the slide being edited (not saved). */
+export function setLiveValue(name, value, slide = currentSlideSource()) {
+    (live[slide] = live[slide] || {})[name] = value;
 }
 
 export function resetLiveValues() {
