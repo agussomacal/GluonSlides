@@ -2162,7 +2162,6 @@ function within(root, selector) {
     return [...root.querySelectorAll(selector)].filter(n => inPrint || !n.closest('.print-pages'));
 }
 
-/** Shows the variables' current values in `root` and redraws its plots. */
 /** The value \\var{name} shows: a variable, or a path picked by others (results[opt].acc); undefined if none. */
 export function variableValue(name, vars) {
     if (name in vars) return vars[name];
@@ -2172,6 +2171,7 @@ export function variableValue(name, vars) {
     try { return f.exec(Object.assign(Object.create(null), vars)); } catch (e) { return undefined; }
 }
 
+/** Shows the variables' current values in `root` and redraws its plots. */
 export function liveUpdate(root, vars) {
     if (!root) return;
     liveBindings(root, vars);
@@ -2189,26 +2189,76 @@ export function liveUpdate(root, vars) {
         const name = input.getAttribute('data-glslider');
         if (name in vars && input !== document.activeElement && Number(input.value) !== Number(vars[name])) input.value = vars[name];
     });
-    within(root, '[data-gl-plot]').forEach(box => {
-        let spec;
-        try {
-            spec = JSON.parse(box.getAttribute('data-gl-plot'));
-        } catch (e) {
-            return;
-        }
-        const old = box.querySelector('svg.gl-plot-svg');
-        const holder = document.createElement('div');
-        holder.innerHTML = plotSvg(spec, vars);
-        if (old) old.replaceWith(holder.firstChild);
-        else box.prepend(holder.firstChild);
-        // the legend's rows: only the layers shown (a "visible when" condition)
-        const rows = box.querySelectorAll('[data-gl-legend-layer]');
-        if (rows.length) {
-            const shown = shownLayers(spec, vars);
-            rows.forEach(row => { row.style.display = shown[Number(row.getAttribute('data-gl-legend-layer'))] === false ? 'none' : 'flex'; });
-            const legend = box.querySelector('.gl-plot-legend');
-            if (legend) legend.style.display = [...rows].some(r => r.style.display !== 'none') ? '' : 'none';
-        }
+    within(root, '[data-gl-plot]').forEach(box => livePlot(box, vars));
+}
+
+// ---------- plots following the variables ----------
+
+/** The variables a plot's settings may read: those whose name (its first part, for
+ * `res.adam`) is written somewhere in them. More than it reads, never fewer. */
+function plotInputs(text, vars) {
+    const words = new Set(text.match(/[A-Za-z_]\w*/g) || []);
+    return Object.keys(vars).filter(n => words.has(n.split('.')[0])).sort();
+}
+
+/** What a plot's drawing depends on: its settings and the values of the variables in them. */
+function plotKey(text, vars) {
+    const value = (v) => (v && typeof v === 'object' ? JSON.stringify(v) : String(v));
+    return text + '\u0000' + plotInputs(text, vars).map(n => `${n}=${value(vars[n])}`).join('\u0000');
+}
+
+/** One plot (a [data-gl-plot] box) drawn again for `vars`, unless what it shows is unchanged. */
+function livePlot(box, vars) {
+    const text = box.getAttribute('data-gl-plot');
+    const key = plotKey(text, vars);
+    if (box._glPlotKey === key) return; // a slider the plot doesn't use
+    box._glPlotKey = key;
+    let spec;
+    try {
+        spec = JSON.parse(text);
+    } catch (e) {
+        return;
+    }
+    if (box._glPlotLoading) { box._glPlotNext = { ...vars }; return; } // drawn when the one loading is shown
+    drawPlot(box, spec, vars);
+    // the legend's rows: only the layers shown (a "visible when" condition)
+    const rows = box.querySelectorAll('[data-gl-legend-layer]');
+    if (rows.length) {
+        const shown = shownLayers(spec, vars);
+        rows.forEach(row => { row.style.display = shown[Number(row.getAttribute('data-gl-legend-layer'))] === false ? 'none' : 'flex'; });
+        const legend = box.querySelector('.gl-plot-legend');
+        if (legend) legend.style.display = [...rows].some(r => r.style.display !== 'none') ? '' : 'none';
+    }
+}
+
+/** Puts the plot's new drawing in place of the old one. A heatmap is a picture, shown
+ * only once the browser has loaded it: the old drawing stays until then (else a frame
+ * shows the plot without it, a blink), and while it loads, newer values wait, the
+ * last ones drawn next. */
+function drawPlot(box, spec, vars) {
+    const holder = document.createElement('div');
+    holder.innerHTML = plotSvg(spec, vars);
+    const fresh = holder.firstChild;
+    const old = box.querySelector('svg.gl-plot-svg');
+    const pictures = [...fresh.querySelectorAll('image')];
+    if (!old) { box.prepend(fresh); return; }
+    if (!pictures.length) { old.replaceWith(fresh); return; }
+    box._glPlotLoading = true;
+    fresh.style.opacity = '0';
+    old.after(fresh);
+    let waiting = pictures.length;
+    const loaded = () => {
+        if (--waiting) return;
+        fresh.style.opacity = '';
+        old.remove();
+        box._glPlotLoading = false;
+        const next = box._glPlotNext;
+        box._glPlotNext = null;
+        if (next) { box._glPlotKey = null; livePlot(box, next); }
+    };
+    pictures.forEach(p => {
+        p.addEventListener('load', loaded, { once: true });
+        p.addEventListener('error', loaded, { once: true });
     });
 }
 

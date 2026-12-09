@@ -247,15 +247,37 @@ exp.on('pageerror', e => expErrors.push(e.message));
 await exp.goto(`${BASE_URL}/index.html`);
 await exp.setContent(html);
 await exp.waitForTimeout(300);
-const moved = await exp.evaluate(() => {
+const moved = await exp.evaluate(async () => {
     const img = () => document.querySelector('.slide.active svg.gl-plot-svg image').getAttribute('href');
     const before = img();
     const input = document.querySelector('.slide.active input[data-glslider="mu"]');
     input.value = '1.5';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    return before !== img();
+    const kept = before === img(); // the old picture stays until the new one has loaded (no blink)
+    await new Promise(r => setTimeout(r, 200));
+    return { kept, changed: before !== img(), drawings: document.querySelectorAll('.slide.active svg.gl-plot-svg').length };
 });
-check('export: the heatmap follows the slider', moved);
+check('export: the heatmap follows the slider', moved.changed, JSON.stringify(moved));
+check('…its old drawing kept until the new picture has loaded, then removed', moved.kept && moved.drawings === 1, JSON.stringify(moved));
+
+// a plot is drawn again only when a variable written in it changes
+const redrawn = await app(async () => {
+    const { liveUpdate } = await import('/core/liveEngine.js');
+    const root = document.createElement('div');
+    root.innerHTML = '<div data-gl-plot=\'{"width":300,"height":200,"xmin":-1,"xmax":1,"layers":[{"kind":"curve","code":"y = a * x"}]}\'></div>';
+    document.body.appendChild(root);
+    const svg = () => root.querySelector('svg.gl-plot-svg');
+    liveUpdate(root, { a: 1, b: 1 });
+    const first = svg();
+    liveUpdate(root, { a: 1, b: 2 });
+    const same = svg() === first;
+    liveUpdate(root, { a: 2, b: 2 });
+    const again = svg() !== first;
+    root.remove();
+    return { same, again };
+});
+check('a plot is not drawn again when a variable it does not use moves', redrawn.same, JSON.stringify(redrawn));
+check('…and is when one it uses does', redrawn.again, JSON.stringify(redrawn));
 check('export: no script errors', !expErrors.length, expErrors.join(' | '));
 await exp.close();
 
