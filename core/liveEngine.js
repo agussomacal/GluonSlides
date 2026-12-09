@@ -1419,6 +1419,15 @@ function evaluatePlot(spec0, vars, frozen = null, { allGroups = false } = {}) {
         if (v === undefined || v === null || v === '' || isSet(v)) return;
         try { spec[key] = paramValue({ [key]: String(v), lang: 'python' }, key, vars, ''); } catch (e) { spec[key] = ''; notes.push(e.message); }
     });
+    // limits given the wrong way round (ylim(800, 240)): drawn the right way, and said so
+    ['x', 'y'].forEach(a => {
+        const lo = spec[`${a}min`];
+        const hi = spec[`${a}max`];
+        if (!isSet(lo) || !isSet(hi) || !(Number(lo) > Number(hi))) return;
+        spec[`${a}min`] = hi;
+        spec[`${a}max`] = lo;
+        notes.push(`${a}min > ${a}max: swapped (give the lower value first)`);
+    });
     const L = plotLayout(spec);
     const ext = { x: [Infinity, -Infinity], y: [Infinity, -Infinity] };
     const results = (spec.layers || []).map(() => ({}));
@@ -2001,7 +2010,9 @@ export function plotSvg(spec0, vars) {
     if (errors.length) {
         parts.push(`<g font-size="${fs.toFixed(1)}" font-family="${font}" fill="#dc2626">${errors.slice(0, 4).map((e, k) => `<text x="${L.left + fs}" y="${L.top + fs * (1.5 + k * 1.3)}">${esc(e)}</text>`).join('')}</g>`);
     }
-    return `<svg class="gl-plot-svg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;left:0;top:0;overflow:visible">${parts.join('')}</svg>`;
+    // the title it was drawn with: a script's title can follow the variables (liveTitle)
+    const titled = spec.title !== undefined ? ` data-gltitle="${esc(String(spec.title))}"` : '';
+    return `<svg class="gl-plot-svg"${titled} xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;left:0;top:0;overflow:visible">${parts.join('')}</svg>`;
 }
 
 /** How a layer shows in a legend: 'line', 'area' or 'dot'. */
@@ -2080,7 +2091,8 @@ function liveConnectors(root) {
         const A0 = boxOf(spec.from);
         const B0 = boxOf(spec.to);
         if (!A0 && !B0) return;
-        node.classList.toggle('gl-off', Boolean((A0 && A0.off) || (B0 && B0.off)));
+        // hidden by its own condition (liveBindings), or one of its ends hidden
+        node.classList.toggle('gl-off', node.hasAttribute('data-gloffself') || Boolean((A0 && A0.off) || (B0 && B0.off)));
         const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
         const freeA = (spec.free && spec.free[0]) || [0, 0];
         const freeB = (spec.free && spec.free[1]) || [0, 0];
@@ -2147,7 +2159,7 @@ function liveBindings(root, vars) {
                 case 'height': node.style.height = px; break;
                 case 'rotate': node.style.transform = v ? `rotate(${v}deg)` : ''; break;
                 case 'opacity': node.style.opacity = String(Math.max(0, Math.min(1, v))); break;
-                case 'visible': node.classList.toggle('gl-off', !v); break;
+                case 'visible': node.classList.toggle('gl-off', !v); node.toggleAttribute('data-gloffself', !v); break;
                 case 'fontSize': node.style.fontSize = px; break;
                 case 'borderWidth': node.style.borderWidth = px; break;
                 default: break; // other settings: their starting value (they need the whole object redrawn)
@@ -2232,6 +2244,17 @@ function livePlot(box, vars) {
     }
 }
 
+/** A script plot's title written with the values (plt.title(f'n = {n}')): the title above
+ * the drawing (HTML, drawn once with the starting values) follows. Plain text only: a title
+ * with math or Markdown keeps its first rendering (no KaTeX in an exported page). */
+function liveTitle(box, fresh) {
+    const node = box.querySelector('.gl-plot-title');
+    const title = fresh && fresh.getAttribute && fresh.getAttribute('data-gltitle');
+    if (!node || title === null || node.textContent.trim() === title || /[$\\*_`]/.test(title)) return;
+    const p = node.firstElementChild && node.firstElementChild.tagName === 'P' ? node.firstElementChild : node; // the Markdown paragraph
+    p.textContent = title;
+}
+
 /** Puts the plot's new drawing in place of the old one. A heatmap is a picture, shown
  * only once the browser has loaded it: the old drawing stays until then (else a frame
  * shows the plot without it, a blink), and while it loads, newer values wait, the
@@ -2240,6 +2263,7 @@ function drawPlot(box, spec, vars) {
     const holder = document.createElement('div');
     holder.innerHTML = plotSvg(spec, vars);
     const fresh = holder.firstChild;
+    liveTitle(box, fresh);
     const old = box.querySelector('svg.gl-plot-svg');
     const pictures = [...fresh.querySelectorAll('image')];
     if (!old) { box.prepend(fresh); return; }

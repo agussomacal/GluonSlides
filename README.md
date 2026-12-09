@@ -179,6 +179,20 @@ The result is `dist/GluonSlides/` (on macOS `dist/GluonSlides.app`), about 60 MB
 - **Push a version tag** (`git tag v0.2.0 && git push origin v0.2.0`): the builds are published on a Release page, with `packaging/RELEASE_NOTES.md` as instructions. The tag must match `__version__` in `backend/__init__.py` (and `pyproject.toml`). A tag with a suffix, like `v0.2.0-rc1`, makes a pre-release for testing.
 - **Run it by hand** (*Actions → Release builds → Run workflow*): the builds are attached to the run as downloads, with no Release.
 
+## Roadmap
+
+What comes next, roughly in order:
+
+- **Imports that match the original.** A *Refine with a reference PDF* pass after any import (PDF, PowerPoint, Slidev, Beamer): each object's text fitted to the PDF's ink, its vector drawings kept as shapes and paths (not flattened pictures), build steps from the pages that follow each other, fonts found from their names, opacity from the colours drawn, full-page copies of the slide dropped. Then: Slidev and Beamer equations placed where the PDF has them (their KaTeX glyphs matched), PowerPoint equations from their OMML or IguanaTex source (math OCR only as an optional extra), references in the text turned into `\cite` with entries looked up (Crossref, arXiv). Two hand-converted talks serve as test cases.
+- **Infinite canvas**: a new kind of document, a board without pages.
+- **Dashboards**: `gluon serve` to publish a file read-only, then buttons that set variables and run actions.
+- **The live engine split by element.** `core/liveEngine.js` (over 2,500 lines) holds what every exported page runs: animations, sliders and inputs, plots, connectors, formulas. Each element would get a small *live* file next to it (`elements/animation/animation.live.js`…) that the export copies too, the engine keeping only what they share.
+- Smaller:
+  - Ctrl+click on a `link:` in the source view opens its target;
+  - site pages in the recent files;
+  - a page's PDF split into A4 sheets without cutting objects;
+  - a second look at how pages reflow on narrow screens.
+
 ## Tests
 
 ```bash

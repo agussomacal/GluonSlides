@@ -3,7 +3,7 @@
 // variables.js): plots and \var{…} values in text follow it, on the
 // canvas, while presenting and in an exported HTML.
 //
-//   .element.slider id:41 x:100 y:850 width:600 height:80 var:mu min:-3 max:3 step:0.1 value:0 label:"$\mu$"
+//   .element.slider id:41 x:100 y:850 width:600 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
 //
 // `value` is where it starts (saved); moving it on the canvas or while
 // presenting changes the value shown, not the file.
@@ -68,7 +68,7 @@ const SliderElement = {
             <div class="prop-divider"></div>
             <div class="prop-row">${field('var', 'Variable', 'text', 'pattern="[A-Za-z_][A-Za-z0-9_]*"')}${field('label', 'Label', 'text')}</div>
             <div class="prop-row">${field('min', 'From')}${field('max', 'To')}</div>
-            <div class="prop-row">${field('step', 'Step')}${field('value', 'Starts at')}</div>
+            <div class="prop-row">${field('increment', 'Increment')}${field('value', 'Starts at')}</div>
             <div class="prop-row">
                 ${field('format', 'Value shown as', 'text', 'placeholder="e.g. %.2f"')}
                 <div class="prop-group"><label>Colour</label>${colorField({ 'data-prop': 'accent' }, el.accent || '#2563eb', { allowNone: false })}</div>

@@ -773,8 +773,8 @@ A plot: **layers** drawn on shared axes, computed from formulas and data with th
 ```gl
 .project {Deck}
 .slide {Gauss} id:1
-.element.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 step:0.1 value:0 label:"$\mu$"
-.element.slider id:42 x:800 y:900 width:600 height:70 var:sigma min:0.5 max:3 step:0.1 value:1 label:"$\sigma$"
+.element.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
+.element.slider id:42 x:800 y:900 width:600 height:70 var:sigma min:0.5 max:3 increment:0.1 value:1 label:"$\sigma$"
 .element.plot id:40 x:100 y:100 width:1200 height:700 lang:python xmin:-6 xmax:6 ymin:0 ymax:0.85 xlabel:"$x$"
 	.hist samples:3000 bins:40 density:yes color:@muted label:"samples"
 	y = normal(mu, sigma)
@@ -842,7 +842,7 @@ With `lang:matplotlib` the body is a script in matplotlib and numpy, as you woul
 ```gl
 .project {Deck}
 .slide {Gauss} id:1
-.element.slider id:41 x:100 y:960 width:600 height:70 var:mu min:-3 max:3 step:0.1 value:0 label:"$\mu$"
+.element.slider id:41 x:100 y:960 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
 .element.plot id:40 x:100 y:60 width:1400 height:880 lang:matplotlib
 	import numpy as np
 	import matplotlib.pyplot as plt
@@ -875,13 +875,13 @@ A slider that sets a variable. Plots that use it are redrawn and values in text 
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 step:0.1 value:0 label:"$\mu$" format:%.1f
+.element.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$" format:%.1f
 ```
 
 | Parameter | Values | Built-in | Meaning |
 |---|---|---|---|
 | `var` | a name | | the variable it sets |
-| `min`, `max`, `step` | numbers | `0`, `1`, `0.01` | the range and its steps |
+| `min`, `max`, `increment` | numbers | `0`, `1`, `0.01` | the range and the slider's steps (`step:` is the click it appears at, like any element; in older files a slider's or number box's `step:` without `increment:` is its increment) |
 | `value` | number | `min` | where it starts, each time its slide is shown (moving it doesn't change the file; see [who wins](#variables)) |
 | `label` | text (Markdown and math) | | shown before it |
 | `format` | `%.2f`, `%.3e`, `%d`, `%.1%`… | a short number | how the value after it is shown |
@@ -897,7 +897,7 @@ Other inputs that set a variable, like the slider: on the canvas, while presenti
 .project {Deck}
 .slide {Inputs} id:1
 .element.checkbox id:3 var:show value:yes label:"Show the fit" x:100 y:100 width:500 height:60
-.element.numberbox id:4 var:n min:1 max:1000 step:1 value:200 label:"Samples" x:100 y:200 width:500 height:70
+.element.numberbox id:4 var:n min:1 max:1000 increment:1 value:200 label:"Samples" x:100 y:200 width:500 height:70
 .element.textbox id:5 var:who value:"Ada" label:"Name" x:100 y:300 width:500 height:70
 .element.choice id:6 var:opts options:"Adam, SGD, NGD" value:"Adam, NGD" multiple:yes label:"Methods" x:100 y:400 width:400 height:220
 ```
@@ -905,7 +905,7 @@ Other inputs that set a variable, like the slider: on the canvas, while presenti
 | Element | Its variable | Parameters |
 |---|---|---|
 | `checkbox` | true / false | `value` (`yes` / `no`: ticked at the start) |
-| `numberbox` | a number | `min`, `max` (kept inside), `step`, `value` |
+| `numberbox` | a number | `min`, `max` (kept inside), `increment`, `value` |
 | `textbox` | a text | `value` |
 | `choice` | the option chosen (a text), or with `multiple:yes` the options chosen (a list; Ctrl+click in the list) | `options` (separated by commas), `value` (the option(s) chosen at the start, separated by commas); or `source` and `use` (below) |
 
