@@ -5,7 +5,7 @@
 
 import { docCan } from '../core/gl/doctypes.js';
 import {state, pyApi} from '../core/state.js';
-import {exportElementMarkup} from '../core/render.js';
+import {exportElementMarkup, allPicturesRead} from '../core/render.js';
 import {getExportHtmlString} from './html.js';
 import {exportFontCss} from '../core/fonts.js';
 import {visibleAtStep, slideStepCount} from '../core/steps.js';
@@ -119,6 +119,7 @@ function rasterizeSlide(markup, embeddedCss, scale) {
 
 async function exportAsRasterPdf(projectFolder, pdfFilename) {
     const api = pyApi();
+    await allPicturesRead(); // read in the background after opening: all drawn (core/render.js)
     // Slides are drawn as SVG images, which cannot use the page's fonts:
     // embed the math fonts and the project's text fonts.
     const embeddedCss = `${await getEmbeddedKatexCss()}\n${await exportFontCss()}`;

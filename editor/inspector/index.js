@@ -53,6 +53,7 @@ const STYLESHEETS = [
     'editor/inspector/inspector.css',
 ];
 const APPLY_DEBOUNCE_MS = 350;
+const FOLLOW_DELAY_MS = 150; // the cursor resting this long: the canvas shows its object
 
 let drawer = null;
 let editor = null;
@@ -179,12 +180,20 @@ function buildDrawer() {
         if (tab) switchFile(tab.dataset.file);
     });
 
+    // the canvas follows the cursor once it rests (holding an arrow key: not at every object
+    // it passes, each a redraw); a click, at once
+    let followTimer = null;
+    let clickedAt = 0;
+    drawer.addEventListener('mousedown', () => { clickedAt = performance.now(); }, true);
     editor.onCursorLineChange((lineIdx) => {
         if (activeFile !== 'project') return; // libraries are not on a slide
         const target = findTargetAtLine(editor.getValue(), lineIdx);
         if (!target) return;
         setStatus(formatTargetLabel(target, lineIdx));
-        if (!hasUnappliedDraft) selectOnCanvas(target);
+        clearTimeout(followTimer);
+        const follow = () => { if (activeFile === 'project' && !hasUnappliedDraft) selectOnCanvas(target); };
+        if (performance.now() - clickedAt < 300) follow();
+        else followTimer = setTimeout(follow, FOLLOW_DELAY_MS);
     });
 
     editor.onFocusChange((focused) => {

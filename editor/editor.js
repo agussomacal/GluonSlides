@@ -1589,7 +1589,7 @@ export function renderEditor() {
 
     // the sidebar: the document type's (slides: thumbnails and sections, types/slides/editor/)
     const sidebar = document.getElementById('slides-thumb-list');
-    sidebar.innerHTML = '';
+    if (!pageHook('keepsSidebar')) sidebar.innerHTML = ''; // a type that updates it in place keeps it
     pageHook('renderSidebar', sidebar);
 
     renderCanvas();

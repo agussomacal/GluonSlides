@@ -1,5 +1,7 @@
 ## What's new in 0.6.2
 
+**Large talks are fast again.** On a 57-slide seminar with 40 plots and 28 figures, going to another slide took 4 to 7 seconds; it now takes a few hundredths of a second, and the talk opens about four times sooner. Only the thumbnails you can see are drawn, and one is drawn again only when what it shows changed; a plot is computed once and shared by the slide and its thumbnail; texts and formulas already typeset are reused; pictures are read in the background after the first slides show. Moving with the arrow keys keeps the current thumbnail in view, and in the source view the slide follows the cursor once it stops (holding an arrow key no longer redraws at every object it passes).
+
 **Sliders that start where you set them.** A slide's inputs (sliders, number boxes) start at their own value each time the slide is shown. Several sliders of one variable on different slides each keep their own start (the last one in the file used to win for all). The editor, the thumbnails, the exported HTML and its PDF all show each slide so; a value moved by hand carries on to the next slides that have no input of that name.
 
 **Plots follow sliders without blinking.** A heatmap no longer flashes empty while it redraws, and a plot is drawn again only when a variable it uses changes.

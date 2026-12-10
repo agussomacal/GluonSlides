@@ -11,7 +11,7 @@ import { fontStack } from './fonts.js';
 import { allVariables, startingVariables, inputStart, choiceOptions, colorKeyEntries } from './variables.js';
 import { dataTable } from './plotData.js';
 import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from './bibPages.js';
-import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage, buildStaticElement, exportElementMarkup } from './render.js';
+import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage, shownImage, buildStaticElement, exportElementMarkup } from './render.js';
 import { resolveInstance, withinMacro } from './macros.js';
 import { connectorExportSpec } from './connectors.js';
 import { backdropTone } from './backdrop.js';
@@ -39,7 +39,8 @@ function make(mode, p) {
             const pages = bibliographyPages({ ...el }, p);
             return { content: bibliographyPageContent({ ...el }, 0, p), more: Math.max(0, pages.length - 1) };
         },
-        image: (path) => projectImage(path, p),
+        // the editor draws pictures by a short blob: address; an export embeds them (core/render.js)
+        image: (path) => (mode === 'export' ? projectImage(path, p) : shownImage(path, p)),
         tone: (el) => backdropTone(el, p),
         data: (path) => dataTable(path, p),
         element: (child, className = 'group-child') => buildStaticElement(child, className, p),

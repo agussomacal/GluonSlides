@@ -12,7 +12,7 @@ import {
     serializeProject, deserializeProject,
     resetProjectState, DEFAULT_TEX_MACROS, applyProjectData, parseProjectContent,
 } from '../core/state.js';
-import { escapeHtml } from '../core/render.js';
+import { escapeHtml, forgetDrawnTexts, forgetShownImages } from '../core/render.js';
 import { setBibSource, CITATION_STYLES } from '../core/citations.js';
 import { clearFigureCache, hydrateFigures } from '../elements/figure/figure.js';
 import { renderEditor } from '../editor/editor.js';
@@ -28,6 +28,9 @@ import { editorOf, docEditors } from '../editor/docEditor.js';
 import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
 
 /** Macro definitions shaped like slides, so their figures load too. */
+/** Slides whose pictures are read before a project shows (the rest: in the background). */
+const FIRST_PICTURES_SLIDES = 8;
+
 function macroSlides() {
     return Object.values(state.macros || {}).map(m => ({ elements: m.children || [] }));
 }
@@ -196,6 +199,9 @@ function enterEditor() {
     // its variable files read now (not at the next look)
     resetLiveValues();
     syncVarFiles({ force: true });
+    // the previous project's pictures and texts, as the editor drew them, given up (core/render.js)
+    forgetShownImages();
+    forgetDrawnTexts();
     showView('editor-view');
     renderEditor();
     projectLoaded();
@@ -280,7 +286,9 @@ export async function openProjectByPath(path, content) {
             loadBibFromDisk(),
             loadImportedLibraries(), // element macros from e.g. macros.gl
         ]);
-        await hydrateFigures([...state.slides, ...(state.masters || []), ...macroSlides()], state.projectFolder);
+        // the pictures of the masters and the first slides before showing; the others in the background
+        await hydrateFigures([...state.slides, ...(state.masters || []), ...macroSlides()], state.projectFolder,
+            { now: [...(state.masters || []), ...macroSlides(), ...state.slides.slice(0, FIRST_PICTURES_SLIDES)] });
 
         addRecent(state.projectName, path, state.docType);
         enterEditor();

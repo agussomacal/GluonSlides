@@ -1330,7 +1330,41 @@ function evalSecond(layer, first, vars, ext, xr, spec, frozen) {
 }
 
 /** Third pass: layers over the x × y area (heatmap, contour, quiver). */
+// ---------- results kept: a drawing asks for the same ones several times ----------
+// (the ranges, then the plot; the canvas and its thumbnail; the slide
+// shown again): a script run or a grid computed again only when its
+// inputs changed. Both are pure: a script's draws are seeded.
+
+/** A map that forgets the oldest entries past `size`. */
+function keptResults(size) {
+    const map = new Map();
+    return (key, compute) => {
+        if (map.has(key)) {
+            const got = map.get(key);
+            map.delete(key); map.set(key, got); // used last: kept longest
+            return got;
+        }
+        const value = compute();
+        map.set(key, value);
+        if (map.size > size) map.delete(map.keys().next().value);
+        return value;
+    };
+}
+const keptGrids = keptResults(48);
+const keptScripts = keptResults(48);
+
+/** A key of `parts` (vars included: a value changed, another key), or null (can't be written: not kept). */
+function resultKey(parts) {
+    try { return JSON.stringify(parts); } catch (e) { return null; }
+}
+
 function evalGrid(layer, vars, xr, yr, L) {
+    if (layer.arrowsData || layer.gridData) return computeGrid(layer, vars, xr, yr, L); // given: nothing to compute
+    const key = resultKey([layer, vars, xr, yr, L.w, L.h]);
+    return key === null ? computeGrid(layer, vars, xr, yr, L) : keptGrids(key, () => computeGrid(layer, vars, xr, yr, L));
+}
+
+function computeGrid(layer, vars, xr, yr, L) {
     // computed by a script: the values on a grid over `extent`, or the arrows
     if (layer.arrowsData) {
         const n = layer.arrowsData.length;
@@ -1485,7 +1519,7 @@ function evaluatePlot(spec0, vars, frozen = null, { allGroups = false } = {}) {
     layers.forEach((layer, i) => {
         if (!GRID_KINDS.has(layer.kind) || results[i].hidden || results[i].error) return;
         try {
-            const r = evalGrid(layer, vars, xr, yr, L);
+            const r = { ...evalGrid(layer, vars, xr, yr, L) }; // kept: its own zr below
             results[i] = r;
             if (layer.kind !== 'quiver') {
                 const zr = [isSet(layer.zmin) ? Number(layer.zmin) : (frozen && frozen.z && frozen.z[i] ? frozen.z[i][0] : r.lo),
@@ -1527,7 +1561,9 @@ export function isScriptLanguage(name) {
 export function expandPlot(spec, vars) {
     if (!spec || spec.script === undefined || !SCRIPT_LANGUAGES[spec.lang]) return expandGroups(spec, vars);
     try {
-        const { layers, settings } = SCRIPT_LANGUAGES[spec.lang](spec.script, vars || {});
+        const run = () => SCRIPT_LANGUAGES[spec.lang](spec.script, vars || {});
+        const key = resultKey([spec.lang, spec.script, vars || {}]);
+        const { layers, settings } = key === null ? run() : keptScripts(key, run);
         const set = Object.fromEntries(Object.entries(settings || {}).filter(([, v]) => v !== undefined && v !== null));
         return expandGroups({ ...spec, ...set, layers }, vars);
     } catch (e) {

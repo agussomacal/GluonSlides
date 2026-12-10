@@ -52,6 +52,7 @@ registerDocEditor('slides', {
         if (input) input.placeholder = 'Slide Title';
         renderSidebar(list);
     },
+    keepsSidebar: () => true, // renderSidebar updates it in place (slideList.js)
     refreshCurrentPage: updateThumbnailLive,
     selectionChanged: updateSlideThumbSelectionUI,
     fitSidebar: fitThumbnails,

@@ -5,28 +5,17 @@
 // between them. A part of the slides type's editor (index.js).
 // ============================================================
 
-import { contextForSlide, withSlideContext } from '../../../core/fields.js';
-import { masterFor } from '../../../core/masters.js';
-import { buildStaticElement, escapeHtml } from '../../../core/render.js';
+import { escapeHtml } from '../../../core/render.js';
 import { allocateSlideId, state } from '../../../core/state.js';
 import { flashSaveIndicator, markDirty } from '../../../editor-core/saving.js';
 import { getSelectedElementIndices, getSelectedSlideIndices, isEditingMaster, session, setEditingGroup, setSelectedElementIndices, setSelectedSlideIndices } from '../../../editor-core/session.js';
 import { renderEditor } from '../../../editor/editor.js';
 import { layoutForNewSlide } from './layouts.js';
+import { beginThumbnails, drawThumbScaler, rememberThumbnail, unwatchThumbnail, watchThumbnail } from './thumbCache.js';
 import { slideTitle, setSlideTitle, slideSkipped, sectionTitle, nameTranslated } from '../../../core/versionTexts.js';
 const SLIDE_DRAG_THRESHOLD_PX = 5;
 
 // ---------- Thumbnails ----------
-
-function buildThumbElement(el) {
-    return buildStaticElement(el, 'thumb-element');
-}
-
-/** What a slide's thumbnail draws: its master's elements, then its own. */
-function thumbElementsOf(slide) {
-    const master = masterFor(slide);
-    return [...(master ? master.elements : []), ...(slide ? slide.elements : [])];
-}
 
 export function updateThumbnailLive() {
     if (isEditingMaster()) return; // the slides' thumbnails update when leaving the master
@@ -34,12 +23,9 @@ export function updateThumbnailLive() {
     if (!activeContainer) return;
     const scaler = activeContainer.querySelector('.thumb-canvas-scaler');
     if (!scaler) return;
-
-    scaler.innerHTML = '';
     const slide = state.slides[session.currentSlideIndex];
-    withSlideContext(contextForSlide(session.currentSlideIndex), () => {
-        thumbElementsOf(slide).forEach(el => scaler.appendChild(buildThumbElement(el)));
-    });
+    drawThumbScaler(slide, session.currentSlideIndex, scaler);
+    rememberThumbnail(slide, session.currentSlideIndex, scaler); // kept (thumbCache.js)
 }
 
 export function updateSlideTitleInput() {
@@ -57,7 +43,7 @@ function updateThumbLabels() {
         const slide = state.slides[idx];
         const labelRow = container.querySelector('.thumb-label-row');
         if (slide && labelRow) {
-            labelRow.innerHTML = labelHtml(slide, idx);
+            labelRow.innerHTML = labelRow.dataset.html = labelHtml(slide, idx);
         }
     });
 }
@@ -77,11 +63,23 @@ export function renameCurrentSlide(value) {
 }
 
 
-/** Each thumbnail's content scaled to the thumbnail's width (any slide size). */
-export function fitThumbnails() {
-    const thumb = document.querySelector('#slides-thumb-list .slide-thumb');
-    if (!thumb || !thumb.clientWidth) return;
-    document.getElementById('slides-thumb-list').style.setProperty('--thumb-scale', String(thumb.clientWidth / state.slideWidth));
+let thumbWidth = 0; // the thumbnails' width, measured when the sidebar's size changes
+
+/**
+ * Each thumbnail's content scaled to the thumbnail's width (any slide
+ * size). `measured`: the width last measured, not measured again (reading
+ * it right after the sidebar is rebuilt lays out every thumbnail); the
+ * sidebar's resize observer (editor.js watchSizes) measures it again.
+ */
+export function fitThumbnails(measured = false) {
+    const list = document.getElementById('slides-thumb-list');
+    if (!list) return;
+    if (!measured || !thumbWidth) {
+        const thumb = list.querySelector('.slide-thumb');
+        if (!thumb || !thumb.clientWidth) return;
+        thumbWidth = thumb.clientWidth;
+    }
+    list.style.setProperty('--thumb-scale', String(thumbWidth / state.slideWidth));
 }
 
 
@@ -161,9 +159,12 @@ function reorderSlides(movingIndices, targetIndex, placeAfter) {
     return true;
 }
 
-function attachSlideDragReorder(container, idx, thumbList) {
+function attachSlideDragReorder(container, thumbList) {
     container.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
+        // the container is kept between renders: its slide's index is where it is now
+        const idx = [...thumbList.querySelectorAll('.thumb-container')].indexOf(container);
+        if (idx < 0) return;
         const multiToggle = e.ctrlKey || e.metaKey;
         const startX = e.clientX;
         const startY = e.clientY;
@@ -265,19 +266,26 @@ function attachSlideDragReorder(container, idx, thumbList) {
 
 const collapsedSections = new Set(); // UI only, not saved
 
+const headers = new Map(); // what a header shows -> the header, kept between renders
+
 function sectionHeader(name, firstIndex) {
-    const header = document.createElement('div');
-    header.className = `thumb-section${collapsedSections.has(name) ? ' collapsed' : ''}`;
-    header.dataset.section = name;
+    const className = `thumb-section${collapsedSections.has(name) ? ' collapsed' : ''}`;
     let count = 0;
     for (let i = firstIndex; i < state.slides.length && state.slides[i].section === name; i++) count++;
-    header.innerHTML = `<span class="thumb-section-caret">▾</span><span class="thumb-section-name">${escapeHtml(sectionTitle(firstIndex) || name)}</span><span class="thumb-section-count">${count}</span>`;
+    const html = `<span class="thumb-section-caret">▾</span><span class="thumb-section-name">${escapeHtml(sectionTitle(firstIndex) || name)}</span><span class="thumb-section-count">${count}</span>`;
+    const key = `${name}\n${className}\n${html}`;
+    if (headers.has(key)) return headers.get(key);
+    const header = document.createElement('div');
+    header.className = className;
+    header.dataset.section = name;
+    header.innerHTML = html;
     header.title = 'Click to fold or unfold this section';
     header.addEventListener('click', () => {
         if (collapsedSections.has(name)) collapsedSections.delete(name);
         else collapsedSections.add(name);
         renderEditor();
     });
+    headers.set(key, header);
     return header;
 }
 
@@ -330,11 +338,27 @@ export function selectSlide(index) {
     renderEditor();
 }
 
+/**
+ * The current slide's thumbnail scrolled into the sidebar's view, if it is
+ * not there (moving with the arrow keys): the sidebar scrolls only as far as
+ * needed; scrolled by hand, it stays until the next move.
+ */
+export function revealCurrentThumbnail() {
+    const list = document.getElementById('slides-thumb-list');
+    const node = list && list.querySelector('.thumb-container.active');
+    if (!node) return;
+    const l = list.getBoundingClientRect();
+    const r = node.getBoundingClientRect();
+    if (r.top < l.top) list.scrollTop -= l.top - r.top;
+    else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom;
+}
+
 export function navigateSlideByArrow(delta) {
     if (!Array.isArray(state.slides) || state.slides.length === 0) return false;
     const nextIdx = Math.max(0, Math.min(state.slides.length - 1, session.currentSlideIndex + delta));
     if (nextIdx === session.currentSlideIndex) return true;
     selectSlide(nextIdx);
+    revealCurrentThumbnail();
     return true;
 }
 
@@ -369,6 +393,7 @@ export function extendSlideSelectionByArrow(delta) {
     setSelectedSlideIndices(merged);
     setSelectedElementIndices([], null);
     renderEditor();
+    revealCurrentThumbnail();
     return true;
 }
 
@@ -402,52 +427,81 @@ export function deleteSelectedSlides(showFlash = true) {
 }
 
 
-/** The sidebar (editor/docEditor.js renderSidebar): the slides' thumbnails, their sections, "Add slide". */
+const containers = new Map(); // slide id -> its thumbnail's container, kept between renders
+let addThumb = null;
+
+/** A slide's container in the sidebar: its label above its thumbnail. */
+function thumbContainer(slide, thumbList) {
+    let container = containers.get(slide.id);
+    if (container) return container;
+    container = document.createElement('div');
+    container.dataset.slideId = String(slide.id);
+    attachSlideDragReorder(container, thumbList);
+    const labelRow = document.createElement('div');
+    labelRow.className = 'thumb-label-row';
+    const thumb = document.createElement('div');
+    thumb.className = 'slide-thumb';
+    container.appendChild(labelRow);
+    container.appendChild(thumb);
+    containers.set(slide.id, container);
+    watchThumbnail(container, thumbList); // drawn when in view (thumbCache.js)
+    return container;
+}
+
+/**
+ * The sidebar (editor/docEditor.js renderSidebar): the slides' thumbnails,
+ * their sections, "Add slide". Updated in place: the nodes are kept (and
+ * the thumbnails, thumbCache.js), moved only when the order changed, so
+ * that a render does not lay the whole sidebar out again.
+ */
 export function renderSidebar(thumbList) {
     updateSlideTitleInput();
 
     const selectedSlideSet = new Set(getSelectedSlideIndices());
+    const thumbs = beginThumbnails();
+    const current = state.slides[session.currentSlideIndex];
+    if (current) thumbs.scalerFor(current, session.currentSlideIndex, true); // the current slide's first
 
+    const nodes = [];
     state.slides.forEach((slide, idx) => {
         const section = slide.section || '';
         if (section && section !== (idx > 0 ? (state.slides[idx - 1].section || '') : '')) {
-            thumbList.appendChild(sectionHeader(section, idx));
+            nodes.push(sectionHeader(section, idx));
         }
-        const container = document.createElement('div');
-        container.className = `thumb-container ${idx === session.currentSlideIndex ? 'active' : ''} ${selectedSlideSet.has(idx) ? 'selected' : ''}`;
-        container.dataset.slideId = String(slide.id);
-        if (section && collapsedSections.has(section)) container.classList.add('in-collapsed-section');
-        attachSlideDragReorder(container, idx, thumbList);
-
-        const labelRow = document.createElement('div');
-        labelRow.className = 'thumb-label-row';
-        labelRow.innerHTML = labelHtml(slide, idx);
-        // skipped in the version shown (hidden:yes): greyed
-        if (slideSkipped(slide)) { container.classList.add('version-skipped'); container.title = 'Not in the version shown (hidden:yes)'; }
-
-        const thumb = document.createElement('div');
-        thumb.className = 'slide-thumb';
-
-        const scaler = document.createElement('div');
-        scaler.className = 'thumb-canvas-scaler';
-
-        // Fields (\slidenumber ...) show this slide's values.
-        withSlideContext(contextForSlide(idx), () => thumbElementsOf(slide).forEach(el => {
-            scaler.appendChild(buildThumbElement(el));
-        }));
-
-        thumb.appendChild(scaler);
-        container.appendChild(labelRow);
-        container.appendChild(thumb);
-        thumbList.appendChild(container);
+        const container = thumbContainer(slide, thumbList);
+        const skipped = slideSkipped(slide); // in the version shown (hidden:yes): greyed
+        const className = ['thumb-container', idx === session.currentSlideIndex && 'active', selectedSlideSet.has(idx) && 'selected',
+            section && collapsedSections.has(section) && 'in-collapsed-section', skipped && 'version-skipped'].filter(Boolean).join(' ');
+        if (container.className !== className) container.className = className;
+        if (skipped) container.title = 'Not in the version shown (hidden:yes)'; else container.removeAttribute('title');
+        const [labelRow, thumb] = container.children;
+        const label = labelHtml(slide, idx);
+        if (labelRow.dataset.html !== label) { labelRow.innerHTML = label; labelRow.dataset.html = label; }
+        // kept from the last render unless it changed (thumbCache.js)
+        const scaler = thumbs.scalerFor(slide, idx);
+        if (thumb.firstChild !== scaler || thumb.childNodes.length !== 1) thumb.replaceChildren(scaler);
+        nodes.push(container);
     });
 
-    const addThumb = document.createElement('div');
-    addThumb.className = 'slide-thumb-add';
-    addThumb.onclick = () => addSlide();
-    addThumb.innerHTML = `
+    if (!addThumb) {
+        addThumb = document.createElement('div');
+        addThumb.className = 'slide-thumb-add';
+        addThumb.onclick = () => addSlide();
+        addThumb.innerHTML = `
         <span style="font-size: 16px; font-weight: bold;">+</span>
         <span>Add Slide</span>`;
-    thumbList.appendChild(addThumb);
-    fitThumbnails();
+    }
+    nodes.push(addThumb);
+
+    // in order, moving only what is not in its place
+    nodes.forEach((node, i) => { if (thumbList.children[i] !== node) thumbList.insertBefore(node, thumbList.children[i] || null); });
+    while (thumbList.children.length > nodes.length) thumbList.lastElementChild.remove();
+    // slides and headers gone: forgotten
+    const ids = new Set(state.slides.map(sl => sl.id));
+    [...containers].forEach(([id, node]) => { if (!ids.has(id)) { unwatchThumbnail(node); containers.delete(id); } });
+    const shown = new Set(nodes);
+    [...headers].forEach(([key, node]) => { if (!shown.has(node)) headers.delete(key); });
+
+    thumbs.done();
+    fitThumbnails(true);
 }

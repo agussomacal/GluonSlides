@@ -8,6 +8,9 @@
 // Every part is optional:
 //   renderSidebar(list)        the sidebar's content (slides: thumbnails,
 //                              sections, "Add slide"); list is emptied
+//   keepsSidebar()             true: the list is not emptied, renderSidebar
+//                              updates it in place (slides: a large talk's
+//                              thumbnails are not laid out again)
 //   refreshCurrentPage()       after an edit on the canvas: its preview
 //                              in the sidebar redrawn
 //   selectionChanged()         the selection changed without a redraw

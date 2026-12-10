@@ -15,7 +15,7 @@ import { refreshLinkedFigures } from '../../core/linkedFiles.js';
 import { state, pyApi, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { FigureLang } from './figure.lang.js';
-import { escapeHtml, setImageResolver, setImageSource } from '../../core/render.js';
+import { escapeHtml, setImageResolver, setImageSource, setPicturesReader } from '../../core/render.js';
 import { MD_IMAGE_RE, markdownTexts } from '../../core/draw.js';
 import { FigureRender } from './figure.render.js';
 import { busy, placeholder } from '../host.js';
@@ -105,48 +105,99 @@ function absoluteLocalPath(localPath) {
     return localPath;
 }
 
-/**
- * Loads image data for every figure in `slides` that is not cached yet.
- * Also migrates a legacy in-object `el.src` into the cache.
- */
-export async function hydrateFigures(slides, projectFolder) {
-    if (!Array.isArray(slides)) return;
-    const api = pyApi();
-    const pending = new Map();
+// The project's pictures, read from its folder: the ones of the first
+// slides before the editor shows (hydrateFigures `now`), the others in the
+// background, and any drawn before it came asked for at once
+// (figureOnDemand). Exports read the missing ones first (core/render.js allPicturesRead).
 
+let generation = 0; // the cache became another project's: what was being read is dropped
+const inFlight = new Map(); // path -> its reading
+
+/** Reads picture `key` into the cache (once at a time); the raw path when it can't be read. */
+function loadFigure(key, projectFolder) {
+    if (inFlight.has(key)) return inFlight.get(key);
+    const api = pyApi();
+    const gen = generation;
+    const reading = (async () => {
+        try {
+            const res = api && typeof api.load_figure_data_uri === 'function'
+                ? await api.load_figure_data_uri(projectFolder || '', key)
+                : null;
+            // Fall back to the raw path (works for URLs / browser preview).
+            if (gen === generation) figureSources.set(key, res && res.success && res.data_uri ? res.data_uri : key);
+        } catch (err) {
+            console.warn('Could not load figure:', key, err);
+        } finally {
+            inFlight.delete(key);
+        }
+    })();
+    inFlight.set(key, reading);
+    return reading;
+}
+
+/** The pictures `slides` use that are not read yet (legacy in-object `el.src` moved into the cache). */
+function picturesToRead(slides) {
+    const pending = new Set();
     for (const slide of slides) {
         forEachElementDeep(slide.elements, (el) => {
             // Markdown images in text, columns and table cells
             for (const text of markdownTexts(el)) {
                 for (const m of String(text).matchAll(MD_IMAGE_RE)) {
                     const path = decodeURIComponent(m[1]);
-                    if (!/^(data:|https?:|blob:|\/)/i.test(path) && !figureSources.has(path)) pending.set(path, path);
+                    if (!/^(data:|https?:|blob:|\/)/i.test(path) && !figureSources.has(path)) pending.add(path);
                 }
             }
             if (el.type !== 'figure') return;
-            if (el.fileDark && !/^gluon:/.test(el.fileDark) && !figureSources.has(el.fileDark)) pending.set(el.fileDark, el.fileDark);
+            if (el.fileDark && !/^gluon:/.test(el.fileDark) && !figureSources.has(el.fileDark)) pending.add(el.fileDark);
             const key = figureKey(el);
             if (/^gluon:/.test(key)) return; // the app's own images (core/builtinMacros.js): nothing to load
             if (typeof el.src === 'string' && el.src) {
                 if (key && !figureSources.has(key)) figureSources.set(key, el.src);
                 delete el.src;
             }
-            if (key && !figureSources.has(key)) pending.set(key, key);
+            if (key && !figureSources.has(key)) pending.add(key);
         });
     }
-
-    await Promise.all([...pending.keys()].map(async (key) => {
-        try {
-            const res = api && typeof api.load_figure_data_uri === 'function'
-                ? await api.load_figure_data_uri(projectFolder || '', key)
-                : null;
-            // Fall back to the raw path (works for URLs / browser preview).
-            figureSources.set(key, res && res.success && res.data_uri ? res.data_uri : key);
-        } catch (err) {
-            console.warn('Could not load figure:', key, err);
-        }
-    }));
+    return pending;
 }
+
+/**
+ * Loads image data for every figure in `slides` that is not cached yet.
+ * `now` (some of them: the first slides, the masters): only theirs
+ * waited for, the others read in the background (a redraw when all came).
+ */
+export async function hydrateFigures(slides, projectFolder, { now = null } = {}) {
+    if (!Array.isArray(slides)) return;
+    const pending = [...picturesToRead(slides)];
+    if (!now) {
+        await Promise.all(pending.map(key => loadFigure(key, projectFolder)));
+        return;
+    }
+    const needed = new Set(pending.filter(key => picturesToRead(now).has(key)));
+    await Promise.all([...needed].map(key => loadFigure(key, projectFolder)));
+    const rest = pending.filter(key => !needed.has(key));
+    if (!rest.length) return;
+    const gen = generation;
+    Promise.all(rest.map(key => loadFigure(key, projectFolder))).then(() => {
+        if (gen === generation) notifyFullRender();
+    });
+}
+
+/** Every picture of the open project read (an export embeds them all): the ones still missing read now. */
+function readAllPictures() {
+    const macros = Object.values(state.macros || {}).map(m => ({ elements: m.children || [] }));
+    return hydrateFigures([...(state.slides || []), ...(state.masters || []), ...macros], state.projectFolder);
+}
+setPicturesReader(readAllPictures);
+
+/** A picture drawn before it was read: asked for now ('' meanwhile; a redraw when it comes). */
+function figureOnDemand(path) {
+    if (!path || /^(gluon:|data:|https?:|blob:)/i.test(path) || inFlight.has(path)) return '';
+    const gen = generation;
+    loadFigure(path, state.projectFolder).then(() => { if (gen === generation && figureSources.has(path)) notifyFullRender(); });
+    return '';
+}
+
 
 // ---------- Linked figures: follow the original file ----------
 
@@ -305,15 +356,17 @@ function markdownImage(path) {
     return null;
 }
 setImageResolver(markdownImage);
-setImageSource((path) => figureSources.get(path) || ''); // what drawing sees (core/draw.js rx.image)
+setImageSource((path) => figureSources.get(path) || figureOnDemand(path)); // what drawing sees (core/draw.js rx.image)
 
 /** Drops cached image data (e.g. when switching projects). */
 export function clearFigureCache() {
+    generation += 1;
     figureSources.clear();
 }
 
 /** The figure images of the project being left for another tab (ui/tabs.js). */
 export function takeFigureCache() {
+    generation += 1;
     const kept = new Map(figureSources);
     figureSources.clear();
     return kept;
@@ -321,6 +374,7 @@ export function takeFigureCache() {
 
 /** Puts back the images of a tab's project. */
 export function putFigureCache(kept) {
+    generation += 1;
     figureSources.clear();
     (kept || new Map()).forEach((v, k) => figureSources.set(k, v));
 }

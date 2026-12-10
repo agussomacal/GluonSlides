@@ -11,6 +11,7 @@
 import { markdownCss } from '../core/markdownStyle.js';
 import { updateAllConnectors } from '../core/connectors.js';
 import { state } from '../core/state.js';
+import { allPicturesRead } from '../core/render.js';
 import { exportFontCss } from '../core/fonts.js';
 import { startingVariables } from '../core/variables.js';
 import { palette, resolveColor, COLOR_KEYS } from '../core/colors.js';
@@ -201,6 +202,7 @@ syncAnimations();
  * of project `p` (the open one by default: any project object, opened or not, see core/state.js).
  */
 export async function getExportHtmlString({ startSlide = 0, startAt = null, startStep = 1, localAssets = false, mode = 'audience', notes = true, site = null, versions = null, versionStart = null, presenting = false } = {}, p = state) {
+    if (p === state) await allPicturesRead(); // read in the background after opening: all embedded (core/render.js)
     updateAllConnectors(p); // attached lines where their shapes are
     let katexCss = await embedKatexFonts(await fetchText('libs/katex.min.css', 'KaTeX CSS'));
     katexCss = katexCss.replace(/url\((?!["']?(?:data:|https?:))/g, `url(${localAssets ? 'libs/' : KATEX_CDN}`);
