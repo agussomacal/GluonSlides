@@ -150,7 +150,7 @@ function overlays(el, spec0, rx) {
                 ? `<line x1="0" y1="${fs * 0.3}" x2="${fs * 1.6}" y2="${fs * 0.3}" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`
                 : style === 'dot' ? `<circle cx="${fs * 0.8}" cy="${fs * 0.3}" r="${fs * 0.22}" fill="${c}"/>`
                     : `<rect x="${fs * 0.2}" y="0" width="${fs * 1.2}" height="${fs * 0.6}" fill="${c}" fill-opacity="${Number(l.opacity) || (l.kind === 'fill' ? 0.3 : 0.6)}"/>`;
-            return `<div data-gl-legend-layer="${l.index}" style="display:${shown[l.index] === false ? 'none' : 'flex'}; align-items:center; gap:${fs * 0.4}px;"><svg width="${fs * 1.6}" height="${fs * 0.6}">${swatch}</svg><span>${md(l.label)}</span></div>`;
+            return `<div data-gl-legend-layer="${l.index}" style="display:${shown[l.index] === false ? 'none' : 'flex'}; align-items:center; gap:${fs * 0.4}px;"><svg width="${fs * 1.6}" height="${fs * 0.6}">${swatch}</svg><span>${md(l.label).replace(/^\s*<p>([\s\S]*)<\/p>\s*$/, '$1')}</span></div>`;
         }).join('');
         const none = labelled.every(l => shown[l.index] === false);
         html += `<div class="gl-plot-legend" style="${none ? 'display:none; ' : ''}position:absolute; right:${L.right + fs * 0.5}px; top:${L.top + fs * 0.4}px; padding:${fs * 0.2}px ${fs * 0.4}px; background:rgba(255,255,255,0.75); border-radius:${fs * 0.2}px; ${font} font-size:${fs * 0.8}px;">${rows}</div>`;

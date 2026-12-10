@@ -1,11 +1,13 @@
-## What's new in 0.6.1
+## What's new in 0.6.2
 
-**New objects where you want them.** The toolbar and the search box (Ctrl+K) put a new object in the middle of what you are looking at, free to drag where it goes (on a long page it no longer lands far below, out of sight). Or **right-click → ＋ Add here**: choose a kind, then what to add, or search for it, and it appears where you clicked; clicked inside a glue, it hangs from that glue.
+**Sliders that start where you set them.** A slide's inputs (sliders, number boxes) start at their own value each time the slide is shown. Several sliders of one variable on different slides each keep their own start (the last one in the file used to win for all). The editor, the thumbnails, the exported HTML and its PDF all show each slide so; a value moved by hand carries on to the next slides that have no input of that name.
 
-**Objects hidden under others.** Right-click where objects overlap and the menu ends with **Select**: every object under the pointer, the top one first (a scrollable list when there are many). Or select an object and press **Tab** / **Shift+Tab** to go to the next / previous one, even one hidden completely.
+**Plots follow sliders without blinking.** A heatmap no longer flashes empty while it redraws, and a plot is drawn again only when a variable it uses changes.
 
-- **Powered by GluonSlides**: a built-in macro in every project's Macros menu (the icon and name, linked to the project's page, black or white by what is behind it). A new presentation starts with it in the middle of its second slide, after a blank first one: delete it or move it to the end. A new page or site shows it small under the exported page, like a footnote (Project settings → Presentation to turn it off).
-- Fixes: the format bar over selected words (bold, colours…) closes with Esc or a click elsewhere; it could stay on screen until the app was closed.
+- A slider's or number box's step size is now `increment:`, and `step:` is the click it appears at, as for any other object (older files with only `step:` still work).
+- A connector's own visible condition hides it even while the objects it joins are shown.
+- A script plot's title follows the variables; axis limits given the wrong way round are swapped, with a note.
+- Plot legends: a label no longer carries paragraph margins, so the rows of a legend sit close together.
 
 Everything new in 0.6.0 (pages and sites, one file in several versions and languages, links and buttons, the search box…) is described on [its release page](https://github.com/agussomacal/GluonSlides/releases/tag/v0.6.0).
 
