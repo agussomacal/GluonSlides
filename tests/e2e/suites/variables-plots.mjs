@@ -95,11 +95,12 @@ check('`\\var{n}` in inline code stays as written', text.text.includes('code \\v
 const plot = await app(() => {
     const p = document.querySelector('#slide-canvas [data-element-id="4"]');
     const paths = [...p.querySelectorAll('svg.gl-plot-svg svg.gl-plot-area path')].map(x => x.getAttribute('d'));
-    return { paths, legend: p.querySelector('.gl-plot-legend .katex-html')?.textContent || '', label: !!p.querySelector('.gl-plot-label .katex'), err: p.querySelector('svg text[fill="#dc2626"], g[fill="#dc2626"] text')?.textContent || '' };
+    return { paths, legend: p.querySelector('.gl-plot-legend .katex-html')?.textContent || '', legendP: !!p.querySelector('.gl-plot-legend p'), label: !!p.querySelector('.gl-plot-label .katex'), err: p.querySelector('svg text[fill="#dc2626"], g[fill="#dc2626"] text')?.textContent || '' };
 });
 check('the plot draws both curves', plot.paths.length === 2 && plot.paths.every(d => d.length > 200), JSON.stringify(plot.paths.map(d => d.length)));
 check('…the same curve in python and latex at mu = 0', plot.paths[0] === plot.paths[1]);
 check('…legend and axis label with math', !plot.legend.includes('mathcal') && plot.legend.includes('μ') && plot.label, plot.legend);
+check('…legend rows without paragraph margins (no <p> around a label)', !plot.legendP);
 check('…no error', !plot.err, plot.err);
 
 await page.screenshot({ path: 'tests/e2e/output/plots-editor.png' });
