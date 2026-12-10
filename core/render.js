@@ -86,6 +86,66 @@ export function projectImage(path, p = state) {
     return imageSource(path) || '';
 }
 
+// ---------- Pictures shown in the editor: by a short address ----------
+// A picture is kept as a data URI (the whole file written out, what
+// exports embed). Drawn in the editor, that string of megabytes would be
+// copied into the page at every drawing: there it is turned once into a
+// blob (the bytes, held by the browser) and drawn by its blob: address.
+
+const shownImages = new Map(); // path -> { data, url }
+
+/** The data URI's bytes as a blob: address (null: not a data URI it can read). */
+function blobUrl(dataUri) {
+    const m = /^data:([^;,]*)(;base64)?,/.exec(dataUri);
+    if (!m || typeof URL === 'undefined' || !URL.createObjectURL) return null;
+    try {
+        const body = dataUri.slice(m[0].length);
+        let bytes;
+        if (m[2]) {
+            const bin = atob(body);
+            bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        } else {
+            bytes = new TextEncoder().encode(decodeURIComponent(body));
+        }
+        return URL.createObjectURL(new Blob([bytes], { type: m[1] || 'application/octet-stream' }));
+    } catch (e) {
+        return null;
+    }
+}
+
+/** A project image as the editor draws it (canvas, thumbnails): its blob: address; exports use projectImage. */
+export function shownImage(path, p = state) {
+    if (builtinImage(path)) return builtinImage(path); // the app's own (small): as they are
+    const src = projectImage(path, p);
+    if (p !== state || !src.startsWith('data:')) return src;
+    const got = shownImages.get(path);
+    if (got && got.data === src) return got.url;
+    if (got) URL.revokeObjectURL(got.url); // the picture changed
+    const url = blobUrl(src);
+    if (!url) return src;
+    shownImages.set(path, { data: src, url });
+    return url;
+}
+
+// Pictures are read in the background after opening: an export reads the
+// missing ones first (the figure module gives the reader).
+let picturesReader = async () => {};
+export function setPicturesReader(fn) {
+    picturesReader = fn;
+}
+/** Every picture of the open project read (before an export embeds them). */
+export function allPicturesRead() {
+    return Promise.resolve(picturesReader()).catch(() => {});
+}
+
+/** The blob: addresses given up (another project opened). */
+export function forgetShownImages() {
+    shownImages.forEach(({ url }) => URL.revokeObjectURL(url));
+    shownImages.clear();
+}
+if (typeof document !== 'undefined') document.addEventListener('project-switched', forgetShownImages);
+
 function resolveImages(root, p) {
     const resolver = p === state ? imageResolver : (path) => (p.images && p.images.get(path)) || null;
     if (!resolver) return;
@@ -97,6 +157,37 @@ function resolveImages(root, p) {
         else img.removeAttribute('src');
         img.classList.add('md-image');
     });
+}
+
+// ---------- Texts drawn, kept ----------
+// Markdown, sanitizing and KaTeX are the cost of drawing a text: the HTML
+// of a text is kept, keyed by the text once its fields, variables and
+// citations are filled in (two identical texts share it: the same HTML,
+// each box its own copy) and by what else changes it (macros, colours).
+// A text with an image not loaded yet is not kept.
+
+const TEXTS_KEPT = 4000;
+const keptTexts = new WeakMap(); // project -> Map(key -> html)
+const settingsSeen = new WeakMap(); // project -> { parts, key }
+
+/** What, besides its text, a text's HTML depends on (cheap: compared by identity first). */
+function textSettingsKey(p) {
+    const parts = [p.rawTexMacros, p.projectMacros, p.palette, p.theme, p.isDarkMode];
+    const seen = settingsSeen.get(p);
+    if (seen && seen.parts.every((v, i) => v === parts[i])) return seen.key;
+    let key;
+    try { key = JSON.stringify(parts); } catch (e) { key = String(Math.random()); }
+    settingsSeen.set(p, { parts, key });
+    return key;
+}
+
+/** Forgets the texts kept (images or data arrived: their HTML may change). */
+export function forgetDrawnTexts(p = state) {
+    keptTexts.delete(p);
+}
+if (typeof document !== 'undefined') {
+    document.addEventListener('slide-content-changed', () => forgetDrawnTexts());
+    document.addEventListener('project-switched', () => forgetDrawnTexts());
 }
 
 export function renderMarkdownAndKatex(element, rawText, p = state) {
@@ -112,7 +203,19 @@ export function renderMarkdownAndKatex(element, rawText, p = state) {
         console.error('Citation resolution error:', e);
         processed = code.text;
     }
+    let kept = keptTexts.get(p);
+    if (!kept) keptTexts.set(p, kept = new Map());
+    const key = `${textSettingsKey(p)}\u0000${processed}\u0000${code.text === rawText ? '' : rawText}`;
+    const got = kept.get(key);
+    if (got !== undefined) { element.innerHTML = got; return; }
+    drawText(element, code, processed, p);
+    // the libraries not loaded yet, or an image still loading: drawn again later, not kept as it is
+    if (!window.renderMathInElement || !window.marked || element.querySelector('img.md-image:not([src])')) return;
+    kept.set(key, element.innerHTML);
+    if (kept.size > TEXTS_KEPT) kept.delete(kept.keys().next().value);
+}
 
+function drawText(element, code, processed, p) {
     const { text: withoutMath, pieces } = protectMath(processed || '');
     // \textcolor{red}{...}, \textbf{...}, your text macros (core/textCommands.js)
     let source = withoutMath;

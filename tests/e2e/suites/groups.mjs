@@ -146,7 +146,7 @@ await page.evaluate((id) => {
     const line = cm.getValue().split('\n').findIndex(l => l.startsWith(`\t.element.text id:${id} `));
     cm.focus(); cm.setCursor({ line, ch: 3 });
 }, childId);
-await page.waitForTimeout(150);
+await page.waitForTimeout(400 /* the canvas follows the resting cursor (FOLLOW_DELAY_MS) */);
 st = await S();
 check('caret on child line enters its group', st.editing === st.els.find(e => e.type === 'group').id && st.sel.length === 1, `editing=${st.editing}`);
 await page.click('[data-action="close"]');
