@@ -1,5 +1,5 @@
 // The editor's drawing caches (core/caches.js): thumbnails kept, typeset
-// texts kept, pictures drawn by a blob: address; the switch that turns
+// texts kept, plots kept, pictures drawn by a blob: address; the switch that turns
 // them off (Ctrl+K "Draw without caches"), remembered. What invalidates
 // them (core/events.js), and another project closing the source view.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
@@ -89,6 +89,38 @@ await app(async () => { const c = await import('/core/caches.js'); c.setCachesOn
 await page.waitForTimeout(300);
 l = await look();
 check('on again: the blob: address back, the switch forgotten', l.src.startsWith('blob:') && await app(() => localStorage.getItem('gluon.noCaches')) === null);
+
+// a plot's drawing kept (core/liveEngine.js): the same SVG for the same
+// settings and values; another one when any of them, or a theme colour, changed
+const plots = await app(async () => {
+    const E = await import('/core/liveEngine.js');
+    const { syncThemeColors } = await import('/core/bindings.js');
+    const { setPalette, palette } = await import('/core/colors.js');
+    const spec = { width: 400, height: 300, lang: 'python', layers: [{ kind: 'curve', code: 'y = a*x**2', lang: 'python', color: '=palette(0)' }] };
+    const one = E.plotSvg(spec, { a: 1 });
+    const same = E.plotSvg(JSON.parse(JSON.stringify(spec)), { a: 1 }) === one;
+    const value = E.plotSvg(spec, { a: 2 }) !== one;
+    const setting = E.plotSvg({ ...spec, layers: [{ ...spec.layers[0], code: 'y = a*x**3' }] }, { a: 1 }) !== one;
+    const nan = E.plotSvg(spec, { a: NaN }) !== E.plotSvg(spec, { a: null });
+    const before = palette().map(e => ({ ...e }));
+    setPalette(before.map((e, i) => (i === 0 ? { ...e, color: '#123456' } : e)));
+    syncThemeColors();
+    const theme = E.plotSvg(spec, { a: 1 });
+    setPalette(before);
+    syncThemeColors();
+    const ranges = E.autoRanges(spec, { a: 1 });
+    const x0 = ranges.x[0];
+    try { ranges.x[0] = 99; } catch (e) { /* frozen */ }
+    const frozen = E.autoRanges(spec, { a: 1 }).x[0] === x0 && x0 !== 99;
+    const errs = E.plotErrors({ ...spec, layers: [{ kind: 'curve', code: 'y = nope', lang: 'python' }] }, {});
+    errs[0] = 'changed by a caller';
+    const errsAgain = E.plotErrors({ ...spec, layers: [{ kind: 'curve', code: 'y = nope', lang: 'python' }] }, {});
+    return { same, value, setting, nan, theme: theme !== one && theme.includes('#123456'), frozen, errs: errsAgain[0] !== 'changed by a caller' && errsAgain[0] !== '' };
+});
+check('a plot drawn again with the same settings and values: the kept drawing', plots.same, plots);
+check('…another value, another setting, NaN rather than null: drawn again', plots.value && plots.setting && plots.nan, plots);
+check('…a theme colour changed (palette(0)): drawn again in the new colour', plots.theme, plots);
+check('…kept results can\'t be changed by who asked (ranges frozen, errors a copy)', plots.frozen && plots.errs, plots);
 
 // what the editor's parts tell each other (core/events.js)
 const events = await app(async () => {

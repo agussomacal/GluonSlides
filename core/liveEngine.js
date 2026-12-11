@@ -1360,10 +1360,25 @@ function keptResults(size) {
 }
 const keptGrids = keptResults(48);
 const keptScripts = keptResults(48);
+const keptDrawings = keptResults(64);
+const keptRanges = keptResults(64);
+const keptErrors = keptResults(64);
+
+// numbers JSON would write as null (NaN, ±Infinity): written apart, or a NaN and a null would share a key
+const exactNumbers = (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? `#${v}` : v);
 
 /** A key of `parts` (vars included: a value changed, another key), or null (can't be written: not kept). */
 function resultKey(parts) {
-    try { return JSON.stringify(parts); } catch (e) { return null; }
+    try { return JSON.stringify(parts, exactNumbers); } catch (e) { return null; }
+}
+
+/**
+ * A drawing's key: its settings and values, and what it reads besides them
+ * (the theme's colours, the script languages loaded). Anything else a
+ * drawing comes to read must be added here, or it would be shown stale.
+ */
+function drawingKey(kind, spec, vars) {
+    return resultKey([kind, spec, vars || {}, THEME, Object.keys(SCRIPT_LANGUAGES)]);
 }
 
 function evalGrid(layer, vars, xr, yr, L) {
@@ -1543,6 +1558,12 @@ function evaluatePlot(spec0, vars, frozen = null, { allGroups = false } = {}) {
 
 /** Each layer's error for these variables ('' when it draws): what the layer cards show. */
 export function plotErrors(spec, vars, frozen = null) {
+    // the layer cards ask each time the panel is drawn (a click): kept, a copy given
+    const key = drawingKey('errors', [spec, frozen], vars);
+    return (key === null ? plotErrorsNow(spec, vars, frozen) : keptErrors(key, () => plotErrorsNow(spec, vars, frozen))).slice();
+}
+
+function plotErrorsNow(spec, vars, frozen) {
     const ex = expandPlot(spec, vars);
     const results = evaluatePlot(ex, vars || {}, frozen).results;
     if (spec.script !== undefined || !(ex.layers || []).some(l => l.groupOf !== undefined)) return results.map(r => (r && r.error) || '');
@@ -1631,9 +1652,18 @@ function expandGroups(spec, vars = {}) {
 
 /** Ranges found at these values, to keep while sliders move: { x, y, z }. */
 export function autoRanges(spec, vars) {
-    // every group counted (show: picks some): the axes fit them all and don't jump
-    const r = evaluatePlot(expandPlot(spec, vars), vars, null, { allGroups: true });
-    return { x: r.xr, y: r.yr, z: r.z };
+    const compute = () => {
+        // every group counted (show: picks some): the axes fit them all and don't jump
+        const r = evaluatePlot(expandPlot(spec, vars), vars, null, { allGroups: true });
+        return deepFreeze({ x: r.xr, y: r.yr, z: r.z }); // kept: shared, not to be changed
+    };
+    const key = drawingKey('ranges', spec, vars);
+    return key === null ? compute() : keptRanges(key, compute);
+}
+
+function deepFreeze(o) {
+    if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(deepFreeze); }
+    return o;
 }
 
 // ---------- drawing ----------
@@ -1811,6 +1841,12 @@ const DASH = { dashed: (w) => `${w * 3} ${w * 2}`, dotted: (w) => `${w} ${w * 1.
  * auto: { x, y, z } (ranges found once, kept while sliders move) }.
  */
 export function plotSvg(spec0, vars) {
+    // the same drawing asked again (a click, the thumbnail, the slide shown again): its SVG kept
+    const key = drawingKey('svg', spec0, vars);
+    return key === null ? plotSvgNow(spec0, vars) : keptDrawings(key, () => plotSvgNow(spec0, vars));
+}
+
+function plotSvgNow(spec0, vars) {
     const spec = expandPlot(spec0, vars);
     const W = num(spec.width, 800);
     const H = num(spec.height, 500);

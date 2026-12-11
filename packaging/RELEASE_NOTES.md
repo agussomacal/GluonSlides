@@ -5,6 +5,8 @@
 **Find and replace.** Ctrl+F finds, Ctrl+R finds and replaces: in the words you wrote (names, notes, texts, labels, columns, table cells) or in the whole `.gl` text; match case, whole words, regular expressions (`$1` in the replacement); in the whole talk, this section or this slide. Replace all is one undo step, and a replacement that would break the file is refused.
 
 - In the source view, Ctrl+Z goes on into the app's history once its own is used up (each applied edit a step), and Ctrl+Y redoes.
+- Selecting an object on a slide with plots no longer computes the plots again (a click on a slide with step-by-step curves went from a third of a second to a few hundredths).
+- The source view closes when another project is opened or shown (it showed the previous one).
 - If something looks wrong on screen, Ctrl+K → *Draw without caches* draws everything again each time: if the problem goes away, please report it.
 
 ## What's new in 0.6.2
