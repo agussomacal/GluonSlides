@@ -126,11 +126,14 @@ const HINT_KEYS = {
 /**
  * Creates the editor inside `host`. Returns an adapter with a small,
  * app-agnostic API. `onApplyShortcut` runs on Ctrl/Cmd+Enter;
+ * `onHistoryEnd('undo' | 'redo')`: undo or redo with nothing left in
+ * the editor's own history (its text is set again after each apply,
+ * which starts it afresh): the host's history goes on from there;
  * `onDefinition(ref)` gets what a Ctrl+click is on (a provider's
  * { kind, name }) and returns true when it goes there. Suggestions and
  * the variables' colour come from the providers.
  */
-export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, onDefinition = null, hint = glHints } = {}) {
+export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, onHistoryEnd = null, onDefinition = null, hint = glHints } = {}) {
     const CodeMirror = window.CodeMirror;
     if (!CodeMirror) throw new Error('CodeMirror is not loaded (libs/codemirror/codemirror.min.js).');
     defineGluonMode(CodeMirror);
@@ -138,6 +141,10 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
     let names = variableNames();
     const variables = () => names;
 
+    const historyStep = (ed, which) => {
+        if (ed.historySize()[which] > 0 || !onHistoryEnd) ed[which]();
+        else onHistoryEnd(which);
+    };
     const cm = CodeMirror(host, {
         value: '',
         mode: { name: 'gluon', variables },
@@ -157,6 +164,12 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
             'Ctrl-Enter': () => onApplyShortcut && onApplyShortcut(),
             'Cmd-Enter': () => onApplyShortcut && onApplyShortcut(),
             'Ctrl-Space': (ed) => showHints(ed),
+            // its own history first, then the host's (the app's undo: each apply a step)
+            'Ctrl-Z': (ed) => historyStep(ed, 'undo'),
+            'Cmd-Z': (ed) => historyStep(ed, 'undo'),
+            'Ctrl-Y': (ed) => historyStep(ed, 'redo'),
+            'Shift-Ctrl-Z': (ed) => historyStep(ed, 'redo'),
+            'Shift-Cmd-Z': (ed) => historyStep(ed, 'redo'),
         },
     });
 
@@ -250,9 +263,13 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
             const next = String(text ?? '');
             if (next === cm.getValue()) return;
             const scroll = cm.getScrollInfo();
+            const cursor = cm.getCursor();
             withSilence(() => {
                 cm.setValue(next);
                 cm.clearHistory();
+                // the cursor where it was (an undo through the app sets the text again)
+                const line = Math.min(cursor.line, cm.lineCount() - 1);
+                cm.setCursor({ line, ch: Math.min(cursor.ch, cm.getLine(line).length) });
             });
             cm.scrollTo(scroll.left, scroll.top);
         },

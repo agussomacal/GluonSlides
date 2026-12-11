@@ -153,6 +153,42 @@ await page.waitForTimeout(200);
 check('…one undo', (await words()).sizes.join() === '40,40', (await words()).sizes);
 await page.keyboard.press('Escape');
 
+// ---------- undo in the source view goes on into the app's history ----------
+await app(async () => { const e = await import('/tests/e2e/editor-api.js'); e.selectSlide(0); (await import('/editor-core/history.js')).resetHistory(); });
+await app(async () => { const m = await import('/editor/inspector/index.js'); if (!m.isGlInspectorOpen()) m.toggleGlInspector(); });
+await page.waitForTimeout(300);
+const typeAtEndOf = (needle, what) => app(({ needle, what }) => {
+    const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror;
+    const line = cm.getValue().split('\n').findIndex(l => l.includes(needle));
+    cm.focus();
+    cm.setCursor({ line, ch: cm.getLine(line).length });
+    cm.replaceSelection(what, 'end', '+input');
+}, { needle, what });
+const firstText = () => app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[0].content);
+await typeAtEndOf('The error is', ' X');
+await page.waitForTimeout(900); // applied a moment later
+await page.mouse.click(700, 980); // away: the source view's text set again (its own history starts afresh)
+await page.waitForTimeout(400);
+await typeAtEndOf('The error is', ' Y');
+await page.waitForTimeout(900);
+await page.mouse.click(700, 980);
+await page.waitForTimeout(400);
+const typed = await firstText();
+// its own history emptied, as when the text is set again from the canvas (an edit there, an apply that rewrites it)
+await app(() => { const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror; cm.clearHistory(); cm.focus(); });
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(300);
+const once = await firstText();
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(300);
+const twice = await firstText();
+check('source view: Ctrl+Z with its own history empty goes on into the app\'s (each apply a step)', typed.endsWith('here X Y') && once.endsWith('here X') && twice.endsWith('here'), { typed, once, twice });
+const shown = await app(() => document.querySelector('.gl-code-editor .CodeMirror').CodeMirror.getValue().includes('here X'));
+check('…the source view shows the project as it is again', !shown);
+await page.keyboard.press('Control+y');
+await page.waitForTimeout(300);
+check('…and Ctrl+Y redoes', (await firstText()).endsWith('here X'), await firstText());
+
 // ---------- variables in the source view ----------
 await app(async () => (await import('/tests/e2e/editor-api.js')).leaveMaster());
 const colours = await app(async () => {

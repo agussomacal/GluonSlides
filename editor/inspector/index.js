@@ -25,6 +25,7 @@ import {
 import { syncProjectChrome } from '../projectChrome.js';
 import { hydrateFigures } from '../../elements/figure/figure.js';
 import { renderEditor } from '../editor.js';
+import { undo, redo } from '../../editor-core/history.js';
 import { pageHook } from '../docEditor.js';
 import { createGlCodeEditor } from '../../code-editor/codeEditor.js';
 import { setDocumentDirectives } from '../../code-editor/tokenizer.js';
@@ -166,6 +167,14 @@ function buildDrawer() {
     editor = createGlCodeEditor(drawer.querySelector('.gl-code-editor'), {
         tabSize: getSettings().tabSize,
         onApplyShortcut: () => applyNow({ silentOnError: false }),
+        // nothing more to undo in the text (it is set again after each apply): the app's undo, each apply a step
+        onHistoryEnd: (which) => {
+            if (hasUnappliedDraft) return;
+            if (!(which === 'undo' ? undo() : redo())) return;
+            syncProjectChrome();
+            renderEditor();
+            refreshFromState({ force: true });
+        },
         // Ctrl+click (the providers say on what): a variable, a macro, a layout or an imported file: its definition
         onDefinition: (ref) => {
             if (ref.kind === 'variable') return goToVariable(ref.name);
