@@ -10,6 +10,7 @@
 //   translationsCsv(p)       the table as CSV (key, where, a column per language)
 //   applyTranslationsCsv(p, text)  its translations written back: { changed, unknown }
 //   markOutdated(p)          translations whose default words changed since last asked: marked to review
+//   textPieces(p)            every piece of text as shown now: { where, get(), set(text) } (find and replace)
 //
 // Pieces of text: slides' (a page's) names, sections' names, speaker
 // notes, objects' words (a text, a button's label, labels, columns, a
@@ -23,7 +24,7 @@
 // ============================================================
 
 import { state, forEachElementDeep } from './state.js';
-import { declaredVersions, applyingBlocks, splitNotes, toReview, setReview, combos, comboKey, withChoice } from './gl/versions.js';
+import { declaredVersions, applyingBlocks, splitNotes, toReview, setReview, combos, comboKey, withChoice, chosen } from './gl/versions.js';
 import { versionView, versionKeyOwner, bodySpec, WORDS_PARAMS, flushVersionEdits } from './versionView.js';
 import { slideTitle, setSlideTitle, sectionTitle, setSectionTitle, slideNotes, setSlideNotes, nameReview, setNameReview, notesReview, setNotesReview } from './versionTexts.js';
 import { elementLang } from './gl/elements.js';
@@ -87,7 +88,6 @@ export function translationEntries(p = state) {
     const base = langs[0];
     const ctxs = contexts(p);
     const entries = [];
-    const page = Boolean((getDocType(p.docType) || {}).onePage); // one page: 'Page · Title', not 'Slide 3 · Name'
 
     // a row per context where the piece has words of its own (its source differs from the defaults')
     const add = (row, sourceIn) => {
@@ -109,6 +109,18 @@ export function translationEntries(p = state) {
         });
     };
 
+    walkPieces(p, add);
+    return entries;
+}
+
+/**
+ * Every piece of text of project `p` (slides' and sections' names, notes,
+ * objects' words on slides and masters, a site's menu): add(row,
+ * sourceIn) for each, row = { key, where, slideIndex, elementId,
+ * read(choice, isBase), write(choice, text, isBase), review(), setReview(on) }.
+ */
+function walkPieces(p, add) {
+    const page = Boolean((getDocType(p.docType) || {}).onePage); // one page: 'Page · Title', not 'Slide 3 · Name'
     (p.slides || []).forEach((slide, index) => {
         const noun = ((getDocType(p.docType) || {}).noun || 'page').replace(/^./, c => c.toUpperCase());
         const at = page ? noun : `${noun} ${index + 1}`;
@@ -157,7 +169,22 @@ export function translationEntries(p = state) {
             setReview: (on) => setNameReview(holder, on, p),
         }, (choice) => withChoice(p, choice, () => slideTitle(holder, p)));
     });
-    return entries;
+}
+
+/**
+ * Every piece of text as shown now (the versions chosen), to find and
+ * replace words (ui/find.js), languages or not:
+ * [{ key, where, slideIndex, elementId, get() -> text, set(text) }].
+ */
+export function textPieces(p = state) {
+    const out = [];
+    const shown = chosen(p);
+    walkPieces(p, (row) => out.push({
+        key: row.key, where: row.where, slideIndex: row.slideIndex, elementId: row.elementId,
+        get: () => row.read(shown, true).text,
+        set: (text) => row.write(shown, text, true),
+    }));
+    return out;
 }
 
 function elementRows(p, elements, at, slideIndex, add) {

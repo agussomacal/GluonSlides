@@ -20,6 +20,7 @@ import { state, forEachElementDeep } from '../core/state.js';
 import { COMMANDS, keysFor, display } from '../core/shortcuts.js';
 import { allVariables } from '../core/variables.js';
 import { declaredVersions } from '../core/gl/versions.js';
+import { cachesOn, setCachesOn } from '../core/caches.js';
 import { session, setSelectedElementIndices } from '../editor-core/session.js';
 import { toolbarEntries } from '../editor/toolbar.js';
 import { addElement, renderEditor } from '../editor/editor.js';
@@ -129,6 +130,8 @@ function actionEntries() {
         ...a(open && selected() > 0, '🧩', 'Make a macro of the selection', 'make-macro', null, ['macro', 'reuse', 'component']),
         ...a(open && hasLang, '🌐', 'Translations', 'open-translations', null, ['language', 'translate', 'missing', 'csv'], ''),
         ...a(open, '🏠', 'Back to Home', 'go-home', null, ['home', 'start', 'recent', 'close']),
+        // the drawing caches (core/caches.js): off to see if a display problem comes from them
+        ...(open ? [{ kind: 'Command', icon: '🧪', title: cachesOn() ? 'Draw without caches (to diagnose a display problem)' : 'Draw with caches again', hint: cachesOn() ? '' : 'caches are off: slower', keywords: ['cache', 'caches', 'diagnose', 'debug', 'stale', 'slow', 'redraw'], run: () => { setCachesOn(!cachesOn()); renderEditor(); } }] : []),
         ...docTypes().flatMap(t => a(true, t.icon || '+', `New ${t.kind || t.label}`, 'new-project', t.name, ['new', 'create', t.name, ...(t.words || [])])),
         ...a(true, '📂', 'Open a project…', 'open-project', null, ['open', 'file', 'load']),
         ...a(true, '📥', 'Import a talk (Beamer, PowerPoint, PDF…)', 'import-talk', null, ['import', 'beamer', 'pptx', 'powerpoint', 'slidev', 'pdf', 'latex']),

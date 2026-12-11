@@ -1,6 +1,13 @@
-## What's new in 0.6.2
+## What's new in 0.6.3
 
 **Large talks are fast again.** On a 57-slide seminar with 40 plots and 28 figures, going to another slide took 4 to 7 seconds; it now takes a few hundredths of a second, and the talk opens about four times sooner. Only the thumbnails you can see are drawn, and one is drawn again only when what it shows changed; a plot is computed once and shared by the slide and its thumbnail; texts and formulas already typeset are reused; pictures are read in the background after the first slides show. Moving with the arrow keys keeps the current thumbnail in view, and in the source view the slide follows the cursor once it stops (holding an arrow key no longer redraws at every object it passes).
+
+**Find and replace.** Ctrl+F finds, Ctrl+R finds and replaces: in the words you wrote (names, notes, texts, labels, columns, table cells) or in the whole `.gl` text; match case, whole words, regular expressions (`$1` in the replacement); in the whole talk, this section or this slide. Replace all is one undo step, and a replacement that would break the file is refused.
+
+- In the source view, Ctrl+Z goes on into the app's history once its own is used up (each applied edit a step), and Ctrl+Y redoes.
+- If something looks wrong on screen, Ctrl+K → *Draw without caches* draws everything again each time: if the problem goes away, please report it.
+
+## What's new in 0.6.2
 
 **Sliders that start where you set them.** A slide's inputs (sliders, number boxes) start at their own value each time the slide is shown. Several sliders of one variable on different slides each keep their own start (the last one in the file used to win for all). The editor, the thumbnails, the exported HTML and its PDF all show each slide so; a value moved by hand carries on to the next slides that have no input of that name.
 

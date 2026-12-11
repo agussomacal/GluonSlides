@@ -21,6 +21,7 @@ import { state } from '../../../core/state.js';
 import { allVariables } from '../../../core/variables.js';
 import { chosen } from '../../../core/gl/versions.js';
 import { session } from '../../../editor-core/session.js';
+import { cachesOn } from '../../../core/caches.js';
 
 /** Drawn at once in one render (ms); more waits for idle time. */
 const BUDGET_MS = 120;
@@ -134,7 +135,7 @@ export function beginThumbnails() {
         // out of view and not near the current slide: not even checked (checked when it comes into view)
         if (got && !want) return got.scaler;
         const key = g + slideKey(slide, idx);
-        if (got && got.key === key) return got.scaler;
+        if (got && got.key === key && cachesOn()) return got.scaler; // (caches off: drawn again, core/caches.js)
         // at once only what shows (in view): the current slide and its neighbours out of view while idle
         const shows = !lazy || inView.has(String(slide.id));
         if (want && shows && (now || performance.now() < until)) {

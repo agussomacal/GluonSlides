@@ -25,6 +25,7 @@ import {
 import { syncProjectChrome } from '../projectChrome.js';
 import { hydrateFigures } from '../../elements/figure/figure.js';
 import { renderEditor } from '../editor.js';
+import { undo, redo } from '../../editor-core/history.js';
 import { pageHook } from '../docEditor.js';
 import { createGlCodeEditor } from '../../code-editor/codeEditor.js';
 import { setDocumentDirectives } from '../../code-editor/tokenizer.js';
@@ -83,6 +84,7 @@ function ensureStylesheets() {
 }
 
 function setBadge(mode, text) {
+    if (!drawer) return; // not built yet (a replacement applied from Find)
     const badge = drawer.querySelector('.gl-inspector-badge');
     badge.classList.toggle('listening', mode === 'listening');
     badge.classList.toggle('error', mode === 'error');
@@ -90,6 +92,7 @@ function setBadge(mode, text) {
 }
 
 function setStatus(text) {
+    if (!drawer) return;
     drawer.querySelector('.gl-inspector-status').textContent = text;
 }
 
@@ -164,6 +167,14 @@ function buildDrawer() {
     editor = createGlCodeEditor(drawer.querySelector('.gl-code-editor'), {
         tabSize: getSettings().tabSize,
         onApplyShortcut: () => applyNow({ silentOnError: false }),
+        // nothing more to undo in the text (it is set again after each apply): the app's undo, each apply a step
+        onHistoryEnd: (which) => {
+            if (hasUnappliedDraft) return;
+            if (!(which === 'undo' ? undo() : redo())) return;
+            syncProjectChrome();
+            renderEditor();
+            refreshFromState({ force: true });
+        },
         // Ctrl+click (the providers say on what): a variable, a macro, a layout or an imported file: its definition
         onDefinition: (ref) => {
             if (ref.kind === 'variable') return goToVariable(ref.name);
@@ -309,6 +320,15 @@ function reportError(badge, message, silentOnError) {
 export async function applyInspectorText(glText, { silentOnError = true } = {}) {
     const raw = String(glText ?? '');
     if (activeFile !== 'project') return applyLibrary(raw, silentOnError);
+    return applyProjectText(raw, { silentOnError });
+}
+
+/**
+ * The project's whole .gl text `raw` applied (an undo step), if it reads:
+ * from the source view, or a replacement in the .gl (ui/find.js). False
+ * (and said) when it doesn't: nothing changed.
+ */
+export async function applyProjectText(raw, { silentOnError = true } = {}) {
     if (!raw.trim() || !looksLikeGl(raw)) {
         return reportError('Invalid .gl', 'Expected .project / .slide directives', silentOnError);
     }
@@ -326,9 +346,8 @@ export async function applyInspectorText(glText, { silentOnError = true } = {}) 
         applyProjectData(parsed);
         resetSelection({ reset: false }); // the same slide, nothing selected
         await loadImportedLibraries(); // a new .import line takes effect at once
-        renderTabs();
-        hasUnappliedDraft = false;
-        syncedText = raw;
+        if (drawer) renderTabs();
+        if (activeFile === 'project') { hasUnappliedDraft = false; syncedText = raw; }
         markDirty(); // also records an undo checkpoint
         syncProjectChrome();
         renderEditor();
@@ -527,6 +546,11 @@ export async function openLayoutDefinition(name) {
 
 export function isGlInspectorOpen() {
     return isOpen;
+}
+
+/** Typed in the source view and not applied yet (a replacement in the whole .gl would lose it). */
+export function glDraftPending() {
+    return isOpen && hasUnappliedDraft;
 }
 
 /** Shows line `lineIdx` of the project file with characters [ch, ch + length) selected (Find). */
