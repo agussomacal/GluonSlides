@@ -23,6 +23,7 @@ import { linkDataFile } from '../core/plotData.js';
 import { allVariables, linkVarFile } from '../core/variables.js';
 import { tablePropsFromCsv, propsForRows } from '../elements/table/table.js';
 import { flashSaveIndicator } from '../editor-core/saving.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 const KINDS = [['line', 'Line'], ['points', 'Points'], ['bar', 'Bars'], ['hist', 'Histogram']];
 let last = null; // what was made last time (Enter makes the same)
@@ -375,7 +376,7 @@ async function make(info, cfg, item, at, insert) {
         const res = await linkVarFile(item.path);
         if (!res || !res.success) { flashSaveIndicator((res && res.error) || 'Could not read the file'); return false; }
         flashSaveIndicator(`${Object.keys(res.values || {}).length} variables from ${res.relative_path} ✓`);
-        document.dispatchEvent(new CustomEvent('slide-content-changed'));
+        emit(EVENT.filesRead);
         remember();
         return true;
     }

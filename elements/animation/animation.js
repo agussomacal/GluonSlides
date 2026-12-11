@@ -28,6 +28,7 @@ import { allVariables, setLiveValue } from '../../core/variables.js';
 import { liveApplyToCanvas } from '../../core/bindings.js';
 import { markDirty } from '../../editor-core/saving.js';
 import { session, activeElements } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 const REPEATS = [['once', 'once'], ['loop', 'loop'], ['bounce', 'back and forth']];
 const EASING_LABELS = { linear: 'steady', in: 'speeding up', out: 'slowing down', inout: 'smooth (in and out)' };
@@ -95,7 +96,7 @@ function initPanel() {
         rows[i][f.dataset.animField] = f.value.trim();
         writeTracks(el, rows);
         markDirty();
-        document.dispatchEvent(new CustomEvent('slide-content-changed'));
+        emit(EVENT.slideEdited);
     });
     panel.addEventListener('input', (e) => {
         const scrub = e.target.closest('[data-anim-scrub]');
@@ -127,7 +128,7 @@ function initPanel() {
             default: return;
         }
         markDirty();
-        document.dispatchEvent(new CustomEvent('slide-content-changed'));
+        emit(EVENT.slideEdited);
     });
 }
 

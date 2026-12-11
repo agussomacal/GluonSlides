@@ -18,6 +18,7 @@ import { protectCode } from './codeSpans.js';
 import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles } from './draw.js';
 import { renderContext } from './renderContext.js';
 import { cachesOn } from './caches.js';
+import { EVENT, emit, on } from './events.js';
 
 export { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles };
 
@@ -145,7 +146,7 @@ export function forgetShownImages() {
     shownImages.forEach(({ url }) => URL.revokeObjectURL(url));
     shownImages.clear();
 }
-if (typeof document !== 'undefined') document.addEventListener('project-switched', forgetShownImages);
+if (typeof document !== 'undefined') on(EVENT.projectShown, forgetShownImages);
 
 function resolveImages(root, p) {
     const resolver = p === state ? imageResolver : (path) => (p.images && p.images.get(path)) || null;
@@ -187,8 +188,8 @@ export function forgetDrawnTexts(p = state) {
     keptTexts.delete(p);
 }
 if (typeof document !== 'undefined') {
-    document.addEventListener('slide-content-changed', () => forgetDrawnTexts());
-    document.addEventListener('project-switched', () => forgetDrawnTexts());
+    on(EVENT.filesRead, () => forgetDrawnTexts()); // an image in a text may have come
+    on(EVENT.projectShown, () => forgetDrawnTexts());
 }
 
 export function renderMarkdownAndKatex(element, rawText, p = state) {

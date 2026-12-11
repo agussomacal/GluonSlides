@@ -14,6 +14,7 @@
 import { palette, parseColor, formatColor, resolveColor, colorLabel, baseToHex } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
 import { COLOR_PARAMS } from '../core/gl/elements.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 const POPOVER_ID = 'color-popover';
 let current = null; // { container, attr, key, allowNone }
@@ -183,7 +184,7 @@ function open(field) {
         if (e.target.closest('[data-none]')) apply('transparent');
         if (e.target.closest('[data-edit-theme]')) {
             close();
-            document.dispatchEvent(new CustomEvent('open-project-settings', { detail: { tab: 'colors' } }));
+            emit(EVENT.openProjectSettings, { tab: 'colors' });
         }
     });
     pop.addEventListener('input', (e) => {

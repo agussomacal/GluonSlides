@@ -26,9 +26,10 @@ import { renderEditor, fitCanvas as refit } from '../../../editor/editor.js';
 import { getGridSvgDataUri } from '../../../editor/projectChrome.js';
 import { NARROW } from '../../../core/reflow.js';
 import { renderMinimap, redrawMinimap, fitMinimap, updateMinimapFrame, shownPart } from './minimap.js';
+import { EVENT, emit, on } from '../../../core/events.js';
 
 /** The canvas scrolled: the scroll steppers' variables follow (elements/stepper). */
-const announceScroll = () => document.dispatchEvent(new CustomEvent('page-scrolled', { detail: shownPart() }));
+const announceScroll = () => emit(EVENT.pageScrolled, shownPart());
 
 const MARGIN = 28; // around the page in the workspace
 

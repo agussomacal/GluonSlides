@@ -16,6 +16,7 @@
 
 import { state } from './state.js';
 import { withoutCode } from './codeSpans.js';
+import { EVENT, emit, on } from './events.js';
 
 export const CITATION_STYLES = ['numeric', 'authoryear'];
 
@@ -428,5 +429,5 @@ export function setBibSource(rawText) {
     state.rawBib = String(rawText ?? '');
     state.bibEntries = parseBibtex(state.rawBib);
     beginCitationPass();
-    document.dispatchEvent(new CustomEvent('bibliography-changed'));
+    emit(EVENT.bibliographyChanged);
 }

@@ -61,6 +61,7 @@ import { pageHook } from './docEditor.js';
 import { linkBadge, followLink } from './links.js';
 import { objectNames } from '../core/links.js';
 import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 // Colour fields in panels built from an element's schema (elements/fields.js): the colour picker.
 registerFieldKind('color', ({ name, field, value, disabled }) =>
@@ -427,7 +428,7 @@ export function styleFromSelected() {
     el.style = name;
     markDirty();
     renderEditor();
-    document.dispatchEvent(new CustomEvent('open-project-settings', { detail: { tab: 'styles', styleType: el.type, style: name } }));
+    emit(EVENT.openProjectSettings, { tab: 'styles', styleType: el.type, style: name });
     return true;
 }
 
@@ -435,9 +436,7 @@ export function styleFromSelected() {
 export function manageStyles() {
     const el = activeElements()[session.selectedElementIndex];
     if (!el) return false;
-    document.dispatchEvent(new CustomEvent('open-project-settings', {
-        detail: { tab: 'styles', styleType: el.type, style: el.style || null },
-    }));
+    emit(EVENT.openProjectSettings, { tab: 'styles', styleType: el.type, style: el.style || null });
     return true;
 }
 
@@ -1140,14 +1139,23 @@ window.addEventListener('click', (e) => {
 });
 
 // ---------- Element-module notifications (no import cycles) ----------
-document.addEventListener('slide-content-changed', () => {
+on(EVENT.slideEdited, () => {
     beginCitationPass();   // content may have gained/lost \cite markers
     renderCanvas();
     renderPropertiesPanel();
     pageHook('refreshCurrentPage');
 });
-document.addEventListener('slide-thumbnail-changed', () => {
+on(EVENT.thumbnailStale, () => {
     pageHook('refreshCurrentPage');
+});
+// files read (data, figures, variable files): anything may look different. Drawn a moment
+// later: after the caches have heard it too (core/render.js, the thumbnails), once for a burst
+let filesReadTimer = null;
+on(EVENT.filesRead, () => {
+    clearTimeout(filesReadTimer);
+    filesReadTimer = setTimeout(() => {
+        if (document.getElementById('slide-canvas') && document.getElementById('editor-view')?.classList.contains('active')) renderEditor();
+    }, 0);
 });
 
 // ---------- Properties panel ----------
@@ -1451,8 +1459,8 @@ function renderPropertiesPanel() {
 
 // ---------- Groups ----------
 
-document.addEventListener('enter-group', (e) => {
-    enterGroup(e.detail.id, e.detail.mode || 'instance');
+on(EVENT.enterGroup, (d) => {
+    enterGroup(d.id, d.mode || 'instance');
     renderEditor();
 });
 
@@ -1517,7 +1525,7 @@ export function gotoSelectedDefinition() {
     const group = activeGroup();
     const ref = el && el.type === 'macro' ? el.ref : (group && group.type === 'macro' ? group.ref : null);
     if (!ref) return false;
-    document.dispatchEvent(new CustomEvent('open-macro-definition', { detail: { name: ref } }));
+    emit(EVENT.openMacroDefinition, { name: ref });
     return true;
 }
 
@@ -1598,7 +1606,7 @@ export function renderEditor() {
 
     // Lets other views (e.g. the .gl inspector) follow every re-render
     // without wrapping this function.
-    document.dispatchEvent(new CustomEvent('editor-rendered'));
+    emit(EVENT.rendered);
 }
 
 // Shift held: the inputs on the canvas (sliders, checkboxes, boxes, choices) can be moved

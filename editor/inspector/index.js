@@ -45,6 +45,7 @@ import {
 import { initContextMenu } from './contextMenu.js';
 import { goToVariable } from '../../ui/goToVariable.js';
 import { libraryFiles, libraryText, applyLibraryText, loadImportedLibraries } from '../../core/macros.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 const DRAWER_ID = 'gl-inspector-drawer';
 const SETTINGS_ID = 'gl-inspector-settings-popover';
@@ -616,9 +617,9 @@ export function initGlInspector() {
         followSelection();
         refreshFromState();
     };
-    document.addEventListener('editor-rendered', onCanvasChanged);
-    document.addEventListener('project-switched', () => closeGlInspector()); // ui/tabs.js
-    document.addEventListener('open-macro-definition', (e) => openMacroDefinition(e.detail.name));
-    document.addEventListener('slide-content-changed', onCanvasChanged);
-    document.addEventListener('slide-thumbnail-changed', onCanvasChanged);
+    on(EVENT.rendered, onCanvasChanged);
+    on(EVENT.projectShown, () => closeGlInspector()); // another project (opened, a tab): its text is not this one
+    on(EVENT.openMacroDefinition, (d) => openMacroDefinition(d.name));
+    on(EVENT.slideEdited, onCanvasChanged);
+    on(EVENT.thumbnailStale, onCanvasChanged);
 }

@@ -19,6 +19,7 @@
 import { ElementRegistry } from '../../core/registry.js';
 import { GroupRender, groupScale, createGroupFrame } from './group.render.js';
 import { GroupLang } from './group.lang.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 export { groupScale, createGroupFrame };
 
@@ -36,7 +37,7 @@ const GroupElement = {
         if (ctx.context === 'canvas') {
             domEl.ondblclick = (e) => {
                 e.stopPropagation();
-                document.dispatchEvent(new CustomEvent('enter-group', { detail: { id: el.id } }));
+                emit(EVENT.enterGroup, { id: el.id });
             };
         }
     },

@@ -30,6 +30,7 @@ const fileState = new Map();   // `${folder}\u0000${file}` -> { values, mtime, e
 const live = {};               // inputs moved on the canvas, per slide: { slide: { name: value } } (not saved)
 
 const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
+import { EVENT, emit, on } from './events.js';
 
 /** The values of the project's variable files, as last read. */
 export function fileValues(p = state) {
@@ -422,7 +423,7 @@ export async function syncVarFiles({ force = false, project: p = state } = {}) {
             fileState.set(keyOf(u.src, p), u.success ? { values: u.values || {}, mtime: u.mtime } : { values: {}, mtime: -1, error: u.error });
             if (JSON.stringify(fileState.get(keyOf(u.src, p))) !== before) changed = true;
         });
-        if (changed) document.dispatchEvent(new CustomEvent('slide-content-changed'));
+        if (changed) emit(EVENT.filesRead);
         return changed;
     } catch (e) {
         return false;
@@ -452,5 +453,7 @@ export function startVarSync(intervalMs = 3000) {
     };
     timer = setInterval(tick, intervalMs);
     window.addEventListener('focus', tick);
-    document.addEventListener('project-switched', () => { resetLiveValues(); syncVarFiles(); });
+    // another project: values moved in the previous one (sliders, inputs, animations) don't carry over;
+    // its variable files read now (an opened one: all of them, not only the changed)
+    on(EVENT.projectShown, (d) => { resetLiveValues(); syncVarFiles({ force: Boolean(d && d.reason === 'opened') }); });
 }

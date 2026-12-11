@@ -18,6 +18,7 @@ import { MacroRender } from './macro.render.js';
 import { MacroLang } from './macro.lang.js';
 import { getMacro, macroNames, resolveInstance, withinMacro } from '../../core/macros.js';
 import { createGroupFrame } from '../group/group.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 /**
  * A small picture of macro `name` (its definition drawn scaled into a
@@ -80,7 +81,7 @@ const MacroElement = {
         // Double-click: edit this instance (changes become overrides).
         domEl.ondblclick = (e) => {
             e.stopPropagation();
-            document.dispatchEvent(new CustomEvent('enter-group', { detail: { id: el.id, mode: 'instance' } }));
+            emit(EVENT.enterGroup, { id: el.id, mode: 'instance' });
         };
         if (missingTargets.length) {
             const badge = document.createElement('div');

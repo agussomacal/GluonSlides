@@ -36,6 +36,7 @@ import { colorField } from '../host.js';
 import { parseEnd } from '../../core/connectors.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
 import { session } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 export { pathData };
 /** The numbers of a path's data file as points (path.render.js), from the project's files. */
@@ -157,7 +158,7 @@ const PathElement = {
             const py = el.y + (e.clientY - r.top) / (r.height / (el.height || 1));
             PathElement.insertPoint(el, px, py);
             markDirty();
-            document.dispatchEvent(new CustomEvent('slide-content-changed'));
+            emit(EVENT.slideEdited);
         };
     },
 
@@ -355,7 +356,7 @@ function initPathPanel() {
             }
         }
         markDirty();
-        document.dispatchEvent(new CustomEvent('slide-content-changed'));
+        emit(EVENT.slideEdited);
     });
 }
 

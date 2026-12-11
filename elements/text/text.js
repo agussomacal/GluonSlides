@@ -14,6 +14,7 @@ import { TextRender } from './text.render.js';
 import { escapeHtml } from '../../core/render.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
 import { session } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 /**
  * Fills the licence notice under the font list (looked up async):
@@ -65,7 +66,7 @@ export function fontOptions(current) {
 let liveUpdateTimer = null;
 
 function notifyContentChanged() {
-    document.dispatchEvent(new CustomEvent('slide-content-changed'));
+    emit(EVENT.slideEdited);
 }
 
 function scheduleLiveUpdate(el, text) {
@@ -187,7 +188,7 @@ const TextElement = {
             const res = await importProjectFonts();
             if (res && res.success) {
                 flashSaveIndicator('Fonts added ✓');
-                document.dispatchEvent(new CustomEvent('slide-content-changed'));
+                emit(EVENT.slideEdited);
             } else if (res && res.error && res.error !== 'Cancelled') {
                 flashSaveIndicator(res.error);
             }

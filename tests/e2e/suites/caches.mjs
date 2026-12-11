@@ -1,6 +1,7 @@
 // The editor's drawing caches (core/caches.js): thumbnails kept, typeset
 // texts kept, pictures drawn by a blob: address; the switch that turns
-// them off (Ctrl+K "Draw without caches"), remembered.
+// them off (Ctrl+K "Draw without caches"), remembered. What invalidates
+// them (core/events.js), and another project closing the source view.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
 const browser = await launchBrowser();
@@ -88,6 +89,33 @@ await app(async () => { const c = await import('/core/caches.js'); c.setCachesOn
 await page.waitForTimeout(300);
 l = await look();
 check('on again: the blob: address back, the switch forgotten', l.src.startsWith('blob:') && await app(() => localStorage.getItem('gluon.noCaches')) === null);
+
+// what the editor's parts tell each other (core/events.js)
+const events = await app(async () => {
+    const { EVENT, emit } = await import('/core/events.js');
+    const node = () => document.querySelector('.thumb-container[data-slide-id="4"] .thumb-canvas-scaler');
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
+    const a = node();
+    emit(EVENT.slideEdited); // a panel edited the current slide: the other thumbnails stay
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
+    const kept = node() === a;
+    emit(EVENT.filesRead); // files read: every drawing may differ, the thumbnails in view drawn again
+    await new Promise(r => setTimeout(r, 50));
+    const redrawn = node() !== a;
+    let unknown = false;
+    try { emit('no-such-event'); } catch (e) { unknown = true; }
+    return { kept, redrawn, unknown };
+});
+check('a panel\'s edit of the current slide: the other thumbnails kept', events.kept, events);
+check('files read (data, pictures): the thumbnails in view drawn again', events.redrawn, events);
+check('an event not in core/events.js: refused', events.unknown);
+await app(async () => { const m = await import('/editor/inspector/index.js'); if (!m.isGlInspectorOpen()) m.toggleGlInspector(); });
+await page.waitForTimeout(200);
+const openBefore = await app(async () => (await import('/editor/inspector/index.js')).isGlInspectorOpen());
+await app(async () => (await import('/ui/project.js')).openSampleProject());
+await page.waitForTimeout(300);
+const openAfter = await app(async () => (await import('/editor/inspector/index.js')).isGlInspectorOpen());
+check('another project opened: the source view closes (it showed the previous one)', openBefore && !openAfter, { openBefore, openAfter });
 
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

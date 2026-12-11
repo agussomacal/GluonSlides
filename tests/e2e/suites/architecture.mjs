@@ -123,6 +123,16 @@ const typeTests = files.filter(f => !f.startsWith('types/') && !f.startsWith('co
         .filter(({ line }) => TYPE_TESTS.some(r => r.test(line))).map(({ at }) => at));
 check('no code outside types/ tests a document type\'s name (it asks the type: core/gl/doctypes.js, export/doctypes.js, editor/docEditor.js)', !typeTests.length, typeTests);
 
+// what the editor's parts tell each other goes through core/events.js (emit / on): its names are
+// written there only, never sent or listened to by hand (exported pages' gluon-* events are theirs)
+const EVENTS_SRC = readFileSync(join(REPO_DIR, 'core/events.js'), 'utf-8');
+const EVENT_NAMES = [...EVENTS_SRC.matchAll(/:\s*'([a-z]+(?:-[a-z]+)+)'/g)].map(m => m[1]);
+const byHand = files.filter(f => f !== 'core/events.js')
+    .flatMap(f => readFileSync(join(REPO_DIR, f), 'utf-8').split('\n')
+        .map((line, i) => ({ line, at: `${f}:${i + 1}` }))
+        .filter(({ line }) => EVENT_NAMES.some(n => new RegExp(`(?:CustomEvent|new Event|addEventListener|removeEventListener)\\(\\s*['"]${n}['"]`).test(line))).map(({ at }) => at));
+check('the editor\'s events are sent and listened to through core/events.js (emit, on), by their names there', EVENT_NAMES.length >= 8 && !byHand.length, byHand.length ? byHand : EVENT_NAMES.length);
+
 // every element comes in parts: its language and its drawing (docs/developer.md)
 const elementDirs = readdirSync(join(REPO_DIR, 'elements')).filter(d => statSync(join(REPO_DIR, 'elements', d)).isDirectory());
 const incomplete = elementDirs.filter(d => ['lang', 'render'].some(part => !existsSync(join(REPO_DIR, 'elements', d, `${d}.${part}.js`))));

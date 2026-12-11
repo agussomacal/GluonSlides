@@ -22,6 +22,7 @@ import { allVariables } from '../../../core/variables.js';
 import { chosen } from '../../../core/gl/versions.js';
 import { session } from '../../../editor-core/session.js';
 import { cachesOn } from '../../../core/caches.js';
+import { EVENT, emit, on } from '../../../core/events.js';
 
 /** Drawn at once in one render (ms); more waits for idle time. */
 const BUDGET_MS = 120;
@@ -42,9 +43,9 @@ export function invalidateThumbnails() {
 
 if (typeof document !== 'undefined') {
     // data files and figures read after the first drawing (core/plotData.js, elements/figure/figure.js)
-    document.addEventListener('slide-content-changed', invalidateThumbnails);
+    on(EVENT.filesRead, invalidateThumbnails);
     // (fonts arriving need nothing: a thumbnail is a page's text, laid out again by the browser)
-    document.addEventListener('project-switched', () => { cache.clear(); queue = []; });
+    on(EVENT.projectShown, () => { cache.clear(); queue = []; });
 }
 
 // ---------- which thumbnails are in view ----------
