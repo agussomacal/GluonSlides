@@ -2255,7 +2255,13 @@ body.has-tabs .project-tabs { padding-right: 280px; }
 .find-bar button:hover { background: rgba(148, 163, 184, 0.2); }
 .find-count { min-width: 52px; text-align: center; font-size: 12px; color: var(--text-muted); }
 .find-count.none { color: #f87171; }
-.find-case { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 3px; cursor: pointer; }
+.find-row { display: flex; align-items: center; gap: 4px; flex-basis: 100%; }
+.find-replace-row { display: none; }
+.find-bar.replacing .find-replace-row { display: flex; }
+.find-options { font-size: 12px; color: var(--text-muted); gap: 8px; }
+.find-options label { display: flex; align-items: center; gap: 3px; cursor: pointer; }
+.find-options select { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 5px; font-size: 12px; padding: 2px 4px; }
+.find-bar.bad-pattern .find-input { border-color: #f87171; }
 .find-where { flex-basis: 100%; font-size: 11px; color: var(--text-muted); padding-left: 2px; }
 .find-where:empty { display: none; }
 .find-flash { animation: find-flash 1.4s ease-out; }

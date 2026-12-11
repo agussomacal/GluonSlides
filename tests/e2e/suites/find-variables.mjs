@@ -1,4 +1,5 @@
-// Find (Ctrl+F, ui/find.js) over the project's .gl text, and variables in
+// Find (Ctrl+F) and replace (Ctrl+R, ui/find.js), in the words written or the
+// project's whole .gl text, and variables in
 // code: coloured in the source view (\var{…} in text, names in plot
 // bodies), Ctrl+click on one goes to its definition (a slider, a file, a
 // written value), suggestions while typing a plot formula there.
@@ -49,7 +50,9 @@ const where = () => app(async () => {
 await page.mouse.click(700, 980);
 await page.keyboard.press('Control+f');
 await page.waitForTimeout(100);
-check('Ctrl+F opens the find bar', await page.isVisible('.find-bar input[type=text]'));
+check('Ctrl+F opens the find bar', await page.isVisible('.find-bar .find-input'));
+await page.selectOption('.find-bar [data-opt="mode"]', 'gl'); // the whole .gl text (the words only: below)
+await page.focus('.find-bar .find-input');
 await page.keyboard.type('banana');
 await page.waitForTimeout(400);
 let count = await page.textContent('.find-count');
@@ -69,12 +72,86 @@ check('…flashed on the canvas', await app(() => !!document.querySelector('#sli
 await page.keyboard.press('Shift+Enter');
 await page.waitForTimeout(200);
 check('Shift+Enter: back to the master', (await where()).el === 71);
-await page.click('.find-case input');
+await page.click('.find-bar [data-opt="caseSensitive"]');
 await page.waitForTimeout(300);
 count = await page.textContent('.find-count');
 check('Aa: case-sensitive (banana twice)', count === '1 / 2', count);
 await page.keyboard.press('Escape');
 check('Esc closes it', !(await page.isVisible('.find-bar')));
+
+// ---------- find in the words, and replace ----------
+const words = () => app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    return { footer: state.masters[0].elements[0].content, group: state.slides[1].elements[0].children[0].content, one: state.slides[0].elements[0].content, sizes: [state.slides[0].elements[0].fontSize, state.slides[1].elements[0].children[0].fontSize] };
+});
+const undo = () => app(async () => (await import('/editor-core/history.js')).undo());
+const fresh = async (q, { replace = '' } = {}) => {
+    await page.fill('.find-bar .find-input', q);
+    await page.fill('.find-bar .find-replace', replace);
+    await page.waitForTimeout(400); // typing searches (a moment later), the first match shown
+};
+await app(async () => (await import('/editor-core/history.js')).resetHistory()); // undo: back to this deck, not the sample it replaced
+await page.mouse.click(700, 980);
+await page.keyboard.press('Control+r');
+await page.waitForTimeout(100);
+check('Ctrl+R opens find with the replacement field', await page.isVisible('.find-bar .find-replace'));
+await page.click('.find-bar [data-opt="caseSensitive"]'); // off again
+await page.selectOption('.find-bar [data-opt="mode"]', 'text');
+await fresh('banana');
+count = await page.textContent('.find-count');
+check('Text: the words only (the footer and the group\'s text, not the .vars line)', count === '1 / 2', count);
+await page.fill('.find-bar .find-replace', 'cherry');
+await page.focus('.find-bar .find-replace');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(300);
+let wd = await words();
+check('Enter in the replacement: this match replaced (the group\'s text, on slide Two)', wd.group === 'A cherry inside a group' && wd.footer === 'footer banana', wd);
+check('…the next one shown', (await page.textContent('.find-count')) === '1 / 1');
+await undo();
+await page.waitForTimeout(200);
+check('undo: back', (await words()).group === 'A banana inside a group');
+await fresh('banana', { replace: 'cherry' });
+await page.focus('.find-bar .find-replace');
+await page.keyboard.press('Control+Enter');
+await page.waitForTimeout(300);
+wd = await words();
+check('Ctrl+Enter: all replaced', wd.group === 'A cherry inside a group' && wd.footer === 'footer cherry', wd);
+await undo();
+await page.waitForTimeout(200);
+wd = await words();
+check('…one undo puts them all back', wd.group === 'A banana inside a group' && wd.footer === 'footer banana', wd);
+await page.click('.find-bar [data-opt="word"]');
+await fresh('nan');
+check('Word: whole words only', (await page.textContent('.find-count')) === 'none');
+await page.click('.find-bar [data-opt="word"]');
+await page.click('.find-bar [data-opt="regex"]');
+await fresh('(\\w+) is', { replace: '$1 was' });
+await page.focus('.find-bar .find-replace');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(300);
+wd = await words();
+check('.*: a regular expression, $1 in the replacement', wd.one === 'The error was \\var{alpha} here', wd.one);
+await undo();
+await fresh('(unclosed');
+check('…a pattern that doesn\'t read: said', (await page.textContent('.find-count')) === 'bad pattern');
+await page.click('.find-bar [data-opt="regex"]');
+await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(1));
+await page.selectOption('.find-bar [data-opt="scope"]', 'current');
+await fresh('banana');
+count = await page.textContent('.find-count');
+check('This slide: only its words (not the master\'s footer)', count === '1 / 1', count);
+await page.selectOption('.find-bar [data-opt="scope"]', 'all');
+await page.selectOption('.find-bar [data-opt="mode"]', 'gl');
+await fresh('fontSize:40', { replace: 'fontSize:44' });
+await page.focus('.find-bar .find-replace');
+await page.keyboard.press('Control+Enter');
+await page.waitForTimeout(500);
+wd = await words();
+check('The whole .gl: a setting replaced everywhere, applied like the source view', wd.sizes.join() === '44,44', wd.sizes);
+await undo();
+await page.waitForTimeout(200);
+check('…one undo', (await words()).sizes.join() === '40,40', (await words()).sizes);
+await page.keyboard.press('Escape');
 
 // ---------- variables in the source view ----------
 await app(async () => (await import('/tests/e2e/editor-api.js')).leaveMaster());

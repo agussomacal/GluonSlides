@@ -1336,9 +1336,17 @@ function evalSecond(layer, first, vars, ext, xr, spec, frozen) {
 // inputs changed. Both are pure: a script's draws are seeded.
 
 /** A map that forgets the oldest entries past `size`. */
+let keeping = true; // off: computed every time (core/caches.js, the editor's switch)
+
+/** Results kept or not (the editor's caches switch, core/caches.js). */
+export function keepResults(on) {
+    keeping = Boolean(on);
+}
+
 function keptResults(size) {
     const map = new Map();
     return (key, compute) => {
+        if (!keeping) return compute();
         if (map.has(key)) {
             const got = map.get(key);
             map.delete(key); map.set(key, got); // used last: kept longest

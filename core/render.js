@@ -17,6 +17,7 @@ import { applyTextCommands } from './textCommands.js';
 import { protectCode } from './codeSpans.js';
 import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles } from './draw.js';
 import { renderContext } from './renderContext.js';
+import { cachesOn } from './caches.js';
 
 export { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles };
 
@@ -118,7 +119,7 @@ function blobUrl(dataUri) {
 export function shownImage(path, p = state) {
     if (builtinImage(path)) return builtinImage(path); // the app's own (small): as they are
     const src = projectImage(path, p);
-    if (p !== state || !src.startsWith('data:')) return src;
+    if (p !== state || !src.startsWith('data:') || !cachesOn()) return src;
     const got = shownImages.get(path);
     if (got && got.data === src) return got.url;
     if (got) URL.revokeObjectURL(got.url); // the picture changed
@@ -203,6 +204,7 @@ export function renderMarkdownAndKatex(element, rawText, p = state) {
         console.error('Citation resolution error:', e);
         processed = code.text;
     }
+    if (!cachesOn()) { drawText(element, code, processed, p); return; } // the caches switched off (core/caches.js)
     let kept = keptTexts.get(p);
     if (!kept) keptTexts.set(p, kept = new Map());
     const key = `${textSettingsKey(p)}\u0000${processed}\u0000${code.text === rawText ? '' : rawText}`;

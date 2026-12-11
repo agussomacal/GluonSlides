@@ -117,7 +117,7 @@ The editor includes a built-in **source view with syntax highlighting** for `.gl
 
 ### Find
 
-**Ctrl+F** searches the whole project, as its `.gl` text: words in text boxes, cells and notes, formulas, file names, settings. Each match is shown where it is: the object selected on its slide (also on a master slide, or inside a group, which is opened), flashed. A match that isn't on a slide (project settings, macro definitions) opens the source view at it, and while the source view is open it follows every match. **Enter** / **Shift+Enter**: next / previous; **Aa**: match case; **{ }**: show it in the source view; **Esc**: close.
+**Ctrl+F** finds, **Ctrl+R** finds and replaces. By default it looks in the **Text**: what you wrote (slides' and sections' names, notes, text boxes, labels, columns, table cells), in the version shown. **The whole .gl** looks in the project's whole `.gl` text instead: formulas, settings and file names too (from the source view, Ctrl+F looks there). Each match is shown where it is: the object selected on its slide (also on a master slide, or inside a group, which is opened), flashed. A match that isn't on a slide (project settings, macro definitions) opens the source view at it, and while the source view is open it follows every match. **Enter** / **Shift+Enter**: next / previous; **Aa**: match case; **Word**: whole words only; **.\***: a regular expression (`$1`… in the replacement); **Whole talk / This section / This slide**: where to look; **{ }**: show it in the source view; **Esc**: close. In the replacement field, **Enter** replaces the match shown and goes to the next, **Ctrl+Enter** (or **All**) replaces them all, as one undo step. A replacement in the whole `.gl` is applied as an edit in the source view: if the file would not read afterwards, nothing is replaced.
 
 The [Gluon format reference](gluon-format.md) describes everything the file can hold.
 
@@ -565,6 +565,7 @@ On macOS, Ctrl in the shortcuts below means Cmd.
 |---|---|
 | Undo | Ctrl+Z |
 | Find in the project | Ctrl+F |
+| Find and replace | Ctrl+R |
 | Redo | Ctrl+Shift+Z, Ctrl+Y |
 | Cut / Copy / Paste | Ctrl+X / Ctrl+C / Ctrl+V |
 | Delete | Delete, Backspace |
