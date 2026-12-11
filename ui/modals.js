@@ -9,6 +9,7 @@ import { missingCitationKeys } from '../core/citations.js';
 import { escapeHtml } from '../core/render.js';
 import { loadPrefs, defaultProjectFolder, rememberProjectFolder } from '../core/prefs.js';
 import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -134,8 +135,8 @@ export function updateMissingCitations() {
             : '';
     }
 }
-document.addEventListener('editor-rendered', updateMissingCitations);
-document.addEventListener('bibliography-changed', updateMissingCitations);
+on(EVENT.rendered, updateMissingCitations);
+on(EVENT.bibliographyChanged, updateMissingCitations);
 
 export async function saveBib() {
     try {

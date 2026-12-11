@@ -9,10 +9,11 @@
 
 import { linkedCopies } from './projectLinks.js';
 import { state, pyApi, forEachElementDeep } from './state.js';
+import { EVENT, emit, on } from './events.js';
 
 const cache = new Map();     // `${folder}\u0000${file}` -> { header, rows, total, mtime, error } | 'loading'
 const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
-const changed = () => document.dispatchEvent(new CustomEvent('slide-content-changed'));
+const changed = () => emit(EVENT.filesRead); // data read: every plot over it drawn again
 
 // what is kept of a file: a CSV's rows, a JSON's content
 const kept = (res) => (res.json !== undefined ? { json: res.json, mtime: res.mtime } : { header: res.header, rows: res.rows, total: res.total, mtime: res.mtime });

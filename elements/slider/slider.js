@@ -17,6 +17,7 @@ import { colorField, redrawCanvas } from '../host.js';
 import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, sliderStart } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 /** The canvas redrawn (through editor.js, loaded later: no import cycle at load). */
 function redrawCanvasLater() {
@@ -50,7 +51,7 @@ const SliderElement = {
         });
         // let go: objects driven by formulas drawn again in full (handles, thumbnails…)
         domEl.querySelector('input').addEventListener('change', () => {
-            if (hasFormulas()) document.dispatchEvent(new CustomEvent('slide-thumbnail-changed'));
+            if (hasFormulas()) emit(EVENT.thumbnailStale);
             if (hasFormulas()) requestAnimationFrame(() => redrawCanvasLater());
         });
     },

@@ -30,6 +30,7 @@ import { colorField, redrawCanvas } from '../host.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
 import { session, activeElements } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 function freshName(base) {
     const used = new Set(Object.keys(allVariables()).map(n => n.split('.')[0]));
@@ -61,7 +62,7 @@ function initPanel() {
     const panel = document.getElementById('properties-body');
     if (!panel || panelReady) return;
     panelReady = true;
-    const changed = () => { markDirty(); document.dispatchEvent(new CustomEvent('slide-content-changed')); };
+    const changed = () => { markDirty(); emit(EVENT.slideEdited); };
     panel.addEventListener('click', async (e) => {
         const op = e.target.closest('[data-ck-op]');
         const el = selected();

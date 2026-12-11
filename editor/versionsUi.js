@@ -30,6 +30,7 @@ import { elementLang } from '../core/gl/elements.js';
 import { nameTranslated, nameReview, notesReview } from '../core/versionTexts.js';
 import { addCanvasMenuItems, openMenu } from './inspector/contextMenu.js';
 import { activeElements, setSelectedElementIndices } from '../editor-core/session.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 /** How a value is shown: a language in its own name (Français), else as written. */
 export function valueLabel(version, value) {
@@ -116,7 +117,7 @@ document.addEventListener('change', (e) => {
     if (!sel) return;
     if (sel.value === '__add') {
         sel.value = chosen(state)[sel.dataset.version];
-        document.dispatchEvent(new CustomEvent('open-project-settings', { detail: { tab: 'versions' } }));
+        emit(EVENT.openProjectSettings, { tab: 'versions' });
         return;
     }
     state._versionChoice = { ...(state._versionChoice || {}), [sel.dataset.version]: sel.value };

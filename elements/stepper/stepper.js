@@ -25,6 +25,7 @@ import { allVariables, setLiveValue } from '../../core/variables.js';
 import { liveApplyToCanvas } from '../../core/bindings.js';
 import { stepperSpec, stepperValues, stepAt, stepperSteps, stepperMembers } from '../../core/stepper.js';
 import { session, activeElements } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 /** Shows the values its lines give at progress p on the canvas; returns them. */
 function showAt(st, p) {
@@ -39,8 +40,8 @@ function showAt(st, p) {
 }
 
 // The page's canvas scrolled (types/page/editor): each stepper's variables where the reading line is.
-document.addEventListener('page-scrolled', (e) => {
-    const { top, height } = e.detail || {};
+on(EVENT.pageScrolled, (d) => {
+    const { top, height } = d || {};
     const page = state.slides[0];
     if (!page || !Number.isFinite(top)) return;
     const line = top + height / 2;

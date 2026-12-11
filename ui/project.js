@@ -5,14 +5,13 @@
 // ============================================================
 
 import { prepareTabFor, projectLoaded, setTabHooks, renderTabs } from './tabs.js';
-import { resetLiveValues, syncVarFiles } from '../core/variables.js';
 import { clearBibPages } from '../core/bibPages.js';
 import {
     state, pyApi, whenApiReady, parseTexMacros,
     serializeProject, deserializeProject,
     resetProjectState, DEFAULT_TEX_MACROS, applyProjectData, parseProjectContent,
 } from '../core/state.js';
-import { escapeHtml, forgetDrawnTexts, forgetShownImages } from '../core/render.js';
+import { escapeHtml } from '../core/render.js';
 import { setBibSource, CITATION_STYLES } from '../core/citations.js';
 import { clearFigureCache, hydrateFigures } from '../elements/figure/figure.js';
 import { renderEditor } from '../editor/editor.js';
@@ -26,6 +25,7 @@ import { syncProjectChrome, syncThemeToggle } from '../editor/projectChrome.js';
 import { resetSelection } from '../editor-core/session.js';
 import { editorOf, docEditors } from '../editor/docEditor.js';
 import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 /** Macro definitions shaped like slides, so their figures load too. */
 /** Slides whose pictures are read before a project shows (the rest: in the background). */
@@ -195,13 +195,8 @@ function enterEditor() {
     markSaved();
     resetHistory();
     syncProjectChrome();
-    // values moved in the previous project (sliders, inputs, animations) don't carry over;
-    // its variable files read now (not at the next look)
-    resetLiveValues();
-    syncVarFiles({ force: true });
-    // the previous project's pictures and texts, as the editor drew them, given up (core/render.js)
-    forgetShownImages();
-    forgetDrawnTexts();
+    // the previous project's caches, live values, source view… given up, its variable files read (core/events.js)
+    emit(EVENT.projectShown, { reason: 'opened' });
     showView('editor-view');
     renderEditor();
     projectLoaded();
@@ -217,7 +212,7 @@ setTabHooks({
         clearBibPages();
         loadProjectFonts();
         syncProjectChrome();
-        document.dispatchEvent(new CustomEvent('project-switched'));
+        emit(EVENT.projectShown, { reason: 'tab' });
         showView('editor-view');
         renderEditor();
     },

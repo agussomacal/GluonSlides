@@ -70,6 +70,7 @@ import {
     showNewProjectModal, validateNewProjectForm, chooseNewProjectFolder, confirmCreateProject,
     openMacrosModal, saveMacros, openBibModal, saveBib, closeModal,
 } from './ui/modals.js';
+import { EVENT, emit, on } from './core/events.js';
 
 // ---------- index.html wiring ----------
 // Buttons carry data-action="name" (optionally data-arg); selects and
@@ -169,8 +170,8 @@ initGlInspector();
 initStyledSelects();
 initColorPicker();
 enableColorFormulas({ evaluateColor, allVariables, attachFormulaInput }); // colours that follow a variable (ƒ in the picker)
-document.addEventListener('open-project-settings', (e) => {
-    const d = e.detail || {};
+on(EVENT.openProjectSettings, (detail) => {
+    const d = detail || {};
     openProjectSettings(d.tab, { styleType: d.styleType, style: d.style });
 });
 bindMarkDirtyAndRender(renderEditor);

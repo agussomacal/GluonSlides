@@ -19,6 +19,7 @@ import { allVariables } from '../../core/variables.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
 import { session, activeElements } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 /** Ctrl+click on a variable's name in a formula or script editor: its definition. */
 function ctrlClickToVariable(cm) {
@@ -429,7 +430,7 @@ function apply(el, code, { redrawPanel = true, openIndex = null } = {}) {
     el.code = code;
     if (openIndex !== null) openSet(el).add(openIndex);
     markDirty();
-    if (redrawPanel) document.dispatchEvent(new CustomEvent('slide-content-changed'));
+    if (redrawPanel) emit(EVENT.slideEdited);
     else { hooks.redraw(); showErrors(); }
 }
 
@@ -504,7 +505,7 @@ export function initLayerCards(h) {
             const i = Number(head.dataset.layerToggle);
             const opened = openSet(el);
             if (opened.has(i)) opened.delete(i); else opened.add(i);
-            document.dispatchEvent(new CustomEvent('slide-content-changed'));
+            emit(EVENT.slideEdited);
         }
     });
     panel.addEventListener('change', (e) => {

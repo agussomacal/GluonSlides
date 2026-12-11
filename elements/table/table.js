@@ -36,6 +36,7 @@ import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
 import { busy } from '../host.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 // A big CSV shows its first rows (header included): a slide can't show
 // thousands, and drawing them would freeze the app. `rows:N` on .data.
@@ -49,7 +50,7 @@ let styleScope = 'cell';
 let panelTable = null;
 
 function notifyContentChanged() {
-    document.dispatchEvent(new CustomEvent('slide-content-changed'));
+    emit(EVENT.slideEdited);
 }
 
 // ---------- styles ----------

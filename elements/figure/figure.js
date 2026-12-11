@@ -22,15 +22,17 @@ import { busy, placeholder } from '../host.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
 import { markDirty } from '../../editor-core/saving.js';
 import { activeElements } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 const fileName = (p) => String(p || '').split(/[/\\]/).pop();
 
+/** A picture arrived or changed: every drawing may show it. */
 function notifyFullRender() {
-    document.dispatchEvent(new CustomEvent('slide-content-changed'));
+    emit(EVENT.filesRead);
 }
 
 function notifyThumbnailOnly() {
-    document.dispatchEvent(new CustomEvent('slide-thumbnail-changed'));
+    emit(EVENT.thumbnailStale);
 }
 
 async function processAndAssignFigure(elIndex, filePath) {

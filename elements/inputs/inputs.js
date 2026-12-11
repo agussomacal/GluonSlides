@@ -31,6 +31,7 @@ import { allVariables, setLiveValue, choiceOptions, fileOptions } from '../../co
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 import { session, activeElements } from '../../editor-core/session.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 /**
  * The canvas redrawn. A control on it being typed in (focus moved to it
@@ -188,7 +189,7 @@ function initChoicePanel() {
             delete el.use;
         }
         markDirty();
-        document.dispatchEvent(new CustomEvent('slide-content-changed'));
+        emit(EVENT.slideEdited);
     });
 }
 

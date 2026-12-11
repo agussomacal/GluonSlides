@@ -13,6 +13,7 @@ import { state, pyApi, findElementPath } from '../../core/state.js';
 import { busy, askAndDownload } from '../host.js';
 import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
 import { currentSlide } from '../../editor-core/session.js';
+import { EVENT, emit, on } from '../../core/events.js';
 
 const RASTER = /\.(png|jpe?g|gif|webp|bmp)$/i;
 
@@ -57,7 +58,7 @@ export async function convertFigureToLatex(el) {
     if (old.name) text.name = old.name;
     container[index] = text;
     markDirty();
-    document.dispatchEvent(new CustomEvent('slide-content-changed'));
+    emit(EVENT.slideEdited);
     flashSaveIndicator(res.unsure ? 'Converted to LaTeX: the model was unsure, check it' : 'Converted to LaTeX ✓');
     return true;
 }

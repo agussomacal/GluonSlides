@@ -18,6 +18,7 @@ import { rank } from '../core/fuzzy.js';
 import { pref, setPref } from '../core/prefs.js';
 import { matches, keysFor, display } from '../core/shortcuts.js';
 import { escapeHtml } from '../core/render.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 const sources = [];
 const MAX = 60;
@@ -152,7 +153,7 @@ export function openPalette(query = '', { only = null, pick = null, placeholder 
     input.value = query;
     at = 0;
     box.classList.add('show');
-    document.dispatchEvent(new Event('palette-opened'));
+    emit(EVENT.paletteOpened);
     draw();
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -183,5 +184,5 @@ export function initPalette() {
     // the shortcut shown follows a change in Help → Keyboard shortcuts
     const refresh = () => { field.querySelector('kbd').textContent = keys(); };
     field.addEventListener('mouseenter', refresh);
-    document.addEventListener('palette-opened', refresh);
+    on(EVENT.paletteOpened, refresh);
 }

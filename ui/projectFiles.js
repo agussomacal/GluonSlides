@@ -15,6 +15,7 @@ import { linkedCopies } from '../core/projectLinks.js';
 import { moveBigDrawings, countBigDrawings, BIG_PATH_POINTS } from '../core/drawings.js';
 import { saveChangedLibraries, libraryFiles } from '../core/macros.js';
 import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { EVENT, emit, on } from '../core/events.js';
 
 const MODAL_ID = 'project-files-modal';
 const ui = { files: null, trash: [], ticked: new Set(), confirm: false, confirmEmpty: false, error: '' };
@@ -347,6 +348,6 @@ export function startFilesBadge(intervalMs = 20000) {
         if (editor && editor.classList.contains('active') && !document.hidden) refreshFilesBadge();
     };
     timer = setInterval(tick, intervalMs);
-    document.addEventListener('project-switched', () => setTimeout(refreshFilesBadge, 500));
+    on(EVENT.projectShown, () => setTimeout(refreshFilesBadge, 500));
     setTimeout(tick, 1500);
 }
